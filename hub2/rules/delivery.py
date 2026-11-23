@@ -1,0 +1,100 @@
+"""DL: delivery against the sheet's status, judged only after the lag and a verified refresh.
+
+  DL-ZERO          delivery rows exist but every row has zero impressions in the window
+  DL-STOPPED       a live ad whose last delivery is older than the stopped window, refresh verified
+  DL-AFTER-END     delivery after the sheet end date
+  DL-WHILE-PAUSED  impressions in the last 7 days while the sheet says paused or cancelled
+  DL-DC-MISSING    live, launched past the lag, and the DS&A Data Confirmation cell is blank
+Missing delivery records are NK-NO-DELIVERY (naming_keys.py); this module never double-reports them.
+"""
+from __future__ import annotations
+
+from collections import defaultdict
+from datetime import date, timedelta
+
+from .. import config
+from ..findings import Finding, norm_key
+from ..ingest import parse_date
+from .common import eligibility, platform_scope, sheet_ref, source_refresh
+
+RULE_VERSION = "1.0"
+SRC = "TRACKER.V_TRACKER_TRAFFIC_ADS + REPORTING_LEVEL02.V_FACTS_AD"
+
+
+def run(data, client: str, today: date) -> tuple[list[Finding], dict]:
+    cfg = config.hub2()["delivery"]
+    lag, stopped_days = cfg["lag_hours"], cfg["stopped_after_days"]
+    windows = cfg.get("source_windows_days") or {}
+    out: list[Finding] = []
+    facts_by_key: dict[str, list[dict]] = defaultdict(list)
+    for f in data.facts_keys:
+        if f.get("dim_bpd_key"):
+            facts_by_key[norm_key(f.get("naming_key"))].append(f)
+    evaluated = 0
+    seen: set[str] = set()
+    for r in data.ads:
+        platform = r.get("channel") or ""
+        scope = platform_scope(platform)
+        if not scope:
+            continue
+        k = norm_key(r.get("naming_key") or r.get("naming_convention"))
+        if not k or k in seen:
+            continue
+        seen.add(k)
+        evaluated += 1
+        state = r.get("expected_state") or ""
+        launch, end = parse_date(r.get("launch_date")), parse_date(r.get("end_date"))
+        fk = facts_by_key.get(k, [])
+        delivered = [f for f in fk if (f.get("fact_rows") or 0) > 0]
+        srcs = sorted({f.get("data_source") for f in delivered if f.get("data_source")}) or (scope.get("data_sources") or [])
+        refresh = source_refresh(data, srcs, today)
+        src_window = max([windows.get(s, 0) for s in srcs] or [0])
+        base = dict(client=client, platform=platform, campaign=r.get("campaign_name") or "", source=SRC, rule_version=RULE_VERSION, refresh=refresh)
+        ev = {"naming_convention_raw": r.get("naming_convention"), "launch_date": r.get("launch_date"), "end_date": r.get("end_date"),
+              "traffic_direction": r.get("traffic_direction"), "buyer_status": r.get("buyer_status_raw"), "data_confirmation": r.get("data_confirmation_raw"),
+              "rows": [sheet_ref(r)]}
+        if delivered:
+            last = max((parse_date(f.get("last_date")) or date.min) for f in delivered)
+            first = min((parse_date(f.get("first_date")) or date.max) for f in delivered)
+            imp = sum(f.get("impressions") or 0 for f in delivered)
+            imp7 = sum(f.get("impressions_last_7d") or 0 for f in delivered)
+            ev.update({"first_delivery": first.isoformat(), "last_delivery": last.isoformat(), "impressions": imp, "impressions_last_7d": imp7,
+                       "data_sources": srcs, "fact_rows": sum(f.get("fact_rows") or 0 for f in delivered)})
+            if imp == 0:
+                out.append(Finding(check="DL-ZERO", grain={"platform": platform, "naming_key": k}, window="flight", state="fail", severity="internal",
+                                   title="Delivery rows exist, but every one has zero impressions",
+                                   expected="Impressions above zero on at least one day since launch.",
+                                   observed=f"{ev['fact_rows']} rows from {first} to {last}, all with 0 impressions.", evidence=ev,
+                                   explanation="The feed knows the ad but reports no impressions. This is not the same as a missing record.", **base))
+            elif state == "SHOULD_BE_LIVE":
+                elig, why = eligibility(min(launch or today, today - timedelta(days=stopped_days)), today, refresh, lag, src_window)
+                if elig == "eligible" and last < today - timedelta(days=stopped_days + src_window):
+                    out.append(Finding(check="DL-STOPPED", grain={"platform": platform, "naming_key": k}, window="flight", state="fail", severity="client_visible",
+                                       title=f"Live on the sheet, nothing delivered since {last.isoformat()}",
+                                       expected=f"Delivery within the last {stopped_days} days (plus {src_window} days of source lag) while the sheet says live.",
+                                       observed=f"Last delivery {last.isoformat()}, {imp:,} impressions in flight, refresh covers through {refresh.get('last_date')}.",
+                                       evidence={**ev, "eligibility": why}, explanation="The sheet still has this ad live, but the platform stopped sending data.", **base))
+                elif elig == "unchecked":
+                    out.append(Finding(check="DL-STOPPED", grain={"platform": platform, "naming_key": k}, window="flight", state="unchecked", severity="info",
+                                       title="Stopped-delivery check not judged: refresh not verified", expected="A verified source refresh covering the stopped window.",
+                                       observed=why, evidence={**ev, "eligibility": why}, explanation="Freshness is tracked separately; this is not a delivery finding.", **base))
+            elif state in ("PAUSED", "CANCELLED", "STOPPED") and imp7 > 0:
+                out.append(Finding(check="DL-WHILE-PAUSED", grain={"platform": platform, "naming_key": k}, window="flight", state="fail", severity="client_visible",
+                                   title="Paused or cancelled on the sheet, still delivering",
+                                   expected="No impressions in the last 7 days.", observed=f"{imp7:,} impressions in the last 7 days, latest {last.isoformat()}.",
+                                   evidence=ev, explanation="Either the platform was not paused, or the sheet status is out of date.", **base))
+            if end and last > end + timedelta(days=src_window) and state in ("ENDED", "SHOULD_BE_LIVE"):
+                out.append(Finding(check="DL-AFTER-END", grain={"platform": platform, "naming_key": k}, window="flight", state="fail",
+                                   severity="client_visible" if imp7 >= 100 else "warning",
+                                   title="Delivering after the sheet end date",
+                                   expected=f"No delivery after {end.isoformat()}.", observed=f"Last delivery {last.isoformat()}, {imp7:,} impressions in the last 7 days.",
+                                   evidence=ev, explanation="Spend past the end date is the client's money; small trickles are stragglers.", **base))
+        # Data Confirmation (DS&A owned) on launched rows
+        if state in ("SHOULD_BE_LIVE", "PAUSED") and launch and launch <= today - timedelta(days=max(1, round(lag / 24))) and not (r.get("data_confirmation_raw") or "").strip():
+            out.append(Finding(check="DL-DC-MISSING", grain={"platform": platform, "naming_key": k}, window="flight", state="fail", severity="internal",
+                               title="Launched, Data Confirmation is blank",
+                               expected="DS&A marks Data Flowing or Troubleshooting within 48 hours of launch.",
+                               observed=f"Launched {launch.isoformat()}, Data Confirmation empty; buyer status {r.get('buyer_status_raw') or 'blank'}.",
+                               evidence=ev, explanation="DS&A has not confirmed data for this ad yet. Separate from whether delivery exists.", **base))
+    complete = "ads" not in data.missing and "facts_by_sheet_key" not in data.missing and bool(data.facts_refresh)
+    return out, {"complete": complete, "evaluated": evaluated, "reason": "" if complete else "ads, facts or refresh evidence missing"}

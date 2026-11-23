@@ -1,0 +1,15 @@
+# Approved UTM-to-dimension mappings (Sarah's rules). Until a platform/field has an approved entry, the
+# hub validates the sheet UTM for bad values only and leaves the dimension comparison Unchecked.
+#
+# Each entry: client (or "*"), platform, field (utm_source | utm_medium | utm_campaign | utm_content),
+# dimension (the reporting dimension it feeds), expected (a literal value or a regex under `pattern`),
+# approved_by, approved_on.
+#
+# - client: UCSF Health
+#   platform: Meta
+#   field: utm_medium
+#   dimension: CHANNEL
+#   expected: social-paid
+#   approved_by: Sarah Missimer
+#   approved_on: 2026-11-30
+mappings: []

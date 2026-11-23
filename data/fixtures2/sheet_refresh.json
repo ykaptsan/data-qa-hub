@@ -1,0 +1,17 @@
+{
+ "load_id": "DEMO-LOAD",
+ "load_status": "COMPLETE",
+ "finished_at": "2026-11-23T12:03:00Z",
+ "sources_ok": 1,
+ "sources_failed": 0,
+ "sheets": [
+  {
+   "client": "Cottage Health",
+   "label": "DEMO Cottage - Campaign Tracker (synthetic)",
+   "kind": "INTERNAL",
+   "partner": null,
+   "sheet_modified_at": "2026-11-21 18:00:00",
+   "status": "OK"
+  }
+ ]
+}

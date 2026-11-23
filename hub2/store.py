@@ -1,0 +1,348 @@
+"""The hub's own application store: SQLite, one file per mode (live vs fixture never mix).
+
+Holds runs, observations, issues (detection + human workflow), issue events, agendas,
+plan snapshots and source refresh evidence. Snowflake, sheets and Sisense are never written.
+"""
+from __future__ import annotations
+
+import json
+import sqlite3
+import threading
+from contextlib import contextmanager
+from datetime import datetime, timezone
+from pathlib import Path
+
+from .config import DATA
+
+WORKFLOW = ["Open", "Investigating", "Waiting on confirmation", "Ready for verification", "Verified"]
+MACHINE = ["fail", "pending", "unchecked", "pass", "unknown"]
+
+SCHEMA = """
+CREATE TABLE IF NOT EXISTS runs (
+  run_id TEXT PRIMARY KEY, client TEXT NOT NULL, mode TEXT NOT NULL, started_at TEXT NOT NULL, finished_at TEXT,
+  status TEXT NOT NULL, as_of TEXT, coverage TEXT NOT NULL DEFAULT '{}', counts TEXT NOT NULL DEFAULT '{}', error TEXT, attempt INTEGER NOT NULL DEFAULT 1);
+CREATE TABLE IF NOT EXISTS observations (
+  id INTEGER PRIMARY KEY AUTOINCREMENT, run_id TEXT NOT NULL, issue_key TEXT NOT NULL, client TEXT NOT NULL, "check" TEXT NOT NULL,
+  state TEXT NOT NULL, severity TEXT NOT NULL, title TEXT NOT NULL, expected TEXT, observed TEXT, evidence TEXT NOT NULL DEFAULT '{}',
+  source TEXT, refresh TEXT NOT NULL DEFAULT '{}', rule_version TEXT NOT NULL, observed_at TEXT NOT NULL,
+  UNIQUE(run_id, issue_key));
+CREATE INDEX IF NOT EXISTS obs_key ON observations(issue_key, observed_at);
+CREATE TABLE IF NOT EXISTS issues (
+  issue_key TEXT PRIMARY KEY, client TEXT NOT NULL, "check" TEXT NOT NULL, platform TEXT, campaign TEXT, grain TEXT NOT NULL,
+  window TEXT NOT NULL, title TEXT NOT NULL, expected TEXT, observed TEXT, evidence TEXT NOT NULL DEFAULT '{}', source TEXT,
+  refresh TEXT NOT NULL DEFAULT '{}', rule_version TEXT NOT NULL, severity TEXT NOT NULL, explanation TEXT,
+  machine_state TEXT NOT NULL, first_seen TEXT NOT NULL, last_seen TEXT NOT NULL, last_run_id TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'Open', owner TEXT, regressed INTEGER NOT NULL DEFAULT 0, regressions INTEGER NOT NULL DEFAULT 0,
+  verified_at TEXT, needs_team_input INTEGER NOT NULL DEFAULT 0, updated_at TEXT NOT NULL, version INTEGER NOT NULL DEFAULT 1);
+CREATE INDEX IF NOT EXISTS issues_client ON issues(client, status);
+CREATE TABLE IF NOT EXISTS issue_events (
+  id INTEGER PRIMARY KEY AUTOINCREMENT, issue_key TEXT NOT NULL, ts TEXT NOT NULL, actor TEXT NOT NULL, kind TEXT NOT NULL,
+  from_value TEXT, to_value TEXT, note TEXT, run_id TEXT);
+CREATE INDEX IF NOT EXISTS events_key ON issue_events(issue_key, ts);
+CREATE TABLE IF NOT EXISTS agendas (
+  id INTEGER PRIMARY KEY AUTOINCREMENT, client TEXT NOT NULL, week TEXT NOT NULL, meeting_date TEXT NOT NULL,
+  created_at TEXT NOT NULL, updated_at TEXT NOT NULL, version INTEGER NOT NULL DEFAULT 1, UNIQUE(client, week));
+CREATE TABLE IF NOT EXISTS agenda_sections (
+  agenda_id INTEGER NOT NULL, key TEXT NOT NULL, text TEXT NOT NULL DEFAULT '', updated_by TEXT, updated_at TEXT,
+  PRIMARY KEY(agenda_id, key));
+CREATE TABLE IF NOT EXISTS agenda_items (
+  agenda_id INTEGER NOT NULL, issue_key TEXT NOT NULL, added_by TEXT, added_at TEXT NOT NULL, note TEXT DEFAULT '',
+  PRIMARY KEY(agenda_id, issue_key));
+CREATE TABLE IF NOT EXISTS plan_snapshots (
+  client TEXT NOT NULL, campaign TEXT NOT NULL, captured_at TEXT NOT NULL, run_id TEXT NOT NULL, gross_budget REAL, net_budget REAL,
+  launch_date TEXT, end_date TEXT, source TEXT NOT NULL, PRIMARY KEY(client, campaign, captured_at));
+CREATE TABLE IF NOT EXISTS source_refresh (
+  run_id TEXT NOT NULL, client TEXT NOT NULL, source TEXT NOT NULL, kind TEXT NOT NULL, last_load TEXT, last_date TEXT,
+  status TEXT NOT NULL, detail TEXT NOT NULL DEFAULT '{}', PRIMARY KEY(run_id, client, source));
+"""
+
+
+def now_iso() -> str:
+    return datetime.now(timezone.utc).isoformat(timespec="seconds")
+
+
+class Store:
+    def __init__(self, path: Path | str | None = None, mode: str = "live"):
+        if path is None:
+            d = DATA / "hub2"
+            d.mkdir(parents=True, exist_ok=True)
+            path = d / f"{mode}.sqlite"
+        self.path = str(path)
+        self._lock = threading.Lock()
+        c = self._conn()
+        try:
+            c.executescript(SCHEMA)   # executescript commits on its own; keep it outside tx()
+        finally:
+            c.close()
+
+    def _conn(self) -> sqlite3.Connection:
+        c = sqlite3.connect(self.path, timeout=10, isolation_level=None, check_same_thread=False)
+        c.row_factory = sqlite3.Row
+        c.execute("PRAGMA journal_mode=WAL")
+        c.execute("PRAGMA foreign_keys=ON")
+        c.execute("PRAGMA busy_timeout=10000")
+        return c
+
+    @contextmanager
+    def tx(self):
+        with self._lock:
+            c = self._conn()
+            try:
+                c.execute("BEGIN IMMEDIATE")
+                yield c
+                c.execute("COMMIT")
+            except Exception:
+                c.execute("ROLLBACK")
+                raise
+            finally:
+                c.close()
+
+    @contextmanager
+    def read(self):
+        c = self._conn()
+        try:
+            yield c
+        finally:
+            c.close()
+
+    # ---------------------------------------------------------------- runs
+    def start_run(self, run_id: str, client: str, mode: str, as_of: str, attempt: int = 1) -> None:
+        with self.tx() as c:
+            c.execute("INSERT INTO runs(run_id, client, mode, started_at, status, as_of, attempt) VALUES (?,?,?,?,?,?,?)",
+                      (run_id, client, mode, now_iso(), "running", as_of, attempt))
+
+    def finish_run(self, run_id: str, status: str, coverage: dict, counts: dict, error: str | None = None) -> None:
+        with self.tx() as c:
+            c.execute("UPDATE runs SET finished_at=?, status=?, coverage=?, counts=?, error=? WHERE run_id=?",
+                      (now_iso(), status, json.dumps(coverage), json.dumps(counts), error, run_id))
+
+    def runs(self, client: str | None = None, limit: int = 20) -> list[dict]:
+        with self.read() as c:
+            q = "SELECT * FROM runs" + (" WHERE client=?" if client else "") + " ORDER BY started_at DESC LIMIT ?"
+            rows = c.execute(q, ((client, limit) if client else (limit,))).fetchall()
+        return [_run(r) for r in rows]
+
+    def last_runs(self, client: str) -> dict:
+        """last success and last attempt, for the status strip."""
+        with self.read() as c:
+            ok = c.execute("SELECT * FROM runs WHERE client=? AND status='success' ORDER BY started_at DESC LIMIT 1", (client,)).fetchone()
+            last = c.execute("SELECT * FROM runs WHERE client=? ORDER BY started_at DESC LIMIT 1", (client,)).fetchone()
+        return {"last_success": _run(ok) if ok else None, "last_attempt": _run(last) if last else None}
+
+    # ------------------------------------------------------------ reconcile
+    def reconcile(self, run_id: str, client: str, findings: list, coverage: dict, actor: str = "rule") -> dict:
+        """Idempotent upsert of a run's findings. Human fields (status, owner, notes) are never touched
+        except the one rule the brief asks for: a Verified issue that fails again reopens and is marked regressed."""
+        ts = now_iso()
+        counts = {"new": 0, "repeat": 0, "regressed": 0, "passing": 0, "unknown": 0, "pending": 0, "unchecked": 0}
+        seen: set[str] = set()
+        with self.tx() as c:
+            for f in findings:
+                row = f.to_row()
+                key = row["issue_key"]
+                seen.add(key)
+                c.execute("""INSERT OR REPLACE INTO observations(run_id, issue_key, client, "check", state, severity, title, expected, observed,
+                             evidence, source, refresh, rule_version, observed_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+                          (run_id, key, row["client"], row["check"], row["state"], row["severity"], row["title"], row["expected"],
+                           row["observed"], json.dumps(row["evidence"], default=str), row["source"], json.dumps(row["refresh"], default=str),
+                           row["rule_version"], ts))
+                if row["state"] == "pending":
+                    counts["pending"] += 1
+                elif row["state"] == "unchecked":
+                    counts["unchecked"] += 1
+                cur = c.execute("SELECT * FROM issues WHERE issue_key=?", (key,)).fetchone()
+                if cur is None:
+                    c.execute("""INSERT INTO issues(issue_key, client, "check", platform, campaign, grain, window, title, expected, observed, evidence,
+                                 source, refresh, rule_version, severity, explanation, machine_state, first_seen, last_seen, last_run_id, status,
+                                 needs_team_input, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+                              (key, row["client"], row["check"], row["platform"], row["campaign"], json.dumps(row["grain"], sort_keys=True),
+                               row["window"], row["title"], row["expected"], row["observed"], json.dumps(row["evidence"], default=str),
+                               row["source"], json.dumps(row["refresh"], default=str), row["rule_version"], row["severity"], row["explanation"],
+                               row["state"], ts, ts, run_id, "Open", int(row["needs_team_input"]), ts))
+                    c.execute("INSERT INTO issue_events(issue_key, ts, actor, kind, to_value, run_id) VALUES (?,?,?,?,?,?)",
+                              (key, ts, actor, "detected", row["state"], run_id))
+                    counts["new"] += 1
+                else:
+                    regressed = 0
+                    status = cur["status"]
+                    if row["state"] == "fail" and cur["status"] == "Verified":
+                        status = "Open"; regressed = 1
+                        c.execute("INSERT INTO issue_events(issue_key, ts, actor, kind, from_value, to_value, note, run_id) VALUES (?,?,?,?,?,?,?,?)",
+                                  (key, ts, actor, "regressed", "Verified", "Open", "Verified problem detected again by the rule.", run_id))
+                        counts["regressed"] += 1
+                    else:
+                        counts["repeat"] += 1
+                    c.execute("""UPDATE issues SET title=?, expected=?, observed=?, evidence=?, source=?, refresh=?, rule_version=?, severity=?,
+                                 explanation=?, machine_state=?, last_seen=?, last_run_id=?, status=?, regressed=CASE WHEN ?=1 THEN 1 ELSE regressed END,
+                                 regressions=regressions+?, needs_team_input=?, updated_at=? WHERE issue_key=?""",
+                              (row["title"], row["expected"], row["observed"], json.dumps(row["evidence"], default=str), row["source"],
+                               json.dumps(row["refresh"], default=str), row["rule_version"], row["severity"], row["explanation"], row["state"],
+                               ts, run_id, status, regressed, regressed, int(row["needs_team_input"]), ts, key))
+            # Issues of this client not reported this run: passing only when the check ran with full coverage.
+            complete = {k for k, v in coverage.items() if v.get("complete")}
+            for cur in c.execute("SELECT issue_key, \"check\", machine_state FROM issues WHERE client=?", (client,)).fetchall():
+                if cur["issue_key"] in seen:
+                    continue
+                new_state = "pass" if cur["check"].split("-")[0] in complete or cur["check"] in complete else "unknown"
+                if cur["machine_state"] != new_state:
+                    c.execute("UPDATE issues SET machine_state=?, updated_at=? WHERE issue_key=?", (new_state, ts, cur["issue_key"]))
+                    c.execute("INSERT INTO issue_events(issue_key, ts, actor, kind, from_value, to_value, run_id) VALUES (?,?,?,?,?,?,?)",
+                              (cur["issue_key"], ts, actor, "evaluation", cur["machine_state"], new_state, run_id))
+                counts["passing" if new_state == "pass" else "unknown"] += 1
+        return counts
+
+    # --------------------------------------------------------------- issues
+    def issues(self, clients: list[str], filters: dict | None = None) -> list[dict]:
+        f = filters or {}
+        q = "SELECT * FROM issues WHERE client IN (%s)" % ",".join("?" * len(clients))
+        args: list = list(clients)
+        if not clients:
+            return []
+        for col in ("client", "platform", "campaign", "status", "owner"):
+            if f.get(col):
+                q += f" AND {col}=?"; args.append(f[col])
+        if f.get("check"):
+            q += " AND \"check\" LIKE ?"; args.append(f["check"] + "%")
+        if f.get("state"):
+            q += " AND machine_state=?"; args.append(f["state"])
+        if f.get("severity"):
+            q += " AND severity=?"; args.append(f["severity"])
+        if f.get("needs_team_input"):
+            q += " AND needs_team_input=1"
+        if f.get("regressed"):
+            q += " AND regressed=1"
+        if f.get("open_only"):
+            q += " AND status<>'Verified'"
+        if f.get("q"):
+            q += " AND (title LIKE ? OR observed LIKE ? OR campaign LIKE ? OR grain LIKE ?)"; args += [f"%{f['q']}%"] * 4
+        q += " ORDER BY CASE severity WHEN 'client_visible' THEN 0 WHEN 'internal' THEN 1 WHEN 'warning' THEN 2 ELSE 3 END, first_seen"
+        with self.read() as c:
+            rows = c.execute(q, args).fetchall()
+        return [_issue(r) for r in rows]
+
+    def issue(self, key: str) -> dict | None:
+        with self.read() as c:
+            r = c.execute("SELECT * FROM issues WHERE issue_key=?", (key,)).fetchone()
+            if not r:
+                return None
+            d = _issue(r)
+            d["events"] = [dict(e) for e in c.execute("SELECT * FROM issue_events WHERE issue_key=? ORDER BY ts, id", (key,)).fetchall()]
+            d["observations"] = [_obs(o) for o in c.execute("SELECT * FROM observations WHERE issue_key=? ORDER BY observed_at DESC LIMIT 10", (key,)).fetchall()]
+        return d
+
+    def update_issue(self, key: str, actor: str, status: str | None = None, owner: str | None = None, note: str | None = None,
+                     expected_version: int | None = None) -> dict:
+        ts = now_iso()
+        with self.tx() as c:
+            cur = c.execute("SELECT * FROM issues WHERE issue_key=?", (key,)).fetchone()
+            if cur is None:
+                raise KeyError(key)
+            if expected_version is not None and cur["version"] != expected_version:
+                raise ValueError("stale")
+            if status is not None and status != cur["status"]:
+                if status not in WORKFLOW:
+                    raise ValueError("bad status")
+                c.execute("INSERT INTO issue_events(issue_key, ts, actor, kind, from_value, to_value, note) VALUES (?,?,?,?,?,?,?)",
+                          (key, ts, actor, "status", cur["status"], status, note))
+                c.execute("UPDATE issues SET status=?, verified_at=CASE WHEN ?='Verified' THEN ? ELSE verified_at END, regressed=CASE WHEN ?='Verified' THEN 0 ELSE regressed END, updated_at=?, version=version+1 WHERE issue_key=?",
+                          (status, status, ts, status, ts, key))
+                note = None
+            if owner is not None and owner != (cur["owner"] or ""):
+                c.execute("INSERT INTO issue_events(issue_key, ts, actor, kind, from_value, to_value) VALUES (?,?,?,?,?,?)",
+                          (key, ts, actor, "owner", cur["owner"], owner))
+                c.execute("UPDATE issues SET owner=?, updated_at=?, version=version+1 WHERE issue_key=?", (owner or None, ts, key))
+            if note:
+                c.execute("INSERT INTO issue_events(issue_key, ts, actor, kind, note) VALUES (?,?,?,?,?)", (key, ts, actor, "note", note))
+                c.execute("UPDATE issues SET updated_at=?, version=version+1 WHERE issue_key=?", (ts, key))
+        return self.issue(key)
+
+    # -------------------------------------------------------------- agendas
+    def agenda(self, client: str, week: str, meeting_date: str, create: bool = True) -> dict | None:
+        with self.tx() as c:
+            a = c.execute("SELECT * FROM agendas WHERE client=? AND week=?", (client, week)).fetchone()
+            if a is None:
+                if not create:
+                    return None
+                ts = now_iso()
+                c.execute("INSERT INTO agendas(client, week, meeting_date, created_at, updated_at) VALUES (?,?,?,?,?)", (client, week, meeting_date, ts, ts))
+                a = c.execute("SELECT * FROM agendas WHERE client=? AND week=?", (client, week)).fetchone()
+            secs = {s["key"]: dict(s) for s in c.execute("SELECT * FROM agenda_sections WHERE agenda_id=?", (a["id"],)).fetchall()}
+            items = [dict(i) for i in c.execute("SELECT * FROM agenda_items WHERE agenda_id=? ORDER BY added_at", (a["id"],)).fetchall()]
+        return {"id": a["id"], "client": client, "week": week, "meeting_date": a["meeting_date"], "version": a["version"],
+                "updated_at": a["updated_at"], "sections": secs, "items": items}
+
+    def set_section(self, agenda_id: int, key: str, text: str, actor: str) -> None:
+        ts = now_iso()
+        with self.tx() as c:
+            c.execute("INSERT INTO agenda_sections(agenda_id, key, text, updated_by, updated_at) VALUES (?,?,?,?,?) "
+                      "ON CONFLICT(agenda_id, key) DO UPDATE SET text=excluded.text, updated_by=excluded.updated_by, updated_at=excluded.updated_at",
+                      (agenda_id, key, text, actor, ts))
+            c.execute("UPDATE agendas SET updated_at=?, version=version+1 WHERE id=?", (ts, agenda_id))
+
+    def add_item(self, agenda_id: int, issue_key: str, actor: str, note: str = "") -> None:
+        ts = now_iso()
+        with self.tx() as c:
+            c.execute("INSERT OR IGNORE INTO agenda_items(agenda_id, issue_key, added_by, added_at, note) VALUES (?,?,?,?,?)",
+                      (agenda_id, issue_key, actor, ts, note))
+            c.execute("UPDATE agendas SET updated_at=?, version=version+1 WHERE id=?", (ts, agenda_id))
+
+    def remove_item(self, agenda_id: int, issue_key: str) -> None:
+        with self.tx() as c:
+            c.execute("DELETE FROM agenda_items WHERE agenda_id=? AND issue_key=?", (agenda_id, issue_key))
+            c.execute("UPDATE agendas SET updated_at=?, version=version+1 WHERE id=?", (now_iso(), agenda_id))
+
+    def agenda_weeks(self, client: str) -> list[dict]:
+        with self.read() as c:
+            return [dict(r) for r in c.execute("SELECT week, meeting_date, updated_at FROM agendas WHERE client=? ORDER BY week DESC", (client,)).fetchall()]
+
+    # ------------------------------------------------------- plan snapshots
+    def capture_plan(self, run_id: str, client: str, campaign: str, gross: float | None, net: float | None,
+                     launch: str | None, end: str | None, source: str) -> dict:
+        """Keep the first capture of a campaign's plan; later captures are added only when the plan changed."""
+        with self.tx() as c:
+            rows = c.execute("SELECT * FROM plan_snapshots WHERE client=? AND campaign=? ORDER BY captured_at", (client, campaign)).fetchall()
+            latest = dict(rows[-1]) if rows else None
+            changed = latest is None or (latest["gross_budget"], latest["net_budget"], latest["launch_date"], latest["end_date"]) != (gross, net, launch, end)
+            if changed:
+                c.execute("INSERT OR IGNORE INTO plan_snapshots(client, campaign, captured_at, run_id, gross_budget, net_budget, launch_date, end_date, source) VALUES (?,?,?,?,?,?,?,?,?)",
+                          (client, campaign, now_iso(), run_id, gross, net, launch, end, source))
+            first = dict(rows[0]) if rows else {"gross_budget": gross, "net_budget": net, "launch_date": launch, "end_date": end, "captured_at": now_iso()}
+        return {"original": first, "changed_since_capture": bool(rows) and changed}
+
+    def plan_history(self, client: str, campaign: str) -> list[dict]:
+        with self.read() as c:
+            return [dict(r) for r in c.execute("SELECT * FROM plan_snapshots WHERE client=? AND campaign=? ORDER BY captured_at", (client, campaign)).fetchall()]
+
+    # ------------------------------------------------------- source refresh
+    def record_refresh(self, run_id: str, client: str, rows: list[dict]) -> None:
+        with self.tx() as c:
+            for r in rows:
+                c.execute("INSERT OR REPLACE INTO source_refresh(run_id, client, source, kind, last_load, last_date, status, detail) VALUES (?,?,?,?,?,?,?,?)",
+                          (run_id, client, r["source"], r["kind"], r.get("last_load"), r.get("last_date"), r["status"], json.dumps(r.get("detail") or {}, default=str)))
+
+    def refresh_for(self, run_id: str, client: str) -> list[dict]:
+        with self.read() as c:
+            return [{**dict(r), "detail": json.loads(r["detail"])} for r in c.execute("SELECT * FROM source_refresh WHERE run_id=? AND client=? ORDER BY kind, source", (run_id, client)).fetchall()]
+
+
+def _run(r) -> dict:
+    d = dict(r)
+    d["coverage"] = json.loads(d.get("coverage") or "{}")
+    d["counts"] = json.loads(d.get("counts") or "{}")
+    return d
+
+
+def _issue(r) -> dict:
+    d = dict(r)
+    for k in ("grain", "evidence", "refresh"):
+        d[k] = json.loads(d.get(k) or "{}")
+    d["needs_team_input"] = bool(d["needs_team_input"])
+    d["regressed"] = bool(d["regressed"])
+    return d
+
+
+def _obs(r) -> dict:
+    d = dict(r)
+    d["evidence"] = json.loads(d.get("evidence") or "{}")
+    d["refresh"] = json.loads(d.get("refresh") or "{}")
+    return d

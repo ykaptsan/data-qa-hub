@@ -1,0 +1,38 @@
+[
+ {
+  "client": "Cottage Health",
+  "campaign_name": "Demo Heart",
+  "campaign_code": "DH",
+  "channel_family": "SOCIAL",
+  "vendors": "Meta",
+  "launch_date": "2026-10-14",
+  "end_date": "2027-01-12",
+  "gross_budget": 90000.0,
+  "net_budget": 76500.0,
+  "compare_basis": "GROSS",
+  "budget": 90000.0,
+  "delivered": 41000.0,
+  "last_delivery": "2026-11-22",
+  "flight_elapsed": 0.44,
+  "expected_to_date": 39600.0,
+  "pace_pct": 103.5
+ },
+ {
+  "client": "Cottage Health",
+  "campaign_name": "Demo Peds",
+  "campaign_code": "DP",
+  "channel_family": "SOCIAL",
+  "vendors": "Nextdoor",
+  "launch_date": null,
+  "end_date": null,
+  "gross_budget": 12000.0,
+  "net_budget": null,
+  "compare_basis": "GROSS",
+  "budget": 12000.0,
+  "delivered": 3100.0,
+  "last_delivery": "2026-11-21",
+  "flight_elapsed": null,
+  "expected_to_date": null,
+  "pace_pct": null
+ }
+]

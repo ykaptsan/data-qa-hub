@@ -1,0 +1,11 @@
+[
+ {
+  "client": "Cottage Health",
+  "sheet": "DEMO Cottage - Campaign Tracker (synthetic)",
+  "tab": "Demo",
+  "row_num": 5,
+  "severity": "warn",
+  "code": "DATE_CLAMPED",
+  "detail": "end_date: '4/31/27' read as 2027-04-30"
+ }
+]

@@ -1,0 +1,122 @@
+[
+ {
+  "client": "Cottage Health",
+  "campaign": "Demo Heart",
+  "channel": "Meta",
+  "datasource": "Meta",
+  "week": "2026-09-14",
+  "impressions": 50000,
+  "clicks": 600,
+  "gross": 900.0,
+  "completes": 0,
+  "views": 0
+ },
+ {
+  "client": "Cottage Health",
+  "campaign": "Demo Heart",
+  "channel": "Meta",
+  "datasource": "Meta",
+  "week": "2026-09-21",
+  "impressions": 50000,
+  "clicks": 600,
+  "gross": 900.0,
+  "completes": 0,
+  "views": 0
+ },
+ {
+  "client": "Cottage Health",
+  "campaign": "Demo Heart",
+  "channel": "Meta",
+  "datasource": "Meta",
+  "week": "2026-09-28",
+  "impressions": 50000,
+  "clicks": 600,
+  "gross": 900.0,
+  "completes": 0,
+  "views": 0
+ },
+ {
+  "client": "Cottage Health",
+  "campaign": "Demo Heart",
+  "channel": "Meta",
+  "datasource": "Meta",
+  "week": "2026-10-05",
+  "impressions": 50000,
+  "clicks": 600,
+  "gross": 900.0,
+  "completes": 0,
+  "views": 0
+ },
+ {
+  "client": "Cottage Health",
+  "campaign": "Demo Heart",
+  "channel": "Meta",
+  "datasource": "Meta",
+  "week": "2026-10-12",
+  "impressions": 50000,
+  "clicks": 600,
+  "gross": 900.0,
+  "completes": 0,
+  "views": 0
+ },
+ {
+  "client": "Cottage Health",
+  "campaign": "Demo Heart",
+  "channel": "Meta",
+  "datasource": "Meta",
+  "week": "2026-10-19",
+  "impressions": 50000,
+  "clicks": 600,
+  "gross": 900.0,
+  "completes": 0,
+  "views": 0
+ },
+ {
+  "client": "Cottage Health",
+  "campaign": "Demo Heart",
+  "channel": "Meta",
+  "datasource": "Meta",
+  "week": "2026-10-26",
+  "impressions": 50000,
+  "clicks": 600,
+  "gross": 900.0,
+  "completes": 0,
+  "views": 0
+ },
+ {
+  "client": "Cottage Health",
+  "campaign": "Demo Heart",
+  "channel": "Meta",
+  "datasource": "Meta",
+  "week": "2026-11-02",
+  "impressions": 50000,
+  "clicks": 600,
+  "gross": 900.0,
+  "completes": 0,
+  "views": 0
+ },
+ {
+  "client": "Cottage Health",
+  "campaign": "Demo Heart",
+  "channel": "Meta",
+  "datasource": "Meta",
+  "week": "2026-11-09",
+  "impressions": 50000,
+  "clicks": 600,
+  "gross": 900.0,
+  "completes": 0,
+  "views": 0
+ },
+ {
+  "client": "Cottage Health",
+  "campaign": "Demo Heart",
+  "channel": "Meta",
+  "datasource": "Meta",
+  "week": "2026-11-16",
+  "impressions": 50000,
+  "clicks": 200,
+  "gross": 900.0,
+  "completes": 0,
+  "views": 0
+ }
+]

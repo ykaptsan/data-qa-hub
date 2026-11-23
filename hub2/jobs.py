@@ -1,0 +1,59 @@
+"""Scheduler-ready jobs. No schedule is enabled; run by hand or from cron/ECS once authorized.
+
+    python -m hub2.jobs run --mode from_dir --path data/live            # rows pulled read-only (default)
+    python -m hub2.jobs run --mode fixture                                # synthetic demo data, separate store
+    python -m hub2.jobs run --mode live --client "Cottage Health"         # query Snowflake (hub login)
+    python -m hub2.jobs runs                                              # last runs per client
+    python -m hub2.jobs serve --port 8788                                 # the review website
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import logging
+import sys
+from datetime import date
+
+from . import config
+from .engine import run_all
+from .store import Store
+
+
+def main(argv=None) -> int:
+    ap = argparse.ArgumentParser(prog="hub2")
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    r = sub.add_parser("run")
+    r.add_argument("--mode", choices=["from_dir", "fixture", "live"], default="from_dir")
+    r.add_argument("--path", default=None)
+    r.add_argument("--client", action="append", default=None)
+    r.add_argument("--as-of", default=None, help="YYYY-MM-DD; defaults to the pull's as_of")
+    r.add_argument("--store", default=None, help="sqlite path; default data/hub2/<live|fixture>.sqlite")
+    sub.add_parser("runs")
+    s = sub.add_parser("serve")
+    s.add_argument("--port", type=int, default=config.hub2().get("port", 8788))
+    s.add_argument("--mode", choices=["live", "fixture"], default="live", help="which store the website reads")
+    a = ap.parse_args(argv)
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
+    if a.cmd == "run":
+        store = Store(a.store, mode="fixture" if a.mode == "fixture" else "live") if a.store or True else None
+        res = run_all(a.mode, a.path, a.client, today=date.fromisoformat(a.as_of) if a.as_of else None, store=store)
+        for x in res:
+            print(json.dumps({k: v for k, v in x.items() if k != "coverage"}, default=str))
+            for k, v in (x.get("coverage") or {}).items():
+                print(f"   {k}: complete={v.get('complete')} evaluated={v.get('evaluated')} findings={v.get('findings')} {v.get('reason', '')}")
+        return 0 if all(x["status"] == "success" for x in res) else 1
+    if a.cmd == "runs":
+        st = Store(mode="live")
+        for c in config.clients():
+            print(c, json.dumps(st.last_runs(c), default=str)[:300])
+        return 0
+    if a.cmd == "serve":
+        import uvicorn
+        from .app import make_app
+        uvicorn.run(make_app(mode=a.mode), host="127.0.0.1", port=a.port)
+        return 0
+    return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main())

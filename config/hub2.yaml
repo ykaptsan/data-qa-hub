@@ -1,0 +1,98 @@
+# Data QA Hub review version (hub2). Sample configuration, no secrets.
+# Snowflake, Sisense and Violet credentials come from the environment / AWS Secrets Manager exactly as
+# the current hub does (README). Nothing here grants access.
+
+port: 8788
+timezone: America/New_York
+
+# Clients in scope for the review version, in the order they appear. UCSF is included because its
+# traffic sheets, DIM_ALL mapping and facts are all verified live; its list spend is left open.
+clients:
+  - Adventist Health
+  - Cottage Health
+  - UChicago Medicine
+  - UCSF Health
+  - AdventHealth
+
+# Who can see which clients. Identity comes from the request header X-Hub-User (set by the BPD
+# access proxy in front of the hub). With no header the hub uses `default_user`, which is meant for
+# local review only. A user not listed here sees nothing.
+default_user: review
+users:
+  review: {name: Review (local), clients: all, role: dsa}
+  dsa: {name: DS&A, clients: all, role: dsa}
+  media: {name: Media, clients: all, role: media}
+  am: {name: Account Management, clients: all, role: am}
+
+# Delivery lag rules (ground rules + the brief): never flag missing delivery inside 48 hours of the
+# launch date, and only after the source refresh covers the date being judged. Longer windows per
+# data source where the feed is known to arrive later.
+delivery:
+  lag_hours: 48
+  stale_hours: 48                 # a source whose refresh is older than this is 'stale'
+  stopped_after_days: 5           # live ad with nothing for this long = stopped (after refresh verified)
+  source_windows_days:            # per data source: how many days behind the feed normally runs
+    SM: 1
+    1P: 2
+    1P_Video: 2
+    BRKTHRU: 2
+    S3: 2
+  reverse_window_days: 30         # observed keys with delivery in this window must be on a sheet
+
+# Platform scope: which observed data sources and naming prefixes belong to each traffic-sheet channel.
+# Matching is done only inside a scope, so a Meta sheet row is never compared with a BrkThru key.
+# `match: id` channels are matched on IDs (search, YouTube) and are not name-matched here.
+platforms:
+  Meta:                 {data_sources: [SM, S3], prefixes: [FBStatic, FBAnimated, FBVid, FBCarousel, BPost], match: name}
+  Nextdoor:             {data_sources: [S3],     prefixes: [NextDoor],                                     match: name, note: "Nextdoor delivery arrives through the S3 feed; the sheet carries no Nextdoor IDs. KPI not yet approved."}
+  Linkedin:             {data_sources: [SM],     prefixes: [LIStatic, LIVid],                              match: name}
+  Pinterest:            {data_sources: [SM],     prefixes: [PinterestStatic],                              match: name}
+  Reddit:               {data_sources: [SM],     prefixes: [RedditStatic],                                 match: name}
+  Programmatic Display: {data_sources: [1P, BRKTHRU], prefixes: [Display, DisplayAnimated, RMED, RM, NativeDisp, RMID], match: name}
+  Display ReTargeting:  {data_sources: [BRKTHRU, 1P], prefixes: [Display, DisplayAnimated],               match: name}
+  Social Display:       {data_sources: [BRKTHRU, 1P], prefixes: [Display, DisplaySocial, FBStatic, FBAnimated, FBCarousel], match: name}
+  Rich Media:           {data_sources: [BRKTHRU, 1P], prefixes: [RMED, RM],                                match: name}
+  Native:               {data_sources: [1P, BRKTHRU], prefixes: [NativeDisp, Display],                     match: name}
+  Native Display:       {data_sources: [1P, BRKTHRU], prefixes: [NativeDisp, Display],                     match: name}
+  Programmatic Video:   {data_sources: [1P_Video, 1P, BRKTHRU], prefixes: [PVid],                          match: name}
+  CTV/OTT:              {data_sources: [1P, 1P_Video], prefixes: [OTT, OTTPA, PauseAd],                    match: name}
+  Programmatic Audio:   {data_sources: [],       prefixes: [Audio],                                        match: name, note: "No delivery data source identified for audio yet."}
+  Google YouTube:       {data_sources: [],       prefixes: [YTVid],                                        match: id}
+  Paid Search:          {data_sources: [],       prefixes: [],                                             match: id}
+
+# The verified real-data slice: the first check the brief asks for, end to end on live rows.
+verified_slice:
+  client: Cottage Health
+  platform: Meta
+  verified_on: 2026-11-23
+
+# Naming-convention positions (1-based) for the checks that parse tokens. Only positions that are
+# defined are used; anything else stays Unchecked. Variant is optional in the 11-part specs ('NA' = absent).
+naming_positions:
+  cottage:      {parts: 11, creative: 7, size: 8, cta: 9, variant: 10, variant_optional: true, variant_pattern: "^(V\\d+|[A-Za-z]|NA)$"}
+  adventist:    {parts: 11, creative: 7, size: 8, cta: 9, variant: 10, variant_optional: true, variant_pattern: "^(V\\d+|[A-Za-z]|NA)$"}
+  ucsf:         {parts: 11, creative: 7, size: 8, cta: 9, variant: null}   # position 10 holds audience/tactic (DefList, Retargeting); variant position not defined
+  adventhealth: {parts: 16, creative: 8, variant: null}   # 16-part spec: variant position not documented yet
+  ucm:          {parts: 16, creative: 8, variant: null}
+
+# KPI rules per channel family. `approved: false` keeps the check visible but marks findings as
+# pending human verification; tolerances are the current hub's defaults, not client-approved values.
+kpis:
+  META:      {primary: ctr, approved: false}
+  SOCIAL:    {primary: ctr, approved: false}
+  SEARCH:    {primary: ctr, approved: false}
+  DISPLAY:   {primary: ctr, approved: false}
+  VIDEO:     {primary: vtr, approved: false}
+  OTT_CTV:   {primary: vtr, approved: false}
+  YOUTUBE:   {primary: vtr, approved: false}
+  RICH_MEDIA: {primary: er, approved: false}
+  NEXTDOOR:  {primary: null, approved: false, note: "KPI and data source for Nextdoor performance not confirmed; performance checks disabled."}
+  min_impressions: 2000
+  baseline_weeks: 8
+  min_weeks: 4
+  break_pct: 0.25
+  reach_unavailable_clients: [UCSF Health]
+
+# Pacing: no off-pace band is approved yet; pacing is reported, not flagged.
+pacing:
+  band_pct: null

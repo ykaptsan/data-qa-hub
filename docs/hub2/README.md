@@ -1,0 +1,134 @@
+# Data QA Hub, review version (hub2)
+
+An isolated replacement for the current hub, built 2026-11-23 against the Ground Rules doc and the
+DS&A and Media Sync weekly agenda. It runs beside the current hub, on its own port and its own store,
+and never writes to a sheet, tracker, Snowflake object or Sisense.
+
+## Run it
+
+```bash
+cd ~/data-qa-hub && source .venv/bin/activate
+pip install -r requirements.txt
+python -m hub2.jobs run --mode from_dir --path data/live     # evaluate the read-only Snowflake pulls (default)
+python -m hub2.jobs serve --port 8788                         # http://localhost:8788
+```
+
+Demo on synthetic data (separate store, labelled in the UI):
+
+```bash
+python scripts/make_fixtures2.py
+python -m hub2.jobs run --mode fixture
+python -m hub2.jobs serve --port 8789 --mode fixture          # http://localhost:8789
+```
+
+In the Claude desktop app the launch configs are `qa-hub2` (8788, live rows) and `qa-hub2-demo` (8789).
+Tests: `python -m pytest -q` (43 tests: 24 for the current hub, 19 for hub2).
+
+Direct Snowflake queries (`--mode live`) use the current hub's connection (`hub/snowflake_client.py`,
+env vars in README). The rows in `data/live` were pulled read-only through the authorized Snowflake
+connection on 2026-11-23 with the SQL in `sql/` (one file per dataset, every query bounded by a
+date window and a client).
+
+## What it does
+
+Per client and per run: load the datasets, evaluate eight rule modules, reconcile into the issue
+store, record coverage. A run has an id, start/finish, counts, and per-rule coverage; a rule that
+could not run is marked incomplete and its open issues are *not* marked as passing.
+
+| Rule | What it compares | Status model |
+| --- | --- | --- |
+| NK naming keys | Traffic Sheet naming keys vs observed Snowflake keys, both directions, per platform scope. Cases: duplicate sheet rows, no mapping, ambiguous map, cross-client, missing tracker row, no delivery once eligible | fail / pending (inside 48 h) / unchecked (refresh not covered or stale) |
+| DL delivery | zero-impression records, stopped while live, after end date, delivering while paused, Data Confirmation blank | fail / unchecked |
+| FR freshness | per delivery source (V_FACTS_AD load dates) and per sheet (TRACKER.LOADS/SOURCES) | fail (stale) / info |
+| NM sheet | naming-convention shape, Ad Type vs prefix, status conflicts, UTM bad values; approved UTM mapping → mismatch (feed agreement does not excuse it); no mapping → Unchecked | fail / unchecked |
+| CR creative | creative name three ways (sheet, DIM_ALL, naming token), variant at the defined position (optional/required/unknown), rotation timing | fail / unchecked |
+| PL pipeline | first verifiable gap: DIM_ALL → V_FACTS_AD → DIM_PLACEMENT → V_THIRDBASE_DAILY; Sisense cube build; UCM Ad Cost tie-out | fail / pass / unchecked |
+| SP spend | pacing vs the prorated flight budget (reported, no band approved); plan snapshot kept read-only; plan-to-date missing → Unchecked; UCSF list spend open | info / fail / unchecked |
+| PF performance | baseline break per campaign (needs verification until ranges are client-approved); Nextdoor pending; reach unavailable (UCSF) | fail+needs input / unchecked / info |
+
+Issue identity: `sha1(client, check, business grain, anchored window)`, identity version 1. Reruns
+update the same row (last seen, evidence, rule version) and never touch owner, notes or status. A
+Verified issue that fails again reopens as Open with a `regressed` event and keeps its owner.
+Human statuses: Open, Investigating, Waiting on confirmation, Ready for verification, Verified.
+Machine state beside it: failing / pending / unchecked / no longer detected / not re-evaluated.
+
+## Website
+
+Overview (all clients), client page (totals with definitions, freshness by source, by check, naming
+keys by platform, coverage, attention list, sources and creatives), issue queue with filters
+(client, platform, campaign, check, status, detection state, severity, age, owner, needs team input,
+overdue, regressed, search), issue page (expected vs observed, raw evidence, source and refresh
+relied on, rule version, history, status/owner/note, bring into the agenda), weekly agenda per
+client and week (America/New_York; pre-filled from the sheet; editable sections per team; issues by
+reference; copy for Slack or a Doc; shareable URL), runs.
+
+Client scope is enforced server-side from the `X-Hub-User` header (config/hub2.yaml `users`). For
+local review the UI's "Viewing as" selector sets that header; in a rollout the BPD access proxy sets
+it and the selector goes away. An unknown user sees nothing. Agenda edits and issue workflow are
+stored server-side (SQLite, WAL) so everyone with access sees the same thing across browsers.
+
+## The verified real-data slice
+
+**Cottage Health × Meta**, verified 2026-11-23 against live rows:
+
+- Sheet side: 107 Meta rows on the Cottage tracker (TRACKER.V_TRACKER_TRAFFIC_ADS, non-historical).
+- Snowflake side: DIM_ALL keys joined to V_FACTS_AD, data source SM, prefixes FBStatic/FBAnimated/FBVid/FBCarousel/BPost.
+- Join: `lower(naming convention)` = `naming_key`, whitespace collapsed, nothing else normalized; aliases only from `config/aliases.yaml` (empty today).
+- Evidence kept raw: `data/live/slices/cottage_social_sheet.json`, `cottage_sm_facts.json`.
+- Found: the SM source also carries traditional media (Trad_*) and bare Meta ad IDs with no naming convention; those are outside the Meta scope by prefix. Nextdoor delivery arrives through the **S3** feed, not SM, so Nextdoor is matched by naming convention inside its own scope.
+
+UChicago Sisense: the 'UCM Investment' measure on the UChicago Campaign Trend dashboard is `sum(FACTS_AD.Ad_Cost)` (Ad Cost as reported). Compared through the Sisense JAQL API with `sql/ucm_cost_by_month.sql`: September 2026 234,830.88 vs 234,830.88, October 23,613.54 vs 23,613.54, impressions identical. Evidence in `data/live/ucm_sisense_tieout.json`.
+
+Limitations of the slice: the hub cannot see platform-side evidence (Meta Ads Manager), so verification starts at DIM_ALL; delivery eligibility relies on V_FACTS_AD `load_date` as refresh evidence (there is no separate Supermetrics load log in DB_BPD_P_RAW); the 48-hour lag is applied in whole days (2).
+
+## Tested cases (tests/test_hub2_rules.py, tests/test_hub2_store.py, synthetic fixtures)
+
+Matching and unmatched names · cross-client duplicate · ambiguous map (two DIM keys) · duplicate sheet
+rows · reverse direction (delivering, no sheet row) · pending delivery at 47 hours · eligible missing
+delivery at 48+ hours after a verified refresh · stale refresh at 48+ hours (S3) → Unchecked, never a
+fail · explicit zero impressions · after end date · delivering while paused · Data Confirmation blank ·
+optional variant absent (skipped) and present variant mismatch · creative name three ways with a sheet
+typo · missing UTM mapping (Unchecked) vs mismatch despite feed agreement · full budget without a
+plan-to-date (Unchecked) with plan snapshot · performance break needing verification · reach
+unavailable · rerun dedupe · workflow edits survive reruns · incomplete coverage never passes ·
+regression reopens a Verified issue · client isolation in the API · agenda per client and week with
+issue references. Rendered UI checked on desktop and at phone width.
+
+Which checks run on real data vs fixtures: all eight rule modules run on the real pulls for all five
+clients; the fixture set exists for the demo and the tests. Sisense cube freshness is read live when
+`SISENSE_SECRET_NAME` is set.
+
+## Clients and what is verified live
+
+| Client | Sheets loaded | Delivery data | Notes |
+| --- | --- | --- | --- |
+| Cottage Health | 2 of 3 (Audio external not loaded) | SM, S3, 1P, 1P_Video | verified slice (Meta) |
+| Adventist Health | 3 of 3 | SM, S3, 1P, BRKTHRU | 45 duplicate sheet rows (partner tabs repeat ads) |
+| UChicago Medicine | 2 of 5 | SM, BRKTHRU | Ingalls and Ascension St Joseph are separate DIM_ALL clients (rolled-up issue); Sisense tie-out verified |
+| UCSF Health | 3 of 3 | SM, S3, 1P, BRKTHRU | reach unavailable; list spend open; variant position undefined |
+| AdventHealth | 2 of 7 | SM, 1P, 1P_Video, BRKTHRU | 787 ED Precision ads delivering with no loaded sheet row |
+
+## Remaining dependencies for an internal rollout
+
+1. **Hosting and identity.** Proposal: one small container (ECS or App Runner) in the BPD AWS account
+   behind the existing SSO proxy that sets `X-Hub-User`; SQLite on an EFS volume for the review, moving
+   to RDS Postgres if write contention appears. The store boundary is one module (`hub2/store.py`).
+2. **Read-only Snowflake service role.** `SVC_DATA_QA_HUB` with key-pair auth and a role limited to
+   SELECT on DB_BPD_P_RAW.TRACKER, REPORTING_LEVEL02 (DIM_ALL, V_FACTS_AD), SEMANTIC (DIM_PLACEMENT,
+   V_THIRDBASE_DAILY) (request drafted in docs/requests/snowflake-service-user.md).
+3. **Refresh arrangement.** Daily run after the 12:00 UTC sheet loader and the 15:00 UTC cube build
+   (so 15:30 UTC), one run per client, retries at the load step. Not enabled until authorized.
+4. **Sarah's UTM mapping rules** → `config/utm_mappings.yaml`. **Variant positions** for the 16-part
+   specs and the UCSF/Cottage tabs that use position 10 for market/audience → `config/hub2.yaml`.
+5. **Approved aliases** → `config/aliases.yaml`. **Client-approved KPI ranges** and the **off-pace band**
+   → `config/hub2.yaml`. **Nextdoor KPI** confirmation.
+6. **Unloaded sheets** (AdventHealth CFD/WFD/GA, UCM Doximity/Medscape/BPD+UCM, Cottage Audio) added to the
+   TRACKER loader; until then they show as missing-tracker-row issues and a Sources warning.
+7. A **dedicated Violet account** and the **planned rotation dates** column if rotation timing is wanted.
+
+## What replaced what
+
+The current hub (port 8787) keeps a flat list of flags per run with notes; the review version adds a
+stable issue identity across runs, the machine-state/workflow split, per-source freshness, the 48-hour
+lag and refresh-coverage gate, the bidirectional key check with named cases, three-way creative names,
+plan snapshots, server-side agendas per client and week, client scoping, run metadata and coverage.

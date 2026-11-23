@@ -4,8 +4,29 @@
     {
       "name": "qa-hub",
       "runtimeExecutable": "bash",
-      "runtimeArgs": ["-c", "set -a; source .env; set +a; exec .venv/bin/uvicorn hub.app:app --port 8787"],
+      "runtimeArgs": [
+        "-c",
+        "set -a; source .env; set +a; exec .venv/bin/uvicorn hub.app:app --port 8787"
+      ],
       "port": 8787
+    },
+    {
+      "name": "qa-hub2",
+      "runtimeExecutable": "bash",
+      "runtimeArgs": [
+        "-c",
+        "set -a; source .env; set +a; exec .venv/bin/python -m hub2.jobs serve --port 8788"
+      ],
+      "port": 8788
+    },
+    {
+      "name": "qa-hub2-demo",
+      "runtimeExecutable": "bash",
+      "runtimeArgs": [
+        "-c",
+        "exec .venv/bin/python -m hub2.jobs serve --port 8789 --mode fixture"
+      ],
+      "port": 8789
     }
   ]
 }

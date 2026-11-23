@@ -1,0 +1,58 @@
+[
+ {
+  "client": "Cottage Health",
+  "campaign_name": "Demo Heart",
+  "channel_family": "SOCIAL",
+  "tab": "Demo",
+  "naming_convention": "FBStatic_COT_CA_SB_NA_DemoHeart_Grandfather_1200x1200_LearnMore_NA_ENG",
+  "in_dim_all": true,
+  "in_facts": true,
+  "last_facts": "2026-11-22",
+  "in_placement": true,
+  "in_dashboard_view": false,
+  "last_delivery": "2026-11-22",
+  "fresh": true
+ },
+ {
+  "client": "Cottage Health",
+  "campaign_name": "Demo Heart",
+  "channel_family": "SOCIAL",
+  "tab": "Demo",
+  "naming_convention": "FBStatic_COT_CA_SB_NA_DemoHeart_Unmapped_1200x1200_LearnMore_NA_ENG",
+  "in_dim_all": true,
+  "in_facts": true,
+  "last_facts": "2026-11-22",
+  "in_placement": true,
+  "in_dashboard_view": true,
+  "last_delivery": "2026-11-22",
+  "fresh": true
+ },
+ {
+  "client": "Cottage Health",
+  "campaign_name": "Demo Heart",
+  "channel_family": "SOCIAL",
+  "tab": "Demo",
+  "naming_convention": "FBStatic_COT_CA_SB_NA_DemoHeart_Shared_1200x1200_LearnMore_NA_ENG",
+  "in_dim_all": true,
+  "in_facts": true,
+  "last_facts": "2026-11-22",
+  "in_placement": true,
+  "in_dashboard_view": true,
+  "last_delivery": "2026-11-22",
+  "fresh": true
+ },
+ {
+  "client": "Cottage Health",
+  "campaign_name": "Demo Heart",
+  "channel_family": "SOCIAL",
+  "tab": "Demo",
+  "naming_convention": "FBStatic_COT_CA_SB_NA_DemoHeart_Ambiguous_1200x1200_LearnMore_NA_ENG",
+  "in_dim_all": true,
+  "in_facts": true,
+  "last_facts": "2026-11-22",
+  "in_placement": true,
+  "in_dashboard_view": true,
+  "last_delivery": "2026-11-22",
+  "fresh": true
+ }
+]

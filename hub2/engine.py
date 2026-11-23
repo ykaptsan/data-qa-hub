@@ -1,0 +1,95 @@
+"""One run = load data, evaluate every rule for one client, reconcile into the store. Scheduler-ready:
+a run id, coverage per rule, retries at the data-load step, idempotent writes.
+"""
+from __future__ import annotations
+
+import logging
+import time
+import uuid
+from datetime import date, datetime, timezone
+
+from . import config, rules
+from .ingest import Data, load
+from .store import Store
+
+log = logging.getLogger("hub2.engine")
+
+
+def new_run_id(client: str) -> str:
+    return f"{datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ')}-{config.client_spec_key(client) or 'c'}-{uuid.uuid4().hex[:6]}"
+
+
+def sisense_status() -> dict | None:
+    """Cube freshness through the current hub's Sisense client when a token is configured. Read-only."""
+    try:
+        from hub.sisense_client import SisenseClient
+        src = config.sources()["sisense"]
+        sis = SisenseClient(src["base_url"], src.get("secret_name") or None, src.get("source_overrides"))
+        if not sis.available():
+            return None
+        return {"last_build": sis.cube_freshness(src.get("cube") or "BPD_MARKETING_MONITORING", src.get("cube_max_age_hours", 30))}
+    except Exception as e:  # noqa: BLE001
+        log.warning("sisense not read: %s", e)
+        return None
+
+
+def run_client(store: Store, data: Data, client: str, today: date | None = None, actor: str = "rule", run_id: str | None = None) -> dict:
+    today = today or data.as_of
+    run_id = run_id or new_run_id(client)
+    store.start_run(run_id, client, data.mode, today.isoformat())
+    d = data.for_client(client)
+    findings, coverage = [], {}
+    try:
+        for mod in rules.ALL:
+            name = mod.__name__.rsplit(".", 1)[-1]
+            prefix = {"naming_keys": "NK", "delivery": "DL", "freshness": "FR", "sheet": "NM", "creative": "CR", "pipeline": "PL", "spend": "SP", "performance": "PF"}[name]
+            t0 = time.time()
+            try:
+                if name == "spend":
+                    fs, cov = mod.run(d, client, today, store=store, run_id=run_id)
+                else:
+                    fs, cov = mod.run(d, client, today)
+            except Exception as e:  # noqa: BLE001  a rule that crashes is reported as not covered, never as a pass
+                log.exception("rule %s failed for %s", name, client)
+                fs, cov = [], {"complete": False, "evaluated": 0, "reason": f"rule error: {e}"}
+            cov["seconds"] = round(time.time() - t0, 2)
+            cov["findings"] = len(fs)
+            coverage[prefix] = cov
+            findings += fs
+        refresh_rows = [{"source": s, "kind": "delivery", "last_load": r.get("last_load"), "last_date": r.get("last_date"), "status": "ok", "detail": r}
+                        for s, r in sorted(d.facts_refresh.items())]
+        refresh_rows += [{"source": s.get("label"), "kind": "sheet", "last_load": (d.sheet_refresh or {}).get("finished_at"), "last_date": s.get("sheet_modified_at"),
+                          "status": (s.get("status") or "unknown").lower(), "detail": s} for s in (d.sheet_refresh or {}).get("sheets", [])]
+        store.record_refresh(run_id, client, refresh_rows)
+        counts = store.reconcile(run_id, client, findings, coverage, actor=actor)
+        counts["findings"] = len(findings)
+        counts["by_state"] = {s: sum(1 for f in findings if f.state == s) for s in ("fail", "pending", "unchecked", "pass", "info")}
+        store.finish_run(run_id, "success", coverage, counts)
+        return {"run_id": run_id, "client": client, "status": "success", "counts": counts, "coverage": coverage}
+    except Exception as e:  # noqa: BLE001
+        log.exception("run failed")
+        store.finish_run(run_id, "failed", coverage, {}, error=str(e)[:500])
+        return {"run_id": run_id, "client": client, "status": "failed", "error": str(e)}
+
+
+def run_all(mode: str = "from_dir", path: str | None = None, clients: list[str] | None = None, today: date | None = None,
+            store: Store | None = None, retries: int = 2) -> list[dict]:
+    data = None
+    for attempt in range(retries + 1):
+        try:
+            data = load(mode, path, as_of=today)
+            break
+        except Exception as e:  # noqa: BLE001
+            log.warning("load attempt %s failed: %s", attempt + 1, e)
+            if attempt == retries:
+                raise
+            time.sleep(2 * (attempt + 1))
+    if mode != "fixture":
+        sis = sisense_status()
+        if sis:
+            data.sisense.update(sis)
+    store = store or Store(mode="fixture" if mode == "fixture" else "live")
+    out = []
+    for c in clients or config.clients():
+        out.append(run_client(store, data, c, today=today or data.as_of))
+    return out

@@ -1,0 +1,347 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Data QA Hub</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lato:wght@400;700&family=Source+Serif+4:wght@600;700&display=swap">
+<style>
+:root { --paper:#f3f5f8; --surface:#fff; --sunken:#e9edf2; --ink:#0f1f33; --muted:#4f5b6d; --line:#d9dfe7; --accent:#07284C; --accent-ink:#fff; --accent-soft:#dde6ef; --brand:#78BF26;
+  --pass:#1b7849; --pass-bg:#e1f1e8; --fail:#b3291f; --fail-bg:#f9e3e0; --warn:#8f560a; --warn-bg:#f8edd8; --na:#5b6072; --na-bg:#e8e8ef; --pend:#1c5fa8; --pend-bg:#e0ecf9;
+  --f-display:"Source Serif 4",Georgia,serif; --f-body:Lato,system-ui,-apple-system,"Segoe UI",sans-serif; --f-mono:ui-monospace,Menlo,Consolas,monospace; --r:10px; color-scheme:light; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --paper:#0f1721; --surface:#172230; --sunken:#121b27; --ink:#e8edf3; --muted:#a8b3c3; --line:#2a3747; --accent:#9fc2ea; --accent-ink:#0b1a2c; --accent-soft:#1e3147; --brand:#9ad44f; --pass:#5fc992; --pass-bg:#14301f; --fail:#f28b80; --fail-bg:#3a1a17; --warn:#e8b45c; --warn-bg:#33260e; --na:#9b9db0; --na-bg:#252738; --pend:#8fbdf0; --pend-bg:#172a40; color-scheme:dark; } }
+:root[data-theme="dark"] { --paper:#0f1721; --surface:#172230; --sunken:#121b27; --ink:#e8edf3; --muted:#a8b3c3; --line:#2a3747; --accent:#9fc2ea; --accent-ink:#0b1a2c; --accent-soft:#1e3147; --brand:#9ad44f; --pass:#5fc992; --pass-bg:#14301f; --fail:#f28b80; --fail-bg:#3a1a17; --warn:#e8b45c; --warn-bg:#33260e; --na:#9b9db0; --na-bg:#252738; --pend:#8fbdf0; --pend-bg:#172a40; color-scheme:dark; }
+* { box-sizing:border-box; }
+html { scroll-padding-top:80px; }
+body { margin:0; background:var(--paper); color:var(--ink); font:15px/1.55 var(--f-body); -webkit-font-smoothing:antialiased; }
+a { color:var(--accent); }
+button, select, input, textarea { font:inherit; color:inherit; }
+button:focus-visible, a:focus-visible, select:focus-visible, input:focus-visible, textarea:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+.sr { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); }
+.wrap { max-width:1200px; margin:0 auto; padding:0 max(16px, env(safe-area-inset-left)); }
+h1,h2,h3,h4 { margin:0; text-wrap:balance; }
+h1 { font:700 clamp(24px,3.4vw,34px)/1.15 var(--f-display); }
+h2 { font:600 20px/1.2 var(--f-display); }
+h3 { font:700 15px/1.3 var(--f-body); }
+.top { position:sticky; top:0; z-index:10; background:var(--surface); border-bottom:1px solid var(--line); }
+.top .wrap { display:flex; align-items:center; gap:14px; min-height:58px; flex-wrap:wrap; padding-block:6px; }
+.brand { display:flex; align-items:center; gap:8px; font-weight:700; text-decoration:none; color:inherit; white-space:nowrap; }
+.brand i { width:10px; height:10px; border-radius:50%; background:var(--brand); display:inline-block; }
+.top select { border:1px solid var(--line); border-radius:8px; padding:6px 8px; background:var(--surface); max-width:240px; }
+nav.menu { display:flex; gap:2px; flex-wrap:wrap; }
+nav.menu a { text-decoration:none; color:var(--muted); padding:7px 11px; border-radius:8px; font-size:14px; white-space:nowrap; }
+nav.menu a.on { background:var(--accent-soft); color:var(--ink); font-weight:700; }
+nav.menu a:hover { color:var(--ink); }
+.spacer { flex:1; }
+.who { font-size:12.5px; color:var(--muted); display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+.demo { background:var(--warn-bg); color:var(--warn); font-weight:700; padding:2px 8px; border-radius:999px; font-size:12px; }
+main { padding:22px 0 60px; }
+.page-head { display:flex; justify-content:space-between; align-items:flex-end; gap:16px; flex-wrap:wrap; margin-bottom:14px; }
+.lede { color:var(--muted); margin:6px 0 0; max-width:70ch; }
+.grid { display:grid; gap:12px; }
+.g2 { grid-template-columns:repeat(auto-fit, minmax(300px, 1fr)); }
+.g3 { grid-template-columns:repeat(auto-fit, minmax(240px, 1fr)); }
+.panel { background:var(--surface); border:1px solid var(--line); border-radius:var(--r); padding:14px 16px; min-width:0; }
+.panel h2 { margin-bottom:8px; }
+.panel .def { font-size:12.5px; color:var(--muted); margin:0 0 8px; }
+.tiles { display:grid; grid-template-columns:repeat(auto-fit, minmax(130px, 1fr)); gap:8px; }
+.tile { border:0; text-align:left; background:var(--sunken); border-radius:8px; padding:10px 12px; cursor:pointer; display:grid; gap:2px; text-decoration:none; color:inherit; }
+.tile b { font:700 24px/1.1 var(--f-display); font-variant-numeric:tabular-nums; }
+.tile span { font-size:12px; color:var(--muted); }
+.tile.fail { background:var(--fail-bg); } .tile.fail b { color:var(--fail); }
+.tile.pend { background:var(--pend-bg); } .tile.pend b { color:var(--pend); }
+.tile.warn { background:var(--warn-bg); } .tile.warn b { color:var(--warn); }
+.tile.na { background:var(--na-bg); } .tile.na b { color:var(--na); }
+.tile.pass { background:var(--pass-bg); } .tile.pass b { color:var(--pass); }
+.tile:hover { outline:2px solid var(--accent); }
+.scroll { overflow-x:auto; }
+table { border-collapse:collapse; width:100%; font-size:14px; }
+th, td { text-align:left; padding:7px 9px; border-top:1px solid var(--line); vertical-align:top; }
+th { font-weight:700; color:var(--muted); font-size:12px; letter-spacing:.03em; text-transform:uppercase; border-top:0; white-space:nowrap; }
+tr.link { cursor:pointer; } tr.link:hover td { background:var(--sunken); }
+td.num { text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap; }
+.pill { font-size:12px; font-weight:700; padding:2px 9px; border-radius:999px; background:var(--na-bg); color:var(--na); white-space:nowrap; display:inline-block; }
+.pill.fail { background:var(--fail); color:#fff; } .pill.cv { background:var(--fail-bg); color:var(--fail); } .pill.in { background:var(--warn-bg); color:var(--warn); }
+.pill.pend { background:var(--pend-bg); color:var(--pend); } .pill.pass { background:var(--pass-bg); color:var(--pass); } .pill.warn { background:var(--warn-bg); color:var(--warn); }
+.pill.st { background:var(--accent-soft); color:var(--ink); } .pill.reg { background:var(--fail); color:#fff; }
+.toolbar { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin:14px 0; }
+.toolbar select, .toolbar input { border:1px solid var(--line); border-radius:8px; padding:6px 9px; background:var(--surface); font-size:14px; min-width:0; }
+.chip { border:1px solid var(--line); background:var(--surface); border-radius:999px; padding:5px 12px; font-size:13px; cursor:pointer; }
+.chip[aria-pressed="true"] { background:var(--ink); color:var(--paper); border-color:var(--ink); }
+.btn { border:1px solid var(--line); background:var(--surface); border-radius:8px; padding:7px 12px; font-size:13px; cursor:pointer; }
+.btn:hover { border-color:var(--accent); color:var(--accent); }
+.btn.primary { background:var(--accent); color:var(--accent-ink); border-color:var(--accent); font-weight:700; }
+.btn.primary:hover { color:var(--accent-ink); opacity:.92; }
+.btn:disabled { opacity:.5; cursor:not-allowed; }
+.kv { display:grid; grid-template-columns:max-content minmax(0,1fr); gap:5px 14px; font-size:14px; }
+.kv dt { color:var(--muted); } .kv dd { margin:0; min-width:0; overflow-wrap:anywhere; }
+.mono { font:12.5px/1.5 var(--f-mono); overflow-wrap:anywhere; }
+.evidence { background:var(--sunken); border-radius:8px; padding:8px 10px; max-height:300px; overflow:auto; }
+.banner { padding:10px 14px; border-radius:var(--r); margin-bottom:12px; font-size:14px; }
+.banner.fail { background:var(--fail-bg); color:var(--fail); } .banner.pass { background:var(--pass-bg); color:var(--pass); } .banner.warn { background:var(--warn-bg); color:var(--warn); } .banner.info { background:var(--accent-soft); }
+.events { display:grid; gap:6px; } .ev { background:var(--sunken); border-radius:6px; padding:6px 10px; font-size:13.5px; } .ev small { display:block; color:var(--muted); font-size:12px; }
+textarea { width:100%; min-height:70px; resize:vertical; border:1px solid var(--line); border-radius:8px; padding:7px 9px; background:var(--surface); }
+.row { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+.empty { color:var(--muted); padding:16px; text-align:center; }
+.sec { border-top:1px solid var(--line); padding:12px 0; }
+.sec header { display:flex; justify-content:space-between; gap:10px; align-items:baseline; flex-wrap:wrap; }
+.sec .prompt { font-size:13px; color:var(--muted); margin:2px 0 8px; }
+.owner { font-size:11.5px; font-weight:700; padding:1px 7px; border-radius:4px; background:var(--accent-soft); }
+pre.copy { background:var(--sunken); border:1px solid var(--line); border-radius:8px; padding:10px; font:12.5px/1.45 var(--f-mono); white-space:pre-wrap; max-height:380px; overflow:auto; }
+details summary { cursor:pointer; color:var(--accent); font-weight:700; }
+#toast { position:fixed; left:50%; bottom:22px; transform:translateX(-50%); background:var(--ink); color:var(--paper); padding:8px 14px; border-radius:8px; font-size:13px; opacity:0; transition:.2s; pointer-events:none; z-index:20; }
+#toast.on { opacity:1; }
+@media (max-width: 720px) { .page-head { flex-direction:column; align-items:stretch; } .top .wrap { gap:8px; } nav.menu a { padding:6px 8px; } }
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <a class="brand" href="#/"><i></i>Data QA Hub</a>
+  <label class="sr" for="client-select">Client</label>
+  <select id="client-select" aria-label="Client"></select>
+  <nav class="menu" id="menu"></nav>
+  <span class="spacer"></span>
+  <div class="who" id="who"></div>
+  <button class="btn" id="theme" type="button">Dark</button>
+</div></header>
+<main class="wrap" id="page"><div class="empty">Loading…</div></main>
+<div id="toast" role="status" aria-live="polite"></div>
+<script>
+const S = { me: null, client: '', view: 'overview', cache: {} };
+const WF = ['Open','Investigating','Waiting on confirmation','Ready for verification','Verified'];
+const SEV = { client_visible:['Client-visible','cv'], internal:['Internal','in'], warning:['Warning','warn'], info:['Info',''] };
+const STATE = { fail:['Failing','fail'], pending:['Pending','pend'], unchecked:['Unchecked','na'], pass:['No longer detected','pass'], unknown:['Not re-evaluated','na'], info:['Info',''] };
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const slug = (s) => String(s).toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+const fmt = (n) => (n == null ? '—' : Number(n).toLocaleString('en-US'));
+const d10 = (s) => (s ? String(s).slice(0,10) : '—');
+const ago = (s) => { if (!s) return '—'; const d = (Date.now() - new Date(s).getTime()) / 864e5; return d < 1 ? 'today' : d < 2 ? 'yesterday' : `${Math.floor(d)} days ago`; };
+function hdrs() { const u = localStorage.getItem('hub2-user'); return u ? { 'X-Hub-User': u } : {}; }
+async function api(path, opts = {}) {
+  const r = await fetch('/api' + path, { ...opts, headers: { 'Content-Type': 'application/json', ...hdrs(), ...(opts.headers || {}) } });
+  if (!r.ok) { let t = ''; try { t = (await r.json()).detail; } catch (e) { t = r.statusText; } throw new Error(t || r.status); }
+  return r.json();
+}
+function toast(t) { const e = $('#toast'); e.textContent = t; e.classList.add('on'); setTimeout(() => e.classList.remove('on'), 1800); }
+function clientBySlug(s) { return (S.me?.clients || []).find((c) => slug(c) === s) || ''; }
+function route() {
+  const h = location.hash.replace(/^#\/?/, '');
+  const parts = h.split('?')[0].split('/').filter(Boolean);
+  const qs = new URLSearchParams(h.split('?')[1] || '');
+  S.qs = qs;
+  if (parts[0] === 'client' && clientBySlug(parts[1])) { S.client = clientBySlug(parts[1]); S.view = parts[2] || 'client'; S.arg = parts[3] || ''; }
+  else if (parts[0] === 'issue') { S.view = 'issue'; S.arg = parts[1]; }
+  else if (parts[0] === 'issues') { S.view = 'issues'; if (qs.get('client')) S.client = qs.get('client'); }
+  else if (parts[0] === 'runs') { S.view = 'runs'; }
+  else { S.view = 'overview'; }
+  render();
+}
+window.addEventListener('hashchange', route);
+function nav() {
+  const c = S.client ? slug(S.client) : '';
+  const items = [['#/', 'Overview', 'overview'], ...(c ? [[`#/client/${c}`, 'Client', 'client'], [`#/client/${c}/issues`, 'Issues', 'issues'], [`#/client/${c}/agenda`, 'Agenda', 'agenda']] : [['#/issues', 'Issues', 'issues']]), ['#/runs', 'Runs', 'runs']];
+  $('#menu').innerHTML = items.map(([h, l, v]) => `<a href="${h}" class="${S.view === v || (v === 'client' && S.view === 'client') ? 'on' : ''}">${l}</a>`).join('');
+  const sel = $('#client-select');
+  sel.innerHTML = '<option value="">All clients</option>' + (S.me?.clients || []).map((x) => `<option value="${esc(x)}" ${x === S.client ? 'selected' : ''}>${esc(x)}</option>`).join('');
+  const d = S.me?.data || {};
+  $('#who').innerHTML = `${d.synthetic ? '<span class="demo">Synthetic demo data</span>' : `<span>Data as of ${esc(d.as_of)}</span>`}<label>Viewing as <select id="user-select" aria-label="Viewing as">${['review','dsa','media','am'].map((u) => `<option value="${u}" ${(localStorage.getItem('hub2-user') || 'review') === u ? 'selected' : ''}>${{review:'Review (local)',dsa:'DS&A',media:'Media',am:'Account Management'}[u]}</option>`).join('')}</select></label>`;
+  $('#user-select').onchange = (e) => { localStorage.setItem('hub2-user', e.target.value); boot(); };
+}
+$('#client-select').onchange = (e) => { S.client = e.target.value; location.hash = S.client ? `#/client/${slug(S.client)}` : '#/'; };
+
+/* ---------------- overview ---------------- */
+async function overview() {
+  const o = await api('/overview');
+  const all = o.clients;
+  const attention = [];
+  for (const c of all) { const r = await api(`/issues?client=${encodeURIComponent(c.client)}&severity=client_visible&state=fail&open_only=true`); attention.push(...r.issues.slice(0, 4)); }
+  return `<div class="page-head"><div><h1>${attention.length ? `${sum(all, 'client_visible')} client-visible issue${sum(all,'client_visible') === 1 ? '' : 's'} need a decision` : 'Nothing client-visible is failing'}</h1>
+    <p class="lede">Every client, every check, judged against the sheet after the 48-hour lag and a verified refresh. Counts are issues, not rows: one issue per ad (or per campaign when a whole campaign is affected). Data as of ${esc(o.as_of)}.${o.synthetic ? ' <b>Synthetic demo data.</b>' : ''}</p></div></div>
+  <div class="grid g3">${all.map((c) => `<a class="panel tile-card" href="#/client/${slug(c.client)}" style="text-decoration:none;color:inherit"><h2>${esc(c.client)}</h2>
+    <div class="tiles"><div class="tile fail"><b>${c.client_visible}</b><span>Client-visible, failing</span></div><div class="tile"><b>${c.open}</b><span>Open issues</span></div><div class="tile pend"><b>${c.pending}</b><span>Pending (inside lag)</span></div><div class="tile na"><b>${c.unchecked}</b><span>Unchecked</span></div></div>
+    <p class="def" style="margin-top:8px">${c.needs_team_input} need team input · ${c.regressed} regressed · last run ${c.runs.last_success ? ago(c.runs.last_success.finished_at) : 'never'}${c.runs.last_attempt && c.runs.last_attempt.status !== 'success' ? ` · <span class="pill fail">last attempt ${esc(c.runs.last_attempt.status)}</span>` : ''}</p></a>`).join('')}</div>
+  <div class="panel" style="margin-top:14px"><h2>Start here</h2><p class="def">Client-visible issues that are failing now and not verified. Click one for the evidence.</p>${issueTable(attention, true)}</div>`;
+}
+const sum = (xs, k) => xs.reduce((a, x) => a + (x[k] || 0), 0);
+
+/* ---------------- client ---------------- */
+async function client() {
+  const c = S.client; const cs = slug(c);
+  const s = await api(`/clients/${encodeURIComponent(c)}/summary`);
+  const cnt = s.counts;
+  const link = (q) => `#/client/${cs}/issues?${q}`;
+  const fresh = s.refresh || [];
+  return `<div class="page-head"><div><h1>${esc(c)}</h1><p class="lede">${cnt.client_visible ? `${cnt.client_visible} client-visible issue${cnt.client_visible === 1 ? '' : 's'} failing now.` : 'Nothing client-visible is failing.'} ${cnt.open} open in total, ${cnt.needs_team_input} waiting on the team. Last successful run ${s.runs.last_success ? ago(s.runs.last_success.finished_at) : 'never'}; data as of ${esc(s.as_of)}.${s.synthetic ? ' <b>Synthetic demo data.</b>' : ''}</p></div>
+    <div class="row"><a class="btn primary" href="#/client/${cs}/agenda">This week's agenda</a><a class="btn" href="${link('open_only=true')}">All open issues</a></div></div>
+  <div class="panel"><h2>Totals</h2><p class="def">Open = any status but Verified. Failing = the rule still detects it. Pending = inside the 48-hour lag or waiting for the source refresh. Unchecked = the hub could not verify (mapping missing, refresh not covered); never counted as a pass.</p>
+    <div class="tiles">
+      <a class="tile fail" href="${link('severity=client_visible&state=fail&open_only=true')}"><b>${cnt.client_visible}</b><span>Client-visible, failing</span></a>
+      <a class="tile" href="${link('open_only=true')}"><b>${cnt.open}</b><span>Open</span></a>
+      <a class="tile fail" href="${link('state=fail&open_only=true')}"><b>${cnt.failing}</b><span>Failing now</span></a>
+      <a class="tile pend" href="${link('state=pending')}"><b>${cnt.pending}</b><span>Pending</span></a>
+      <a class="tile na" href="${link('state=unchecked')}"><b>${cnt.unchecked}</b><span>Unchecked</span></a>
+      <a class="tile warn" href="${link('needs_team_input=true')}"><b>${cnt.needs_team_input}</b><span>Needs team input</span></a>
+      <a class="tile fail" href="${link('regressed=true')}"><b>${cnt.regressed}</b><span>Regressed</span></a>
+      <a class="tile pass" href="${link('status=Verified')}"><b>${cnt.by_status.Verified || 0}</b><span>Verified</span></a>
+    </div></div>
+  <div class="grid g2" style="margin-top:12px">
+    <div class="panel"><h2>Freshness by source</h2><p class="def">When each source last loaded and the latest business date it holds. Delivery checks only judge dates the source covers.</p>
+      <div class="scroll"><table><tr><th>Source</th><th>Kind</th><th>Last load</th><th>Data through / last edit</th><th>Status</th></tr>${fresh.length ? fresh.map((r) => `<tr><td>${esc(r.source)}</td><td>${esc(r.kind)}</td><td>${d10(r.last_load)}</td><td>${d10(r.last_date)}</td><td><span class="pill ${r.status === 'ok' ? 'pass' : 'warn'}">${esc(r.status)}</span></td></tr>`).join('') : '<tr><td colspan="5" class="empty">No run recorded yet.</td></tr>'}</table></div></div>
+    <div class="panel"><h2>By check</h2><p class="def">Click a row to see its issues. "Unchecked" rows are where a mapping or an approval is still missing.</p>
+      <div class="scroll"><table><tr><th>Check</th><th class="num">Failing</th><th class="num">Pending</th><th class="num">Unchecked</th><th class="num">Verified</th></tr>${s.by_check.map((r) => `<tr class="link" onclick="location.hash='${link('check=' + r.prefix)}'"><td><b>${esc(r.name)}</b> <span class="mono">${r.prefix}</span></td><td class="num">${r.failing}</td><td class="num">${r.pending}</td><td class="num">${r.unchecked}</td><td class="num">${r.verified}</td></tr>`).join('')}</table></div></div>
+  </div>
+  <div class="grid g2" style="margin-top:12px">
+    <div class="panel"><h2>Naming keys by platform</h2><p class="def">Sheet keys for this client, how many have a Snowflake mapping, and how many have delivery behind them. ${c === s.verified_slice.client ? `<b>${esc(s.verified_slice.platform)} is the verified live slice (${esc(s.verified_slice.verified_on)}).</b>` : ''}</p>
+      <div class="scroll"><table><tr><th>Platform</th><th class="num">Sheet keys</th><th class="num">Mapped</th><th class="num">With delivery</th><th>Sources</th></tr>${Object.entries(s.naming_keys).map(([p, v]) => `<tr class="link" onclick="location.hash='${link('platform=' + encodeURIComponent(p))}'"><td>${esc(p || '(blank)')}</td>${v.matched === null ? `<td colspan="4" style="color:var(--muted)">${esc(v.note)}</td>` : `<td class="num">${v.sheet_keys}</td><td class="num">${v.mapped}</td><td class="num">${v.with_delivery}</td><td class="mono">${esc((v.sources || []).join(', '))}</td>`}</tr>`).join('')}</table></div></div>
+    <div class="panel"><h2>By platform</h2><div class="scroll"><table><tr><th>Platform</th><th class="num">Failing</th><th class="num">Open</th></tr>${s.by_platform.map((r) => `<tr class="link" onclick="location.hash='${link('platform=' + encodeURIComponent(r.platform))}'"><td>${esc(r.platform)}</td><td class="num">${r.failing}</td><td class="num">${r.open}</td></tr>`).join('')}</table></div>
+      <h2 style="margin-top:14px">Coverage of the last run</h2><div class="scroll"><table><tr><th>Rule</th><th>Complete</th><th class="num">Evaluated</th><th class="num">Findings</th><th>Note</th></tr>${Object.entries(s.coverage).map(([k, v]) => `<tr><td class="mono">${k}</td><td><span class="pill ${v.complete ? 'pass' : 'warn'}">${v.complete ? 'yes' : 'no'}</span></td><td class="num">${fmt(v.evaluated)}</td><td class="num">${fmt(v.findings)}</td><td style="color:var(--muted)">${esc(v.reason || '')}</td></tr>`).join('')}</table></div></div>
+  </div>
+  <div class="panel" style="margin-top:12px"><h2>What needs attention</h2><p class="def">Client-visible and failing. Media brings delivery, launch, end and rotation updates; AM brings Traffic Direction; DS&A brings Data Confirmation.</p>${issueTable(s.attention, false)}</div>
+  <details class="panel" style="margin-top:12px"><summary>Sources and creatives (${s.sheets.length} sheets, ${s.dashboards.length} dashboards, ${s.creatives.length} live creatives with delivery)</summary>
+    <div class="scroll" style="margin-top:8px"><table><tr><th>Sheet</th><th>Kind</th><th>Loaded into Snowflake</th></tr>${s.sheets.map((x) => `<tr><td>${esc(x.label)}</td><td>${esc(x.kind)}${x.partner ? ', ' + esc(x.partner) : ''}</td><td>${x.loaded ? '<span class="pill pass">daily</span>' : '<span class="pill warn">not loaded, invisible to every check</span>'}</td></tr>`).join('')}</table></div>
+    <h3 style="margin-top:12px">First and last delivery per live creative</h3><p class="def">Rotation timing needs planned rotation dates, which the sheet does not carry; this is the delivery side of that comparison.</p>
+    <div class="scroll"><table><tr><th>Campaign</th><th>Platform</th><th>Creative</th><th>Launch</th><th>First delivery</th><th>Last delivery</th><th class="num">Impressions</th></tr>${s.creatives.map((r) => `<tr><td>${esc(r.campaign)}</td><td>${esc(r.platform)}</td><td>${esc(r.creative)}</td><td>${d10(r.launch)}</td><td>${d10(r.first_delivery)}</td><td>${d10(r.last_delivery)}</td><td class="num">${fmt(r.impressions)}</td></tr>`).join('')}</table></div></details>`;
+}
+
+/* ---------------- issues ---------------- */
+function issueTable(rows, showClient) {
+  if (!rows.length) return '<div class="empty">Nothing here.</div>';
+  return `<div class="scroll"><table><tr>${showClient ? '<th>Client</th>' : ''}<th>Severity</th><th>Issue</th><th>Check</th><th>Status</th><th>Owner</th><th>First seen</th><th>Last seen</th></tr>
+    ${rows.map((i) => `<tr class="link" tabindex="0" onclick="location.hash='#/issue/${i.issue_key}'" onkeydown="if(event.key==='Enter')location.hash='#/issue/${i.issue_key}'">${showClient ? `<td>${esc(i.client)}</td>` : ''}<td><span class="pill ${SEV[i.severity]?.[1] || ''}">${SEV[i.severity]?.[0] || esc(i.severity)}</span> ${i.regressed ? '<span class="pill reg">regressed</span>' : ''}</td>
+      <td><b>${esc(i.title)}</b><br><small style="color:var(--muted)">${esc([i.platform, i.campaign].filter(Boolean).join(' · '))}${i.needs_team_input ? ' · needs team input' : ''} · <span class="pill ${STATE[i.machine_state]?.[1] || ''}">${STATE[i.machine_state]?.[0] || i.machine_state}</span></small></td>
+      <td class="mono">${esc(i.check)}</td><td><span class="pill st">${esc(i.status)}</span></td><td>${esc(i.owner || '—')}</td><td>${d10(i.first_seen)}</td><td>${d10(i.last_seen)}</td></tr>`).join('')}</table></div>`;
+}
+async function issues() {
+  const q = S.qs; const c = S.client;
+  const p = new URLSearchParams();
+  if (c) p.set('client', c);
+  for (const k of ['platform','campaign','check','status','state','severity','owner','age','q']) if (q.get(k)) p.set(k, q.get(k));
+  for (const k of ['needs_team_input','regressed','overdue','open_only']) if (q.get(k) === 'true') p.set(k, 'true');
+  const r = await api('/issues?' + p.toString());
+  const opts = (name, vals, label) => `<label>${label} <select data-f="${name}"><option value="">any</option>${vals.map((v) => `<option value="${esc(v)}" ${q.get(name) === v ? 'selected' : ''}>${esc(v)}</option>`).join('')}</select></label>`;
+  const platforms = [...new Set(r.issues.map((i) => i.platform).filter(Boolean))].sort();
+  const campaigns = [...new Set(r.issues.map((i) => i.campaign).filter(Boolean))].sort();
+  const checks = ['NK','DL','FR','NM','CR','PL','SP','PF'];
+  const toggle = (name, label) => `<button type="button" class="chip" data-t="${name}" aria-pressed="${q.get(name) === 'true'}">${label}</button>`;
+  const base = c ? `#/client/${slug(c)}/issues` : '#/issues';
+  return `<div class="page-head"><div><h1>Issues${c ? ', ' + esc(c) : ''}</h1><p class="lede">${r.total} match. One row per issue; repeated runs update the row instead of adding another. Owner, notes and status survive reruns.</p></div></div>
+  <div class="toolbar" id="filters">
+    ${opts('platform', platforms, 'Platform')} ${opts('campaign', campaigns, 'Campaign')} ${opts('check', checks, 'Check')} ${opts('status', WF, 'Status')} ${opts('state', Object.keys(STATE), 'Detection')} ${opts('severity', Object.keys(SEV), 'Severity')} ${opts('age', ['today','week','older','month'], 'Age')}
+    ${toggle('open_only', 'Still open')} ${toggle('needs_team_input', 'Needs team input')} ${toggle('overdue', 'Overdue (7+ days)')} ${toggle('regressed', 'Regressed')}
+    <label class="sr" for="q">Search</label><input id="q" type="search" placeholder="Search title, campaign, key" value="${esc(q.get('q') || '')}"><a class="btn" href="${base}">Clear</a>
+  </div>
+  ${issueTable(r.issues, !c)}`;
+}
+function bindIssues() {
+  const base = S.client ? `#/client/${slug(S.client)}/issues` : '#/issues';
+  const apply = () => { const p = new URLSearchParams(S.qs); document.querySelectorAll('#filters [data-f]').forEach((s) => { if (s.value) p.set(s.dataset.f, s.value); else p.delete(s.dataset.f); }); const qv = $('#q').value.trim(); if (qv) p.set('q', qv); else p.delete('q'); location.hash = base + (p.toString() ? '?' + p.toString() : ''); };
+  document.querySelectorAll('#filters [data-f]').forEach((s) => s.onchange = apply);
+  document.querySelectorAll('#filters [data-t]').forEach((b) => b.onclick = () => { const p = new URLSearchParams(S.qs); if (p.get(b.dataset.t) === 'true') p.delete(b.dataset.t); else p.set(b.dataset.t, 'true'); location.hash = base + '?' + p.toString(); });
+  const qi = $('#q'); if (qi) qi.onkeydown = (e) => { if (e.key === 'Enter') apply(); };
+}
+
+/* ---------------- issue ---------------- */
+async function issue() {
+  const i = await api(`/issues/${S.arg}`);
+  S.client = i.client;
+  const ev = i.evidence || {};
+  const rows = ev.rows || [];
+  const evRows = Object.entries(ev).filter(([k]) => k !== 'rows');
+  const refresh = i.refresh || {};
+  return `<div class="page-head"><div><p class="def"><a href="#/client/${slug(i.client)}">${esc(i.client)}</a> · ${esc([i.platform, i.campaign].filter(Boolean).join(' · '))} · <span class="mono">${esc(i.check)}</span> · rule v${esc(i.rule_version)}</p>
+    <h1>${esc(i.title)}</h1><p class="lede">${esc(i.explanation || '')}</p></div>
+    <div class="row"><span class="pill ${SEV[i.severity]?.[1] || ''}">${SEV[i.severity]?.[0]}</span><span class="pill ${STATE[i.machine_state]?.[1] || ''}">${STATE[i.machine_state]?.[0]}</span><span class="pill st">${esc(i.status)}</span></div></div>
+  ${i.regressed ? '<div class="banner fail"><b>Regression.</b> This issue was Verified and the rule detected it again. Ownership and history were kept.</div>' : ''}
+  ${i.machine_state === 'pass' && i.status !== 'Verified' ? '<div class="banner pass">The rule no longer detects this issue in the latest complete run. Confirm the fix, then mark it Verified.</div>' : ''}
+  ${i.machine_state === 'unknown' ? '<div class="banner warn">The last run could not re-evaluate this issue (a source was missing or stale). Its status is unchanged.</div>' : ''}
+  ${i.machine_state === 'pending' ? '<div class="banner info">Pending: inside the 48-hour lag or waiting for the source refresh. No action yet.</div>' : ''}
+  ${i.machine_state === 'unchecked' ? '<div class="banner warn">Unchecked: the hub could not verify this. It is not a pass. ' + esc(i.observed) + '</div>' : ''}
+  <div class="grid g2">
+    <div class="panel"><h2>Expected vs observed</h2><dl class="kv"><dt>Expected</dt><dd>${esc(i.expected)}</dd><dt>Observed</dt><dd>${esc(i.observed)}</dd><dt>First seen</dt><dd>${esc(i.first_seen)}</dd><dt>Last seen</dt><dd>${esc(i.last_seen)} (run <span class="mono">${esc(i.last_run_id)}</span>)</dd><dt>Source read</dt><dd>${esc(i.source)}</dd><dt>Refresh relied on</dt><dd>${refresh.verified === false ? esc(refresh.reason) : refresh.last_date ? `${esc((refresh.sources || []).join(', '))}: data through ${esc(refresh.last_date)}, loaded ${esc(refresh.last_load)}` : '—'}</dd><dt>Identity</dt><dd class="mono">${esc(JSON.stringify(i.grain))} · window ${esc(i.window)}</dd></dl>
+      <h2 style="margin-top:14px">Evidence</h2><p class="def">Raw values as read from each source. ${rows.length ? 'Sheet rows: ' + rows.map((r) => `${esc(r.sheet || '')} › ${esc(r.tab || '')} row ${esc(r.row)}`).join('; ') : ''}</p>
+      <div class="evidence"><dl class="kv">${evRows.map(([k, v]) => `<dt>${esc(k.replace(/_/g, ' '))}</dt><dd class="mono">${esc(typeof v === 'object' ? JSON.stringify(v, null, 1) : v)}</dd>`).join('') || '<dd>No evidence captured.</dd>'}</dl></div>
+      ${i.observations?.length > 1 ? `<details style="margin-top:10px"><summary>${i.observations.length} observations across runs</summary><div class="events" style="margin-top:6px">${i.observations.map((o) => `<div class="ev">${esc(o.state)} · ${esc(o.observed_at)} · run <span class="mono">${esc(o.run_id)}</span><small>${esc(o.observed)}</small></div>`).join('')}</div></details>` : ''}
+    </div>
+    <div class="panel"><h2>Workflow</h2>
+      <div class="row"><label>Status <select id="st">${WF.map((w) => `<option ${w === i.status ? 'selected' : ''}>${w}</option>`).join('')}</select></label>
+        <label>Owner <input id="owner" value="${esc(i.owner || '')}" placeholder="name or team" style="border:1px solid var(--line);border-radius:8px;padding:6px 9px;background:var(--surface)"></label></div>
+      <label for="note" style="display:block;margin-top:10px">Note</label><textarea id="note" placeholder="What was checked, what was decided, what is next"></textarea>
+      <div class="row" style="margin-top:8px"><button class="btn primary" id="save">Save</button><button class="btn" id="agenda-add">Bring into this week's agenda</button></div>
+      <h3 style="margin-top:16px">History</h3><div class="events">${(i.events || []).map((e) => `<div class="ev">${esc(e.kind === 'status' ? `${e.from_value} → ${e.to_value}` : e.kind === 'owner' ? `Owner: ${e.from_value || '—'} → ${e.to_value || '—'}` : e.kind === 'regressed' ? 'Regressed: Verified → Open' : e.kind === 'detected' ? 'Detected by the rule' : e.kind === 'evaluation' ? `Rule evaluation: ${e.from_value} → ${e.to_value}` : 'Note')}${e.note ? ': ' + esc(e.note) : ''}<small>${esc(e.actor)} · ${esc(e.ts)}${e.run_id ? ' · run ' + esc(e.run_id) : ''}</small></div>`).join('')}</div>
+    </div></div>`;
+}
+function bindIssue() {
+  const key = S.arg;
+  $('#save').onclick = async () => {
+    try { await api(`/issues/${key}`, { method: 'POST', body: JSON.stringify({ status: $('#st').value, owner: $('#owner').value, note: $('#note').value }) }); toast('Saved'); render(); }
+    catch (e) { toast('Not saved: ' + e.message); }
+  };
+  $('#agenda-add').onclick = async () => {
+    try { const wk = (await api(`/clients/${encodeURIComponent(S.client)}/agenda`)).current; await api(`/clients/${encodeURIComponent(S.client)}/agenda/${wk}/items`, { method: 'POST', body: JSON.stringify({ issue_key: key }) }); toast('Added to the agenda'); location.hash = `#/client/${slug(S.client)}/agenda/${wk}`; }
+    catch (e) { toast('Not added: ' + e.message); }
+  };
+}
+
+/* ---------------- agenda ---------------- */
+async function agenda() {
+  const c = S.client; const cs = slug(c);
+  const weeks = await api(`/clients/${encodeURIComponent(c)}/agenda`);
+  const wk = S.arg || weeks.current;
+  const a = await api(`/clients/${encodeURIComponent(c)}/agenda/${wk}`);
+  const d = new Date(wk + 'T12:00:00'); const prev = new Date(d); prev.setDate(d.getDate() - 7); const next = new Date(d); next.setDate(d.getDate() + 7);
+  const iso = (x) => x.toISOString().slice(0, 10);
+  const groups = [['What\'s coming up', ['launching','new_tactics','rotations','ending','traffic_sheet']], ['What we\'re seeing', ['market','optimization','trends','flags']], ['Team input, decisions and follow-ups', ['input','decisions']]];
+  const sec = (k) => a.sections.find((s) => s.key === k);
+  return `<div class="page-head"><div><h1>DS&A and Media Sync, ${esc(c)}</h1><p class="lede">Week of ${esc(a.week)} (America/New_York), meeting date ${esc(a.meeting_date)}. Pre-filled parts come from the Traffic Sheet; edit anything. Edits are saved on the server for everyone with access. Share: <span class="mono">${esc(location.origin + '/' + a.share_url)}</span></p></div>
+    <div class="row"><a class="btn" href="#/client/${cs}/agenda/${iso(prev)}">‹ Previous week</a><a class="btn" href="#/client/${cs}/agenda/${weeks.current}">This week</a><a class="btn" href="#/client/${cs}/agenda/${iso(next)}">Next week ›</a></div></div>
+  ${groups.map(([g, keys]) => `<div class="panel" style="margin-bottom:12px"><h2>${esc(g)}</h2>${keys.map((k) => { const s = sec(k); return `<div class="sec"><header><h3>${esc(s.heading)} <span class="owner">${esc(s.owner)}</span></h3><small style="color:var(--muted)">${s.updated_at ? `edited by ${esc(s.updated_by)} ${ago(s.updated_at)}` : s.prefill ? 'pre-filled from the sheet' : ''}</small></header><p class="prompt">${esc(s.prompt)}</p>
+      ${k === 'flags' ? `<div class="events" style="margin-bottom:8px">${a.issues.length ? a.issues.map((i) => `<div class="ev"><a href="#/issue/${i.issue_key}"><b>${esc(i.title)}</b></a> <span class="pill st">${esc(i.status)}</span> <span class="pill ${SEV[i.severity]?.[1] || ''}">${SEV[i.severity]?.[0]}</span><small>${esc(i.check)} · ${esc([i.platform, i.campaign].filter(Boolean).join(' · '))} · owner ${esc(i.owner || 'unassigned')} · first seen ${d10(i.first_seen)} <button class="btn" data-rm="${i.issue_key}" style="padding:1px 8px;font-size:12px">remove</button></small></div>`).join('') : '<div class="ev" style="color:var(--muted)">No issues brought in yet. Open an issue and use "Bring into this week\'s agenda", or pick from <a href="#/client/' + cs + '/issues?open_only=true">open issues</a>.</div>'}</div>` : ''}
+      <textarea data-sec="${k}" aria-label="${esc(s.heading)}">${esc(s.text || s.prefill || '')}</textarea><div class="row" style="margin-top:6px"><button class="btn" data-save="${k}">Save section</button></div></div>`; }).join('')}</div>`).join('')}
+  <div class="panel"><h2>Preview and copy</h2><p class="def">Posting stays manual: copy, then paste into Slack or the Doc.</p>
+    <div class="row"><button class="btn primary" id="copy-slack">Copy for Slack</button><button class="btn" id="copy-md">Copy as Markdown (Doc)</button></div>
+    <details style="margin-top:10px" open><summary>Markdown</summary><pre class="copy" id="md">${esc(a.markdown)}</pre></details>
+    <details style="margin-top:6px"><summary>Slack</summary><pre class="copy" id="slack">${esc(a.slack)}</pre></details></div>`;
+}
+function bindAgenda() {
+  const c = S.client; const wk = S.arg || null;
+  const week = async () => wk || (await api(`/clients/${encodeURIComponent(c)}/agenda`)).current;
+  document.querySelectorAll('[data-save]').forEach((b) => b.onclick = async () => { const k = b.dataset.save; const t = document.querySelector(`[data-sec="${k}"]`).value; try { await api(`/clients/${encodeURIComponent(c)}/agenda/${await week()}/sections/${k}`, { method: 'PUT', body: JSON.stringify({ text: t }) }); toast('Section saved'); render(); } catch (e) { toast('Not saved: ' + e.message); } });
+  document.querySelectorAll('[data-rm]').forEach((b) => b.onclick = async () => { try { await api(`/clients/${encodeURIComponent(c)}/agenda/${await week()}/items/${b.dataset.rm}`, { method: 'DELETE' }); toast('Removed'); render(); } catch (e) { toast(e.message); } });
+  $('#copy-slack').onclick = () => { navigator.clipboard?.writeText($('#slack').textContent); toast('Copied for Slack'); };
+  $('#copy-md').onclick = () => { navigator.clipboard?.writeText($('#md').textContent); toast('Copied as Markdown'); };
+}
+
+/* ---------------- runs ---------------- */
+async function runs() {
+  const r = await api('/runs' + (S.client ? `?client=${encodeURIComponent(S.client)}` : ''));
+  return `<div class="page-head"><div><h1>Runs</h1><p class="lede">Each run has an id, the data it read, coverage per rule and counts. Rules that could not run show as incomplete, never as passes. No schedule is enabled; runs are started by hand (python -m hub2.jobs run).</p></div></div>
+  <div class="panel"><div class="scroll"><table><tr><th>Run</th><th>Client</th><th>Mode</th><th>As of</th><th>Status</th><th>Started</th><th>Finished</th><th>Counts</th><th>Coverage</th></tr>${r.runs.map((x) => `<tr><td class="mono">${esc(x.run_id)}</td><td>${esc(x.client)}</td><td>${esc(x.mode)}</td><td>${esc(x.as_of)}</td><td><span class="pill ${x.status === 'success' ? 'pass' : 'fail'}">${esc(x.status)}</span>${x.error ? '<br><small>' + esc(x.error) + '</small>' : ''}</td><td>${esc(x.started_at)}</td><td>${esc(x.finished_at || '')}</td><td class="mono">new ${x.counts.new ?? '—'} · repeat ${x.counts.repeat ?? '—'} · regressed ${x.counts.regressed ?? '—'} · passing ${x.counts.passing ?? '—'}</td><td class="mono">${Object.entries(x.coverage).map(([k, v]) => `${k}:${v.complete ? 'ok' : 'incomplete'}`).join(' ')}</td></tr>`).join('') || '<tr><td colspan="9" class="empty">No runs yet.</td></tr>'}</table></div></div>`;
+}
+
+/* ---------------- render ---------------- */
+async function render() {
+  nav();
+  const page = $('#page');
+  try {
+    if (S.view === 'client' && S.client) page.innerHTML = await client();
+    else if (S.view === 'issues') { page.innerHTML = await issues(); bindIssues(); }
+    else if (S.view === 'issue') { page.innerHTML = await issue(); bindIssue(); nav(); }
+    else if (S.view === 'agenda' && S.client) { page.innerHTML = await agenda(); bindAgenda(); }
+    else if (S.view === 'runs') page.innerHTML = await runs();
+    else page.innerHTML = await overview();
+  } catch (e) { page.innerHTML = `<div class="banner fail">Could not load this page: ${esc(e.message)}</div>`; }
+}
+async function boot() {
+  try { S.me = await api('/me'); } catch (e) { $('#page').innerHTML = `<div class="banner fail">The hub API is not reachable: ${esc(e.message)}</div>`; return; }
+  if (!S.me.clients.length) { $('#page').innerHTML = '<div class="banner warn">Your user has no client access. Ask the DS&A team.</div>'; nav(); return; }
+  route();
+}
+const root = document.documentElement, themeBtn = $('#theme');
+function applyTheme(t) { root.dataset.theme = t; themeBtn.textContent = t === 'dark' ? 'Light' : 'Dark'; try { localStorage.setItem('hub2-theme', t); } catch (e) {} }
+try { applyTheme(localStorage.getItem('hub2-theme') || 'light'); } catch (e) { applyTheme('light'); }
+themeBtn.onclick = () => applyTheme(root.dataset.theme === 'dark' ? 'light' : 'dark');
+boot();
+</script>
+</body>
+</html>

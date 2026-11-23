@@ -1,0 +1,11 @@
+# Approved naming-key aliases. The ONLY way a sheet key and an observed Snowflake key that differ
+# are treated as the same ad. Each entry needs who approved it and when. Nothing is inferred.
+#
+# - client: Cottage Health
+#   platform: Meta
+#   sheet_key: fbstatic_cot_ca_sb_na_brand_oldname_1200x1200_learnmore_na_eng     # lower-case naming key on the sheet
+#   observed_key: FBStatic_COT_CA_SB_NA_Brand_NewName_1200x1200_LearnMore_NA_ENG  # DIM_BPD_KEY in Snowflake
+#   approved_by: Sarah Missimer
+#   approved_on: 2026-11-23
+#   note: renamed in Meta after launch
+aliases: []

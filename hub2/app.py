@@ -1,0 +1,274 @@
+"""FastAPI for the review hub: JSON API plus the single-page site. Client scope is enforced here from
+the X-Hub-User header (set by the BPD access proxy); the browser never decides what it may see.
+"""
+from __future__ import annotations
+
+import json
+from datetime import date, datetime
+from pathlib import Path
+
+from fastapi import Depends, FastAPI, Header, HTTPException, Query
+from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse
+
+from . import agenda as ag
+from . import config
+from .ingest import load
+from .rules import naming_keys
+from .store import WORKFLOW, Store
+
+ROOT = Path(__file__).resolve().parent.parent
+WEB = ROOT / "web2"
+CHECK_NAMES = {
+    "NK": "Naming keys, both directions", "DL": "Delivery and status", "FR": "Freshness", "NM": "Naming and UTMs on the sheet",
+    "CR": "Creative names and variants", "PL": "Pipeline and Sisense", "SP": "Spend and pacing", "PF": "Performance",
+}
+
+
+def make_app(mode: str = "live", data_path: str | None = None, store: Store | None = None) -> FastAPI:
+    app = FastAPI(title="Data QA Hub (review)", version="0.1")
+    store = store or Store(mode=mode)
+    state = {"data": None, "loaded_at": None}
+
+    def data():
+        if state["data"] is None:
+            state["data"] = load("fixture" if mode == "fixture" else "from_dir", data_path)
+            state["loaded_at"] = datetime.now().isoformat(timespec="seconds")
+        return state["data"]
+
+    def scope(x_hub_user: str | None = Header(default=None)) -> dict:
+        return config.user_scope(x_hub_user)
+
+    def need_client(client: str, sc: dict) -> str:
+        if client not in sc["clients"]:
+            raise HTTPException(404, "Unknown client or no access")
+        return client
+
+    @app.get("/api/me")
+    def me(sc: dict = Depends(scope)):
+        return {**sc, "mode": mode, "data": {"label": data().label, "as_of": data().as_of.isoformat(), "synthetic": data().synthetic, "missing": data().missing},
+                "workflow": WORKFLOW, "checks": CHECK_NAMES}
+
+    @app.get("/api/overview")
+    def overview(sc: dict = Depends(scope)):
+        out = []
+        for c in sc["clients"]:
+            issues = store.issues([c])
+            out.append({"client": c, **_counts(issues), "runs": store.last_runs(c)})
+        return {"clients": out, "as_of": data().as_of.isoformat(), "synthetic": data().synthetic}
+
+    @app.get("/api/clients/{client}/summary")
+    def client_summary(client: str, sc: dict = Depends(scope)):
+        need_client(client, sc)
+        d = data().for_client(client)
+        issues = store.issues([client])
+        runs = store.last_runs(client)
+        run_id = (runs.get("last_success") or {}).get("run_id")
+        src = config.sources()["clients"].get(client, {})
+        return {
+            "client": client, "as_of": d.as_of.isoformat(), "synthetic": d.synthetic, "runs": runs,
+            "coverage": (runs.get("last_success") or {}).get("coverage", {}),
+            "counts": _counts(issues), "by_check": _by_check(issues), "by_platform": _by_platform(issues),
+            "naming_keys": naming_keys.summary(d, client),
+            "refresh": store.refresh_for(run_id, client) if run_id else [],
+            "sheets": src.get("sheets", []), "dashboards": src.get("dashboards", []),
+            "verified_live": client in [config.hub2()["verified_slice"]["client"]] or not d.synthetic,
+            "verified_slice": config.hub2()["verified_slice"],
+            "attention": [i for i in issues if i["status"] != "Verified" and i["machine_state"] == "fail" and i["severity"] == "client_visible"][:8],
+            "creatives": _creatives(d),
+        }
+
+    @app.get("/api/issues")
+    def issues(sc: dict = Depends(scope), client: str | None = None, platform: str | None = None, campaign: str | None = None,
+               check: str | None = None, status: str | None = None, state: str | None = None, severity: str | None = None,
+               owner: str | None = None, age: str | None = None, needs_team_input: bool = False, regressed: bool = False,
+               overdue: bool = False, open_only: bool = False, q: str | None = None):
+        clients = [client] if client else sc["clients"]
+        if client and client not in sc["clients"]:
+            raise HTTPException(404, "Unknown client or no access")
+        rows = store.issues(clients, {"platform": platform, "campaign": campaign, "check": check, "status": status, "state": state,
+                                      "severity": severity, "owner": owner, "needs_team_input": needs_team_input, "regressed": regressed,
+                                      "open_only": open_only, "q": q})
+        today = date.today()
+        if age:
+            lo, hi = {"today": (0, 1), "week": (0, 7), "older": (7, 10_000), "month": (30, 10_000)}.get(age, (0, 10_000))
+            rows = [r for r in rows if lo <= (today - date.fromisoformat(r["first_seen"][:10])).days < hi]
+        if overdue:
+            rows = [r for r in rows if r["status"] != "Verified" and (today - date.fromisoformat(r["first_seen"][:10])).days >= 7 and r["machine_state"] in ("fail", "unknown")]
+        return {"issues": rows, "total": len(rows)}
+
+    @app.get("/api/issues/{key}")
+    def issue(key: str, sc: dict = Depends(scope)):
+        i = store.issue(key)
+        if not i or i["client"] not in sc["clients"]:
+            raise HTTPException(404, "No such issue")
+        return i
+
+    @app.post("/api/issues/{key}")
+    def update_issue(key: str, body: dict, sc: dict = Depends(scope)):
+        i = store.issue(key)
+        if not i or i["client"] not in sc["clients"]:
+            raise HTTPException(404, "No such issue")
+        try:
+            return store.update_issue(key, actor=sc["name"] or "someone", status=body.get("status"), owner=body.get("owner"), note=body.get("note"),
+                                      expected_version=body.get("version"))
+        except ValueError as e:
+            raise HTTPException(409 if str(e) == "stale" else 400, str(e))
+
+    @app.get("/api/clients/{client}/agenda")
+    def agenda_weeks(client: str, sc: dict = Depends(scope)):
+        need_client(client, sc)
+        return {"weeks": store.agenda_weeks(client), "current": ag.week_of().isoformat()}
+
+    @app.get("/api/clients/{client}/agenda/{week}")
+    def agenda_get(client: str, week: str, sc: dict = Depends(scope)):
+        need_client(client, sc)
+        wk = ag.week_of(date.fromisoformat(week))
+        a = store.agenda(client, wk.isoformat(), wk.isoformat())
+        d = data().for_client(client)
+        pre = ag.prefill(d, client, wk)
+        issues = [store.issue(it["issue_key"]) for it in a["items"]]
+        issues = [i for i in issues if i]
+        secs = []
+        for key, head, who, prompt in ag.SECTIONS:
+            s = a["sections"].get(key) or {}
+            secs.append({"key": key, "heading": head, "owner": who, "prompt": prompt, "prefill": pre.get(key, ""), "text": s.get("text", ""),
+                         "updated_by": s.get("updated_by"), "updated_at": s.get("updated_at")})
+        text = {s["key"]: (s["text"] or s["prefill"]) for s in secs}
+        url = next((f"https://docs.google.com/spreadsheets/d/{sh['id']}" for sh in config.sources()["clients"].get(client, {}).get("sheets", []) if sh.get("kind") == "INTERNAL"), "")
+        return {**a, "sections": secs, "issues": issues, "markdown": ag.render_markdown(client, a, text, issues, url),
+                "slack": ag.render_slack(client, a, text, issues), "share_url": f"/#/client/{_slug(client)}/agenda/{wk.isoformat()}"}
+
+    @app.put("/api/clients/{client}/agenda/{week}/sections/{key}")
+    def agenda_section(client: str, week: str, key: str, body: dict, sc: dict = Depends(scope)):
+        need_client(client, sc)
+        if key not in {k for k, *_ in ag.SECTIONS}:
+            raise HTTPException(400, "unknown section")
+        wk = ag.week_of(date.fromisoformat(week))
+        a = store.agenda(client, wk.isoformat(), wk.isoformat())
+        store.set_section(a["id"], key, body.get("text", ""), sc["name"] or "someone")
+        return {"ok": True}
+
+    @app.post("/api/clients/{client}/agenda/{week}/items")
+    def agenda_add(client: str, week: str, body: dict, sc: dict = Depends(scope)):
+        need_client(client, sc)
+        i = store.issue(body.get("issue_key", ""))
+        if not i or i["client"] != client:
+            raise HTTPException(400, "issue not found for this client")
+        wk = ag.week_of(date.fromisoformat(week))
+        a = store.agenda(client, wk.isoformat(), wk.isoformat())
+        store.add_item(a["id"], i["issue_key"], sc["name"] or "someone", body.get("note", ""))
+        return {"ok": True}
+
+    @app.delete("/api/clients/{client}/agenda/{week}/items/{key}")
+    def agenda_remove(client: str, week: str, key: str, sc: dict = Depends(scope)):
+        need_client(client, sc)
+        wk = ag.week_of(date.fromisoformat(week))
+        a = store.agenda(client, wk.isoformat(), wk.isoformat(), create=False)
+        if a:
+            store.remove_item(a["id"], key)
+        return {"ok": True}
+
+    @app.get("/api/runs")
+    def runs(sc: dict = Depends(scope), client: str | None = None):
+        return {"runs": [r for r in store.runs(client, 50) if r["client"] in sc["clients"]]}
+
+    @app.get("/api/clients/{client}/plan/{campaign}")
+    def plan(client: str, campaign: str, sc: dict = Depends(scope)):
+        need_client(client, sc)
+        return {"history": store.plan_history(client, campaign)}
+
+    @app.get("/api/health")
+    def health():
+        return {"ok": True, "mode": mode, "store": store.path}
+
+    @app.get("/")
+    def index():
+        return FileResponse(WEB / "index.html")
+
+    @app.get("/web2/{name}")
+    def static(name: str):
+        p = WEB / name
+        if not p.exists() or ".." in name:
+            raise HTTPException(404)
+        return FileResponse(p)
+
+    return app
+
+
+def _slug(s: str) -> str:
+    import re
+    return re.sub(r"[^a-z0-9]+", "-", s.lower()).strip("-")
+
+
+def _counts(issues: list[dict]) -> dict:
+    c = {"open": 0, "failing": 0, "pending": 0, "unchecked": 0, "needs_team_input": 0, "regressed": 0, "client_visible": 0, "by_status": {s: 0 for s in WORKFLOW}}
+    for i in issues:
+        c["by_status"][i["status"]] = c["by_status"].get(i["status"], 0) + 1
+        if i["status"] != "Verified":
+            c["open"] += 1
+            if i["machine_state"] == "fail":
+                c["failing"] += 1
+                if i["severity"] == "client_visible":
+                    c["client_visible"] += 1
+        if i["machine_state"] == "pending":
+            c["pending"] += 1
+        if i["machine_state"] == "unchecked":
+            c["unchecked"] += 1
+        if i["needs_team_input"] and i["status"] != "Verified":
+            c["needs_team_input"] += 1
+        if i["regressed"]:
+            c["regressed"] += 1
+    return c
+
+
+def _by_check(issues: list[dict]) -> list[dict]:
+    out: dict[str, dict] = {}
+    for i in issues:
+        p = i["check"].split("-")[0]
+        d = out.setdefault(p, {"prefix": p, "name": CHECK_NAMES.get(p, p), "failing": 0, "pending": 0, "unchecked": 0, "info": 0, "verified": 0})
+        if i["status"] == "Verified":
+            d["verified"] += 1
+        elif i["machine_state"] == "fail":
+            d["failing"] += 1
+        elif i["machine_state"] in ("pending", "unchecked"):
+            d[i["machine_state"]] += 1
+        else:
+            d["info"] += 1
+    return [out[k] for k in CHECK_NAMES if k in out]
+
+
+def _by_platform(issues: list[dict]) -> list[dict]:
+    out: dict[str, dict] = {}
+    for i in issues:
+        p = i.get("platform") or "(none)"
+        d = out.setdefault(p, {"platform": p, "failing": 0, "open": 0})
+        if i["status"] != "Verified":
+            d["open"] += 1
+            if i["machine_state"] == "fail":
+                d["failing"] += 1
+    return sorted(out.values(), key=lambda x: -x["failing"])
+
+
+def _creatives(d) -> list[dict]:
+    """First and last delivery per creative, for the client page (rotation evidence)."""
+    from .findings import norm_key
+    by_key = {}
+    for f in d.facts_keys:
+        if f.get("fact_rows"):
+            k = norm_key(f.get("naming_key"))
+            cur = by_key.setdefault(k, {"first": f.get("first_date"), "last": f.get("last_date"), "impressions": 0})
+            cur["first"] = min(cur["first"] or "9999", f.get("first_date") or "9999")
+            cur["last"] = max(cur["last"] or "", f.get("last_date") or "")
+            cur["impressions"] += f.get("impressions") or 0
+    rows = []
+    for a in d.ads:
+        if a.get("expected_state") != "SHOULD_BE_LIVE":
+            continue
+        k = norm_key(a.get("naming_key"))
+        if k in by_key:
+            rows.append({"campaign": a.get("campaign_name"), "platform": a.get("channel"), "creative": a.get("creative_name"), "launch": a.get("launch_date"),
+                         "first_delivery": by_key[k]["first"], "last_delivery": by_key[k]["last"], "impressions": by_key[k]["impressions"]})
+    return sorted(rows, key=lambda r: (r["campaign"] or "", r["platform"] or "", r["creative"] or ""))[:400]
+
+
+app = make_app()

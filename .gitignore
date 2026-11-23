@@ -4,3 +4,4 @@ data/snapshot.json
 data/decisions.json
 .env
 data/live/
+data/hub2/

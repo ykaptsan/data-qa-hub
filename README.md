@@ -63,6 +63,14 @@ Tests: `pytest -q`
    loader's source list so the hub sees them.
 4. **Table map signed off** by Yaniv on 2026-11-11 (`config/table_map.yaml`); pipeline flags are internal.
 
+## The check register
+
+`config/checks.yaml` lists every check with its criteria; the UI shows each one per
+client as Passed, Failed, Blocked, N/A or Not built. `python scripts/export_checks.py`
+writes it as Markdown (docs/qa-checks.md) for the Ground Rules doc. The reverse
+check (delivering names on no sheet) needs `data/live/unsheeted.json` from
+sql/unsheeted.sql when running with `--from data/live`.
+
 ## Daily cadence
 
 `scripts/run_daily.sh` after the 12:00 UTC loader (cron at 12:15 UTC). The

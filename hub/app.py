@@ -35,6 +35,8 @@ def snapshot():
     for f in s["flags"]:
         if f["id"] in d:
             f.update(d[f["id"]])
+    from . import registry
+    s["checks"] = registry.evaluate(s)
     return s
 
 

@@ -4,298 +4,552 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Data QA Hub</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lato:wght@300;400;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lato:wght@400;700&family=Source+Serif+4:wght@600;700&display=swap">
 <style>
-:root{
-  --bg:#F3F6F8;--panel:#FFFFFF;--line:#E2E7EE;--line2:#D9DFE7;--ink:#07284C;--ink2:#4C576E;--mute:#6B7589;
-  --tint:#DCE7EC;--soft:#F6F8FA;--green:#78BF26;--green2:#3F7A00;--greenbg:#EEF7E3;--amber:#B45309;--amberbg:#FFF4E5;
-  --on-ink:#FFFFFF;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)
+/* Layout, after the Violet Pilot QA run sheet: client tabs on top, a summary band, a section
+   index on the left and the checks on the right; one column on phones. BPD navy as the accent. */
+:root {
+  --paper: #f3f5f8; --surface: #ffffff; --sunken: #e9edf2; --ink: #0f1f33; --muted: #5b6678; --line: #d9dfe7;
+  --accent: #07284C; --accent-ink: #ffffff; --accent-soft: #dde6ef; --brand: #78BF26;
+  --pass: #1b7849; --pass-bg: #e1f1e8; --fail: #b3291f; --fail-bg: #f9e3e0;
+  --blocked: #8f560a; --blocked-bg: #f8edd8; --na: #61657a; --na-bg: #e8e8ef; --gap: #4a3f8f; --gap-bg: #e9e5f6;
+  --f-display: "Source Serif 4", Georgia, "Times New Roman", serif;
+  --f-body: Lato, "Public Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --f-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --r: 10px; color-scheme: light;
 }
-:root[data-theme="dark"]{--bg:#0F1B2B;--panel:#152438;--line:#24354C;--line2:#2C3E57;--ink:#EAF0F6;--ink2:#C2CFDC;--mute:#8A9DB5;--tint:#1F3A55;--soft:#1A2B41;--greenbg:#1C3A14;--green2:#B5E27A;--amber:#F2B96B;--amberbg:#3A2A10;--on-ink:#0F1B2B;color-scheme:dark}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0F1B2B;--panel:#152438;--line:#24354C;--line2:#2C3E57;--ink:#EAF0F6;--ink2:#C2CFDC;--mute:#8A9DB5;--tint:#1F3A55;--soft:#1A2B41;--greenbg:#1C3A14;--green2:#B5E27A;--amber:#F2B96B;--amberbg:#3A2A10;--on-ink:#0F1B2B;color-scheme:dark}}
-*{box-sizing:border-box}
-html{scroll-padding-top:env(safe-area-inset-top,0px)}
-body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Lato,'Segoe UI',system-ui,sans-serif;-webkit-font-smoothing:antialiased}
-a{color:var(--ink)}
-button{font:inherit;color:inherit;cursor:pointer}
-@media (prefers-reduced-motion:reduce){*{transition:none!important}}
-body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--panel)}
-.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:9;background:var(--panel);border-bottom:1px solid var(--line)}
-.top .in{max-width:1180px;margin:0 auto;padding:0 28px;height:64px;display:flex;align-items:center;gap:28px}
-.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:16px;text-decoration:none;white-space:nowrap}
-.brand i{width:12px;height:12px;border-radius:50%;background:var(--green);display:inline-block}
-.menu{display:flex;gap:4px;margin-left:8px}
-.menu a{text-decoration:none;padding:8px 12px;border-radius:8px;font-size:14px;color:var(--ink2);white-space:nowrap}
-.menu a:hover{background:var(--soft);color:var(--ink)}
-.menu a.on{background:var(--tint);color:var(--ink);font-weight:700}
-.top .right{margin-left:auto;display:flex;align-items:center;gap:10px}
-.top input{height:36px;width:220px;padding:0 12px;border-radius:8px;border:1px solid var(--line2);background:var(--soft);font:inherit;font-size:14px;color:var(--ink)}
-.asof{font-size:12px;color:var(--mute);white-space:nowrap}
-@media (max-width:900px){.top input{display:none}.asof{display:none}.menu a{padding:8px 9px;font-size:13px}}
-@media (max-width:640px){.top .in{padding:0 16px;gap:12px}.menu{overflow:auto;margin-left:0}}
-.page{max-width:1180px;margin:0 auto;padding:36px 28px 80px;display:grid;gap:28px;align-content:start}
-@media (max-width:640px){.page{padding:24px 16px 60px}}
-.btn{height:40px;padding:0 14px;border-radius:8px;border:1px solid var(--line2);background:var(--panel);font-size:14px;color:var(--ink);display:inline-flex;align-items:center;gap:8px;text-decoration:none}
-.btn.p{background:var(--ink);color:var(--on-ink);border-color:var(--ink)}
-.btn.sm{height:32px;font-size:13px;padding:0 11px}
-.btn:focus-visible,.menu a:focus-visible,.flag:focus-visible,.cc:focus-visible,.stat:focus-visible{outline:2px solid var(--green);outline-offset:2px}
-.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-h1{margin:0;font-size:30px;font-weight:300;line-height:1.25;letter-spacing:-.01em;max-width:44ch}
-h2{margin:0;font-size:18px;font-weight:700}
-.sub{margin:6px 0 0;color:var(--mute);font-size:14px}
-.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px 22px}
-.card.pad0{padding:0;overflow:hidden}
-.card h2{margin-bottom:4px}
-.card .lede{margin:0 0 14px;font-size:13px;color:var(--mute)}
-.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
-@media (max-width:820px){.grid3{grid-template-columns:1fr}}
-.date{font-size:13px;color:var(--mute)}
-.stat{display:grid;gap:4px;padding:18px 20px;border-radius:14px;background:var(--panel);border:1px solid var(--line);text-decoration:none}
-.stat strong{font-size:40px;font-weight:300;line-height:1;font-variant-numeric:tabular-nums}
-.stat span{font-size:14px;color:var(--ink2)}
-.stat small{font-size:12px;color:var(--mute)}
-.stat:hover{border-color:var(--ink2)}
-.sec-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap}
-.sec-head a{font-size:13px;color:var(--ink2)}
-.cgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px}
-.cc{display:grid;gap:10px;padding:18px 20px;border-radius:14px;background:var(--panel);border:1px solid var(--line);text-decoration:none;text-align:left}
-.cc:hover{border-color:var(--ink2)}
-.cc b{font-size:16px}
-.cc .state{font-size:14px;color:var(--ink2)}
-.cc .state.ok{color:var(--green2)}
-.cc .state.warn{color:var(--amber)}
-.cc .meta{font-size:12px;color:var(--mute)}
-.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:8px;vertical-align:-1px}
-.dot.ok{background:var(--green)}.dot.cv{background:var(--ink)}.dot.in{background:var(--ink2)}.dot.un{background:var(--amber)}
-.chip{display:inline-flex;align-items:center;height:24px;padding:0 9px;border-radius:999px;font-size:12px;font-weight:700;white-space:nowrap}
-.chip.client_visible{background:var(--ink);color:var(--on-ink)}
-.chip.internal{background:var(--tint);color:var(--ink)}
-.chip.warning{background:var(--greenbg);color:var(--green2)}
-.chip.unchecked{background:var(--amberbg);color:var(--amber)}
-.seg{display:inline-flex;border:1px solid var(--line2);border-radius:8px;overflow:hidden;background:var(--panel)}
-.seg button{height:34px;padding:0 12px;border:0;background:transparent;font-size:13px;color:var(--ink2)}
-.seg button.on{background:var(--tint);font-weight:700;color:var(--ink)}
-.list{display:grid;gap:6px}
-.flag{display:grid;grid-template-columns:110px minmax(0,1fr) 150px 90px;gap:14px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:11px 14px;text-align:left;width:100%;color:var(--ink)}
-.flag:hover{border-color:var(--ink2)}
-.flag b{display:block;font-weight:700;font-size:14px;line-height:1.35}
-.flag small{display:block;color:var(--mute);font-size:12px}
-.flag .st{font-size:12px;color:var(--mute);text-align:right}
-@media (max-width:900px){.flag{grid-template-columns:90px minmax(0,1fr)}.flag .cl,.flag .st{display:none}}
-.empty{padding:36px;text-align:center;color:var(--mute);border:1px dashed var(--line2);border-radius:12px}
-.flow{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
-@media (max-width:820px){.flow{grid-template-columns:repeat(2,1fr)}}
-.node{background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:14px 16px;display:grid;gap:2px;align-content:start;text-align:left;width:100%;position:relative;font:inherit}
-.node small{font-size:12px;color:var(--mute)}
-.node strong{font-size:32px;font-weight:300;line-height:1.05;font-variant-numeric:tabular-nums}
-.node em{font-style:normal;font-size:12px;color:var(--ink2)}
-.node .drop{color:var(--amber);font-weight:700}
-button.node{border-color:var(--line2);background:var(--panel);color:var(--ink)}
-button.node:hover{border-color:var(--ink2)}
-button.node.on{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
-.pill{display:inline-flex;align-items:center;gap:8px;height:30px;padding:0 6px 0 12px;border-radius:999px;background:var(--tint);font-size:13px}
-.pill button{height:22px;width:22px;border-radius:50%;border:0;background:var(--panel);font-size:13px;line-height:1;color:var(--ink)}
-.detail{grid-column:1/-1;background:var(--panel);border:1px solid var(--line);border-top:0;border-radius:0 0 12px 12px;margin:-7px 0 6px;padding:18px 20px 20px;display:grid;gap:14px}
-.flag.open{border-radius:10px 10px 0 0;border-color:var(--ink2)}
-.two{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:22px}
-@media (max-width:820px){.two{grid-template-columns:1fr}}
-.why{margin:0;font-size:14px;line-height:1.55}
-.lbl{font-size:12px;font-weight:700;color:var(--mute);margin-bottom:6px}
-.notes{display:grid;gap:8px}
-.note{background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:9px 12px;font-size:13px}
-.note small{display:block;color:var(--mute);font-size:11px;margin-top:3px}
-.done .flag{opacity:.75}
-.kv{display:grid;grid-template-columns:120px minmax(0,1fr);gap:10px;font-size:13px;padding:7px 0;border-top:1px solid var(--line);word-break:break-word}
-.kv small{color:var(--mute);font-size:13px}
-.journey{display:grid;grid-template-columns:repeat(5,1fr);gap:4px}
-.journey span{font-size:11px;padding:6px 4px;border-radius:6px;background:var(--greenbg);color:var(--green2);text-align:center;line-height:1.2}
-.journey span.stop{background:var(--amberbg);color:var(--amber);font-weight:700}
-.journey span.na{background:var(--soft);color:var(--mute)}
-.items{font-size:12px;color:var(--ink2);max-height:150px;overflow:auto;border:1px solid var(--line);border-radius:8px;padding:8px 10px;display:grid;gap:3px;word-break:break-all}
-.voice{border:1px solid var(--line);border-radius:10px;overflow:hidden}
-.voice .tabs{display:flex;border-bottom:1px solid var(--line)}
-.voice .tabs button{flex:1;height:34px;border:0;background:var(--soft);font-size:12px}
-.voice .tabs button.on{background:var(--panel);font-weight:700}
-.voice p{margin:0;padding:12px;font-size:13px;line-height:1.5}
-textarea{width:100%;min-height:64px;border:1px solid var(--line2);border-radius:8px;padding:8px 10px;font:inherit;font-size:13px;background:var(--soft);color:var(--ink);resize:vertical}
-.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--on-ink);padding:10px 16px;border-radius:8px;font-size:13px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:30}
-.toast.on{opacity:1}
-table{width:100%;border-collapse:collapse;font-size:13px;table-layout:fixed}
-th,td{text-align:left;padding:11px 16px;border-top:1px solid var(--line);vertical-align:middle;line-height:1.4}
-th{color:var(--mute);font-weight:700;border-top:0;background:var(--soft)}
-col.c1{width:46%}col.c2{width:27%}col.c3{width:27%}
-td .dot{vertical-align:0}
-.src-head{display:flex;align-items:center;justify-content:space-between;padding:16px 16px 14px}
-.src-head small{color:var(--mute);font-size:12px}
-.wrap{overflow-x:auto}
-.sr{position:absolute;left:-9999px}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --paper: #0f1721; --surface: #172230; --sunken: #121b27; --ink: #e8edf3; --muted: #a0acbd; --line: #2a3747;
+    --accent: #9fc2ea; --accent-ink: #0b1a2c; --accent-soft: #1e3147; --brand: #9ad44f;
+    --pass: #5fc992; --pass-bg: #14301f; --fail: #f28b80; --fail-bg: #3a1a17;
+    --blocked: #e8b45c; --blocked-bg: #33260e; --na: #9b9db0; --na-bg: #252738; --gap: #b7abef; --gap-bg: #26213f;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --paper: #0f1721; --surface: #172230; --sunken: #121b27; --ink: #e8edf3; --muted: #a0acbd; --line: #2a3747;
+  --accent: #9fc2ea; --accent-ink: #0b1a2c; --accent-soft: #1e3147; --brand: #9ad44f;
+  --pass: #5fc992; --pass-bg: #14301f; --fail: #f28b80; --fail-bg: #3a1a17;
+  --blocked: #e8b45c; --blocked-bg: #33260e; --na: #9b9db0; --na-bg: #252738; --gap: #b7abef; --gap-bg: #26213f;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 90px; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 15px/1.55 var(--f-body); -webkit-font-smoothing: antialiased; }
+.wrap { max-width: 1180px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+h1, h2, h3, h4 { text-wrap: balance; margin: 0; }
+a { color: var(--accent); }
+button { font: inherit; color: inherit; }
+button:focus-visible, textarea:focus-visible, input:focus-visible, summary:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+code { font: 500 0.86em/1.3 var(--f-mono); background: var(--sunken); padding: 0.08em 0.35em; border-radius: 4px; overflow-wrap: anywhere; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; transition: none !important; } }
+
+.masthead { padding-block: 26px 16px; }
+.masthead .wrap { display: grid; grid-template-columns: 1fr auto; gap: 8px 24px; align-items: end; }
+.eyebrow { font: 700 12px/1 var(--f-body); letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); display: flex; align-items: center; gap: 8px; }
+.eyebrow i { width: 10px; height: 10px; border-radius: 50%; background: var(--brand); display: inline-block; }
+h1 { font: 700 clamp(28px, 4vw, 40px)/1.1 var(--f-display); margin-top: 8px; }
+.lede { margin: 8px 0 0; color: var(--muted); max-width: 66ch; }
+.topright { justify-self: end; display: grid; gap: 6px; justify-items: end; font-size: 13px; color: var(--muted); }
+.topright .row { display: flex; gap: 8px; }
+@media (max-width: 700px) { .masthead .wrap { grid-template-columns: 1fr; } .topright { justify-self: start; justify-items: start; } }
+
+.tabs { border-bottom: 1px solid var(--line); position: sticky; top: 0; z-index: 5; background: var(--paper); }
+.tabs .wrap { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; }
+.tab { border: 0; background: none; padding: 12px 14px 10px; border-bottom: 3px solid transparent; cursor: pointer; text-align: left; white-space: nowrap; display: grid; gap: 2px; text-decoration: none; color: inherit; }
+.tab b { font-weight: 700; font-size: 15px; }
+.tab span { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.tab span.bad { color: var(--fail); font-weight: 700; }
+.tab[aria-selected="true"] { border-bottom-color: var(--accent); }
+.tab[aria-selected="true"] b, .tab:hover b { color: var(--accent); }
+.tab.sep { margin-left: auto; }
+
+.notice { margin-top: 16px; padding: 10px 14px; border-radius: var(--r); background: var(--accent-soft); font-size: 14px; }
+.notice.warn { background: var(--blocked-bg); }
+.notice:empty { display: none; }
+
+.summary { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 16px; margin-top: 20px; }
+@media (max-width: 860px) { .summary { grid-template-columns: 1fr; } }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 16px 18px; min-width: 0; }
+.panel h2 { font: 600 20px/1.2 var(--f-display); }
+.panel h2 small { font: 400 13px/1.3 var(--f-body); color: var(--muted); margin-left: 8px; }
+.facts { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 6px 14px; margin: 12px 0 0; font-size: 14px; }
+.facts dt { color: var(--muted); }
+.facts dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+.counts { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; margin-top: 12px; }
+@media (max-width: 560px) { .counts { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.count { border-radius: 8px; padding: 8px 10px; background: var(--sunken); border: 0; text-align: left; cursor: pointer; }
+.count b { display: block; font: 600 24px/1.1 var(--f-display); font-variant-numeric: tabular-nums; }
+.count span { font-size: 12px; color: var(--muted); }
+.count.fail { background: var(--fail-bg); } .count.fail b { color: var(--fail); }
+.count.blocked { background: var(--blocked-bg); } .count.blocked b { color: var(--blocked); }
+.count.not_built { background: var(--gap-bg); } .count.not_built b { color: var(--gap); }
+.count.pass { background: var(--pass-bg); } .count.pass b { color: var(--pass); }
+.count[aria-pressed="true"] { outline: 2px solid var(--ink); }
+.bar { display: flex; height: 8px; border-radius: 4px; overflow: hidden; background: var(--sunken); margin-top: 14px; }
+.bar i { display: block; height: 100%; }
+.bar .pass { background: var(--pass); } .bar .fail { background: var(--fail); } .bar .blocked { background: var(--blocked); } .bar .not_built { background: var(--gap); } .bar .na { background: var(--na); }
+.gate { margin-top: 12px; font-size: 14px; }
+.gate strong { color: var(--fail); }
+.gate.ok strong { color: var(--pass); }
+
+.toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 20px; }
+.chip { border: 1px solid var(--line); background: var(--surface); border-radius: 999px; padding: 5px 12px; font-size: 13px; cursor: pointer; font-variant-numeric: tabular-nums; }
+.chip[aria-pressed="true"] { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+.toolbar .spacer { flex: 1 1 auto; }
+.search { flex: 0 1 240px; min-width: 0; border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 8px; padding: 6px 10px; font: inherit; font-size: 14px; }
+.ghost { border: 1px solid var(--line); background: none; border-radius: 8px; padding: 6px 12px; font-size: 13px; cursor: pointer; }
+.ghost:hover { border-color: var(--accent); color: var(--accent); }
+.primary { border: 0; background: var(--accent); color: var(--accent-ink); border-radius: 8px; padding: 7px 14px; font-weight: 700; cursor: pointer; font-size: 13px; }
+.primary:disabled { opacity: 0.5; cursor: not-allowed; }
+
+.layout { display: grid; grid-template-columns: 230px minmax(0, 1fr); gap: 24px; margin-top: 16px; align-items: start; }
+@media (max-width: 860px) { .layout { grid-template-columns: 1fr; } .index { position: static !important; } }
+.index { position: sticky; top: 70px; display: grid; gap: 2px; font-size: 14px; }
+.index a { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 8px; text-decoration: none; color: var(--ink); padding: 6px 8px; border-radius: 6px; }
+.index a:hover { background: var(--sunken); }
+.index a span { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+.index a .mini { grid-column: 1 / -1; height: 3px; border-radius: 2px; background: var(--sunken); overflow: hidden; display: flex; }
+.index a .mini i { display: block; height: 100%; }
+.index a .mini .pass { background: var(--pass); } .index a .mini .fail { background: var(--fail); } .index a .mini .blocked { background: var(--blocked); } .index a .mini .not_built { background: var(--gap); } .index a .mini .na { background: var(--na); }
+@media (max-width: 860px) { .index { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); } }
+
+.section { margin-bottom: 28px; scroll-margin-top: 80px; }
+.section > header h2 { font: 600 22px/1.2 var(--f-display); }
+.section > header h2 .left { font: 700 12px/1 var(--f-body); letter-spacing: 0.02em; vertical-align: middle; margin-left: 8px; padding: 3px 9px; border-radius: 999px; background: var(--blocked-bg); color: var(--blocked); white-space: nowrap; }
+.section > header h2 .left.zero { background: var(--pass-bg); color: var(--pass); }
+.section > header p { margin: 4px 0 10px; color: var(--muted); max-width: 70ch; font-size: 14px; }
+.items { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); }
+.items:empty { display: none; }
+.item { padding: 14px 16px; border-top: 1px solid var(--line); display: grid; gap: 8px; scroll-margin-top: 90px; }
+.item:first-child { border-top: 0; }
+.item.s-fail { background: var(--fail-bg); }
+.item.s-blocked { background: var(--blocked-bg); }
+.item.flash { box-shadow: inset 4px 0 0 var(--accent); }
+.item-head { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 4px 12px; align-items: baseline; }
+.iid { font: 700 12px/1.6 var(--f-mono); color: var(--muted); }
+.item h3 { font: 700 15.5px/1.4 var(--f-body); }
+.state { font-size: 12px; font-weight: 700; padding: 2px 9px; border-radius: 999px; background: var(--na-bg); color: var(--muted); white-space: nowrap; }
+.state.pass { background: var(--pass-bg); color: var(--pass); } .state.fail { background: var(--fail); color: #fff; } .state.blocked { background: var(--blocked-bg); color: var(--blocked); } .state.na { background: var(--na-bg); color: var(--na); } .state.not_built { background: var(--gap-bg); color: var(--gap); }
+.tags { grid-column: 2 / -1; display: flex; flex-wrap: wrap; gap: 6px; }
+.tag { font-size: 11.5px; letter-spacing: 0.02em; padding: 1px 7px; border-radius: 4px; background: var(--sunken); color: var(--muted); }
+.tag.cv { background: var(--fail-bg); color: var(--fail); font-weight: 700; }
+.tag.in { background: var(--blocked-bg); color: var(--blocked); font-weight: 700; }
+.tag.wn { background: var(--na-bg); color: var(--na); font-weight: 700; }
+.tag.needs { background: var(--gap-bg); color: var(--gap); }
+details.how { grid-column: 2 / -1; font-size: 14px; }
+summary { cursor: pointer; color: var(--accent); font-weight: 700; width: max-content; max-width: 100%; }
+details.how p { margin: 6px 0 0; }
+details.how .kv { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 4px 12px; margin-top: 6px; }
+details.how .kv dt { color: var(--muted); font-size: 13px; }
+details.how .kv dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+.passwhen b { color: var(--pass); }
+@media (max-width: 560px) { .tags, details.how, .flags { grid-column: 1 / -1 !important; } .item-head { grid-template-columns: auto minmax(0, 1fr); } .state { grid-column: 1 / -1; justify-self: start; } }
+
+/* The flags a failed check raised, listed under it. */
+.flags { grid-column: 2 / -1; display: grid; gap: 6px; }
+.flag { border: 1px solid var(--line); border-radius: 8px; background: var(--surface); overflow: hidden; }
+.flag > button { width: 100%; border: 0; background: none; text-align: left; padding: 10px 12px; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 4px 10px; align-items: baseline; cursor: pointer; }
+.flag > button:hover { background: var(--sunken); }
+.flag b { font-weight: 700; font-size: 14.5px; }
+.flag small { display: block; color: var(--muted); font-size: 12.5px; grid-column: 2; }
+.flag .st { font-size: 12px; color: var(--muted); white-space: nowrap; }
+.flag.open > button { background: var(--sunken); }
+.detail { border-top: 1px solid var(--line); padding: 12px; display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 16px; font-size: 14px; }
+@media (max-width: 760px) { .detail { grid-template-columns: 1fr; } }
+.lbl { font: 700 11.5px/1 var(--f-body); letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); margin-bottom: 6px; }
+.why { margin: 0; }
+.names { font: 12.5px/1.5 var(--f-mono); background: var(--sunken); border-radius: 6px; padding: 8px 10px; max-height: 180px; overflow: auto; overflow-wrap: anywhere; }
+.ev { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 3px 12px; font-size: 13px; }
+.ev small { color: var(--muted); }
+.journey { display: flex; gap: 4px; flex-wrap: wrap; }
+.journey span { font-size: 12px; padding: 4px 8px; border-radius: 6px; background: var(--sunken); color: var(--muted); }
+.journey .ok { background: var(--pass-bg); color: var(--pass); } .journey .stop { background: var(--fail); color: #fff; font-weight: 700; }
+.voice { border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; }
+.voice .vt { display: flex; gap: 4px; margin-bottom: 6px; }
+.voice .vt button { border: 1px solid var(--line); background: none; border-radius: 999px; padding: 2px 10px; font-size: 12px; cursor: pointer; }
+.voice .vt button.on { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+.voice p { margin: 0; }
+.notes { display: grid; gap: 6px; }
+.note { background: var(--sunken); border-radius: 6px; padding: 6px 10px; font-size: 13.5px; }
+.note small { display: block; color: var(--muted); font-size: 12px; }
+textarea.note-in { width: 100%; min-height: 56px; resize: vertical; border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 8px; padding: 6px 9px; font: 14px/1.4 var(--f-body); }
+.seg { display: inline-flex; flex-wrap: wrap; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: var(--surface); }
+.seg button { border: 0; background: none; padding: 6px 11px; font-size: 13px; font-weight: 700; cursor: pointer; border-left: 1px solid var(--line); }
+.seg button:first-child { border-left: 0; }
+.seg button:hover { background: var(--sunken); }
+.seg button.done { color: var(--pass); }
+.rowb { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+details.rolled { margin-top: 8px; border: 1px dashed var(--line); border-radius: var(--r); background: var(--sunken); }
+details.rolled > summary { width: auto; max-width: none; padding: 8px 14px; color: var(--pass); font-weight: 700; font-size: 13.5px; }
+details.rolled > summary .ids { margin-left: 10px; color: var(--muted); font: 500 11.5px/1.6 var(--f-mono); overflow-wrap: anywhere; }
+details.rolled > .items { border: 0; border-top: 1px solid var(--line); border-radius: 0 0 var(--r) var(--r); }
+.empty { padding: 18px; color: var(--muted); font-size: 14px; }
+
+/* Overview */
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; margin-top: 16px; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 14px 16px; text-decoration: none; color: inherit; display: grid; gap: 6px; }
+.card:hover { border-color: var(--accent); }
+.card h3 { font: 700 17px/1.2 var(--f-display); }
+.card .line { font-size: 13px; color: var(--muted); }
+.card .line b { color: var(--fail); }
+.start { margin-top: 24px; }
+.start h2 { font: 600 22px/1.2 var(--f-display); margin-bottom: 8px; }
+.sechead { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+
+/* Register / guide and sources */
+.guide { padding-block: 4px 48px; display: grid; gap: 18px; }
+.scroll { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: 14px; }
+.guide table { min-width: 1040px; }
+.guide td:first-child, .guide td:nth-child(6) { white-space: nowrap; }
+.guide td:nth-child(2) { min-width: 200px; } .guide td:nth-child(3) { min-width: 320px; } .guide td:nth-child(5) { min-width: 230px; } .guide td:nth-child(5) code { display: inline-block; margin: 1px 0; }
+th, td { text-align: left; padding: 8px 10px; border-top: 1px solid var(--line); vertical-align: top; }
+th { font-weight: 700; color: var(--muted); font-size: 12.5px; letter-spacing: 0.03em; text-transform: uppercase; border-top: 0; }
+td .iid { color: var(--accent); }
+.copybox { margin-top: 10px; display: grid; gap: 6px; }
+.copybox textarea { width: 100%; min-height: 160px; font: 13px/1.4 var(--f-mono); border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink); padding: 8px; }
+.dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; vertical-align: middle; }
+.dot.ok { background: var(--pass); } .dot.un { background: var(--blocked); }
+#toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%) translateY(20px); background: var(--ink); color: var(--paper); padding: 8px 14px; border-radius: 8px; font-size: 13px; opacity: 0; transition: .2s; pointer-events: none; z-index: 20; }
+#toast.on { opacity: 1; transform: translateX(-50%); }
+footer { color: var(--muted); font-size: 12.5px; padding: 24px 0 40px; }
 </style>
 </head>
 <body>
-<header class="top"><div class="in">
-  <a class="brand" href="#home"><i></i>Data QA Hub</a>
-  <nav class="menu" id="menu" aria-label="Main">
-    <a href="#home">Home</a><a href="#clients">Clients</a><a href="#flags">Flags</a><a href="#pipeline">Pipeline</a><a href="#agenda">Call agenda</a><a href="#done">Done</a><a href="#sources">Sources</a>
-  </nav>
-  <div class="right">
-    <label class="sr" for="q">Search</label>
-    <input id="q" type="search" placeholder="Search flags and campaigns">
-    <span class="asof" id="asof"></span>
-    <button class="btn sm" id="theme" type="button">Dark</button>
+<header class="masthead"><div class="wrap">
+  <div>
+    <div class="eyebrow"><i></i>BPD Healthcare · Data team</div>
+    <h1>Data QA Hub</h1>
+    <p class="lede">Every check the hub runs, per client, with what it found. Traffic sheet vs Snowflake vs the Sisense dashboards. Notes and decisions are shared with everyone who opens this page.</p>
+  </div>
+  <div class="topright">
+    <span id="asof">Loading…</span>
+    <div class="row"><button class="ghost" type="button" id="refresh">Refresh from Snowflake</button><button class="ghost" type="button" id="theme">Dark</button></div>
   </div>
 </div></header>
-<main class="page" id="page"></main>
-<div class="toast" id="toast" role="status"></div>
-<script>
-const S={snap:null,sel:null,voice:'slack',local:{},sev:'',q:'',stage:'',lastHash:null};
-const SEV={client_visible:'Client-visible',internal:'Internal',warning:'Warning',unchecked:'Unchecked'};
-const STAGE_NAMES={sheet:'Traffic sheets',ncwa:'Naming app',dim_all:'Dimensions',facts:'Sisense data',placement:'Sisense placements',dashboard:"Violet's view",fresh:'Fresh this week'};
-const LAYER_NAMES={reconciliation:'Sheet vs data',pipeline:'Pipeline',performance:'Performance',spend:'Spend pacing'};
-const $=s=>document.querySelector(s);
-const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const plural=(n,w)=>`${n} ${w}${n===1?'':w.endsWith('x')?'es':'s'}`;
-const slug=s=>s.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
-const sevOf=f=>f.state==='unchecked'?'unchecked':f.severity;
-const bucket=f=>f.state==='unchecked'?'unchecked':(f.state==='done'||f.state==='decided')?'done':f.state==='fixing'?'fixing':(f.state==='watching'||f.severity==='warning')?'watching':f.severity==='internal'?'internal':'decide';
-const fmtVal=x=>{ if(typeof x==='number') return x.toLocaleString('en-US'); const m=/^(\d{4})-(\d{2})-(\d{2})/.exec(String(x)); if(m) return new Date(+m[1],+m[2]-1,+m[3]).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}); if(/^-?\d+(\.\d+)?$/.test(String(x))) return Number(x).toLocaleString('en-US',{maximumFractionDigits:2}); return x; };
-const niceDate=()=>new Date().toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'});
+<nav class="tabs"><div class="wrap" id="tabs"></div></nav>
+<div class="wrap"><div id="notice" class="notice"></div></div>
+<main class="wrap" id="page"></main>
+<footer class="wrap" id="foot"></footer>
+<div id="toast" role="status" aria-live="polite"></div>
 
-async function load(){
-  if(window.__SNAPSHOT__) S.snap=window.__SNAPSHOT__;
-  else{ try{ S.snap=await (await fetch('/api/snapshot')).json(); }catch(e){ S.snap={flags:[],clients:[],per_client:{},stage_counts:{total:{},by_client:{}},stages:[],clean_clients:[],as_of:'',notes:[]}; } }
-  for(const f of S.snap.flags){ if(S.local[f.id]) Object.assign(f,S.local[f.id]); }
-  S.snap.clients.forEach(c=>{ if(!S.snap.per_client[c]) S.snap.per_client[c]={client_visible:0,internal:0,warning:0,unchecked:0}; });
-  $('#asof').textContent=`Data as of ${S.snap.as_of||'—'}${S.snap.mode==='fixture'?' (sample)':''}`;
+<script>
+const S = { snap: null, view: 'overview', client: '', filter: '', cvOnly: false, q: '', expanded: false, sel: null, voice: 'slack', local: {}, focus: null };
+const STATUS_LABEL = { pass: 'Passed', fail: 'Failed', blocked: 'Blocked', na: 'N/A', not_built: 'Not built' };
+const STATUS_ORDER = ['fail', 'blocked', 'not_built', 'na', 'pass'];
+const SEV = { client_visible: 'Client-visible', internal: 'Internal', warning: 'Warning' };
+const SEV_CLS = { client_visible: 'cv', internal: 'in', warning: 'wn' };
+const DIR = { 'sheet': 'Sheet only', 'sheet->snowflake': 'Sheet → Snowflake', 'snowflake->sheet': 'Snowflake → sheet', 'snowflake->sisense': 'Snowflake → Sisense', 'snowflake': 'Snowflake', 'both': 'Both ways' };
+const STAGE_NAMES = { sheet: 'Traffic sheets', ncwa: 'Naming app', dim_all: 'Dimensions', facts: 'Sisense data', placement: 'Sisense placements', dashboard: "Violet's view" };
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
+const slug = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+const fmtVal = (x) => { if (typeof x === 'number') return x.toLocaleString('en-US'); const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(x ?? '')); return m ? `${+m[2]}/${+m[3]}/${m[1]}` : String(x ?? ''); };
+const when = (ts) => new Date(ts).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+const isDone = (f) => f.state === 'done' || f.state === 'decided';
+const stateLabel = (f) => ({ open: 'Open', fixing: 'Being fixed', watching: 'Watching', done: 'Done', decided: 'Done', unchecked: 'Unchecked' })[f.state] || f.state;
+
+async function load() {
+  try { S.snap = await (await fetch('/api/snapshot')).json(); }
+  catch (e) { S.snap = { flags: [], clients: [], checks: { sections: [], checks: [], by_client: {}, tally: {}, total: {}, flag_check: {} }, sources: {}, as_of: '', notes: [] }; setNotice('The local API is not running, so nothing could be loaded. Start it with the qa-hub launch config.', true); }
+  for (const f of S.snap.flags) if (S.local[f.id]) Object.assign(f, S.local[f.id]);
+  S.flagById = Object.fromEntries(S.snap.flags.map((f) => [f.id, f]));
+  $('#asof').textContent = `Data as of ${S.snap.as_of || '—'}${S.snap.mode && S.snap.mode.startsWith('fixture') ? ' (sample data)' : ''}`;
   route();
 }
-function flagsFor(client){ return S.snap.flags.filter(f=>(!client||f.client===client)&&bucket(f)!=='done'); }
-function doneFor(client){ return S.snap.flags.filter(f=>(!client||f.client===client)&&bucket(f)==='done'); }
-const when=ts=>new Date(ts).toLocaleString('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
-function openCount(client){ const fl=flagsFor(client); return {decide:fl.filter(f=>bucket(f)==='decide').length,fixing:fl.filter(f=>bucket(f)==='fixing').length,internal:fl.filter(f=>bucket(f)==='internal').length,watch:fl.filter(f=>bucket(f)==='watching').length,un:fl.filter(f=>bucket(f)==='unchecked').length}; }
-function clientState(c){ const o=openCount(c); if(o.decide) return ['cv',`${plural(o.decide,'flag')} to decide`,'']; if(o.internal||o.fixing) return ['in',`${plural(o.internal+o.fixing,'internal fix')}`,'']; if(o.watch) return ['in',`${plural(o.watch,'item')} to watch`,'']; if(o.un) return ['un','Some checks could not run','warn']; return ['ok','Clean','ok']; }
+function setNotice(t, warn) { const n = $('#notice'); n.textContent = t || ''; n.classList.toggle('warn', !!warn); }
+const clientKey = (c) => slug(c);
+const clientByKey = (k) => (S.snap.clients || []).find((c) => clientKey(c) === k) || '';
+function rowsFor(client) { return (S.snap.checks && S.snap.checks.by_client[client]) || []; }
+function openFlags(client) { return S.snap.flags.filter((f) => (!client || f.client === client) && !isDone(f) && f.state !== 'unchecked'); }
+function checkOf(f) { return S.snap.checks.flag_check[f.id]; }
+function tallyOf(client) { const t = { fail: 0, blocked: 0, not_built: 0, na: 0, pass: 0 }; for (const r of rowsFor(client)) t[r.status]++; return t; }
+function cvCount(client) { return openFlags(client).filter((f) => f.severity === 'client_visible').length; }
 
-const VIEWS={home,clients,flags,pipeline,agenda,sources,done};
-function route(){
-  const h=(location.hash||'#home').slice(1); let view=h, arg='';
-  if(h.startsWith('client-')){ view='client'; arg=S.snap.clients.find(c=>slug(c)===h.slice(7))||''; }
-  document.querySelectorAll('#menu a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+(view==='client'?'clients':view)));
-  const fn=view==='client'?client:(VIEWS[view]||home);
-  const changed=S.lastHash!==location.hash; if(changed){ S.stage=''; S.sel=null; if(view!=='flags'&&view!=='client'){ S.q=''; $('#q').value=''; } }
-  $('#page').innerHTML=fn(arg); bind(); if(changed) window.scrollTo(0,0); S.lastHash=location.hash;
+/* ---------- routing ---------- */
+function route() {
+  const h = location.hash.replace('#', ''); let m;
+  S.focus = null; S.sel = null;
+  if ((m = h.match(/^([a-z0-9-]+)-check-([A-Z]+-\d+)$/)) && clientByKey(m[1])) { S.view = 'client'; S.client = clientByKey(m[1]); S.focus = m[2]; }
+  else if ((m = h.match(/^flag-([0-9a-f]+)$/)) && S.flagById[m[1]]) { const f = S.flagById[m[1]]; S.view = 'client'; S.client = f.client; S.focus = checkOf(f); S.sel = f.id; }
+  else if (clientByKey(h)) { S.view = 'client'; S.client = clientByKey(h); }
+  else if (['overview', 'remaining', 'checks', 'sources'].includes(h)) { S.view = h; }
+  else { S.view = 'overview'; }
+  renderAll();
+  if (S.focus) requestAnimationFrame(() => { const el = document.querySelector(`.item[data-id="${S.focus}"]`); if (el) { el.classList.add('flash'); el.scrollIntoView({ block: 'start' }); } });
 }
-window.addEventListener('hashchange',route);
+window.addEventListener('hashchange', route);
 
-function home(){
-  const o=openCount(''); const top=flagsFor('').filter(f=>bucket(f)==='decide').slice(0,4); const dn=doneFor('').length;
-  const line=o.decide?`${o.decide} ${o.decide===1?'thing needs':'things need'} a decision today.`:'Nothing needs a decision today.';
-  return `<div><div class="date">${niceDate()}</div><h1>${line}</h1>
-    <p class="sub">${S.snap.clean_clients.length?plural(S.snap.clean_clients.length,'client')+' came through clean. ':'Every client has something open. '}${o.un?`${plural(o.un,'check')} could not run and ${o.un===1?'is':'are'} listed as unchecked, not passed.`:'Every check ran.'}</p></div>
-  <div class="grid3">
-    <a class="stat" href="#flags" data-view="decide"><strong>${o.decide}</strong><span>Need a decision</span><small>Client-visible and open</small></a>
-    <a class="stat" href="#flags" data-view="internal"><strong>${o.internal+o.fixing}</strong><span>Internal fixes</span><small>Sheets and naming, nothing the client sees</small></a>
-    <a class="stat" href="#flags" data-view="watching"><strong>${o.watch}</strong><span>Worth watching</span><small>No action yet</small></a>
-  </div>
-  ${dn?`<p class="sub" style="margin-top:-14px"><a href="#done">${plural(dn,'flag')} marked done</a></p>`:''}
-  <section><div class="sec-head"><h2>Start here</h2><a href="#flags">See every flag</a></div>
-    <div class="list" style="margin-top:12px">${top.length?top.map(flagRow).join(''):'<div class="empty">Nothing is waiting on you.</div>'}</div></section>
-  <section><div class="sec-head"><h2>Clients</h2><a href="#clients">All clients</a></div>
-    <div class="cgrid" style="margin-top:12px">${S.snap.clients.map(clientCard).join('')}</div></section>
-  <div class="row"><button class="btn" id="slack" type="button">Copy today's summary for Slack</button><a class="btn" href="#agenda">Open the call agenda</a><button class="btn" id="refresh" type="button">Refresh from Snowflake</button></div>`;
+/* ---------- tabs ---------- */
+function renderTabs() {
+  const t = $('#tabs');
+  const tab = (key, name, sub, cls = '') => `<a class="tab ${cls}" href="#${key}" aria-selected="${(S.view === 'client' ? clientKey(S.client) : S.view) === key}"><b>${esc(name)}</b><span class="${/failed|need/.test(sub) && !/^0 /.test(sub) ? 'bad' : ''}">${esc(sub)}</span></a>`;
+  const total = S.snap.checks.total || {};
+  const all = S.snap.flags.filter((f) => !isDone(f) && f.severity === 'client_visible').length;
+  let html = tab('overview', 'Overview', `${plural(all, 'client-visible flag')}`);
+  for (const c of S.snap.clients) { const ty = tallyOf(c); html += tab(clientKey(c), c, `${ty.fail} failed · ${cvCount(c)} need a decision`); }
+  html += tab('remaining', 'Remaining', `${plural(openFlags('').length, 'open flag')}`, 'sep');
+  html += tab('checks', 'The checks', `${S.snap.checks.checks.length} defined · ${total.not_built ? Math.round(total.not_built / S.snap.clients.length) : 0} not built`);
+  html += tab('sources', 'Sources', 'sheets, dashboards, connections');
+  t.innerHTML = html;
 }
-function clientCard(c){ const [k,txt,cls]=clientState(c); const src=(S.snap.sources||{})[c]||{};
-  return `<a class="cc" href="#client-${slug(c)}"><b>${esc(c)}</b><span class="state ${cls}"><i class="dot ${k}"></i>${txt}</span><span class="meta">${plural(src.sheets||0,'sheet')}${src.dashboards?', '+plural(src.dashboards,'dashboard'):''}</span></a>`; }
-function clients(){ return `<div><h1>Clients</h1><p class="sub">One page per client: what the sheets say, where the data is, and what is open.</p></div><div class="cgrid">${S.snap.clients.map(clientCard).join('')}</div>`; }
-function client(c){
-  if(!c) return `<div class="empty">That client isn't in the list.</div>`;
-  const o=openCount(c); const [k,txt]=clientState(c); const fl=flagsFor(c);
-  const line=o.decide?`${o.decide} ${o.decide===1?'thing needs':'things need'} a decision for ${esc(c)}.`:`${esc(c)}: ${txt.toLowerCase()}.`;
-  return `<div><div class="date"><a href="#clients" style="color:var(--mute);text-decoration:none">Clients</a> / ${esc(c)}</div><h1>${line}</h1>
-    <p class="sub">${o.internal+o.fixing?plural(o.internal+o.fixing,'internal fix')+'. ':''}${o.watch?plural(o.watch,'item')+' worth watching. ':''}${o.un?plural(o.un,'check')+' could not run.':''}</p></div>
-    ${flowCard(c)}
-    <section><div class="sec-head"><h2>Open flags</h2>${segHtml()}</div>${stagePill()}<div class="list" id="list" style="margin-top:12px">${listHtml(fl)}</div></section>`;
+
+/* ---------- client view ---------- */
+function bar(t, cls = 'bar') {
+  const n = STATUS_ORDER.reduce((a, k) => a + (t[k] || 0), 0) || 1;
+  return `<div class="${cls}">${STATUS_ORDER.map((k) => `<i class="${k}" style="width:${(100 * (t[k] || 0)) / n}%" title="${STATUS_LABEL[k]}: ${t[k] || 0}"></i>`).join('')}</div>`;
 }
-function flags(){ return `<div><h1>Flags</h1><p class="sub">Everything still open, most urgent first. Open one to see the evidence, add notes and mark it done.</p></div>
-  <div class="row">${segHtml()}<span id="count" style="color:var(--mute);font-size:13px"></span></div><div class="list" id="list">${listHtml(flagsFor(''))}</div>`; }
-function done(){ const fl=doneFor(''); return `<div><h1>Done</h1><p class="sub">${plural(fl.length,'flag')} marked done, most recent first. Open one to see its notes, or reopen it.</p></div><div class="list done" id="list">${fl.length?fl.slice().sort((a,b)=>(b.closed_at||'').localeCompare(a.closed_at||'')).map(flagRow).join(''):'<div class="empty">Nothing marked done yet.</div>'}</div>`; }
-function pipeline(){ return `<div><h1>Where the data is right now</h1><p class="sub">Every ad the sheets say is live, followed from the sheet to the client dashboards. The count drops where something stops.</p></div>${flowCard('','Each ad, stage by stage')}
-  ${S.stage?`<section><div class="sec-head"><h2>Flags at this stage</h2>${segHtml()}</div>${stagePill()}<div class="list" id="list" style="margin-top:12px">${listHtml(flagsFor('').filter(f=>f.layer==='pipeline'))}</div></section>`:''}
-  <div class="card"><h2>The stages</h2><p class="lede">${S.snap.table_map_signed_off?'Signed off.':'Proposed from Snowflake and not signed off yet, so pipeline flags stay warnings.'}</p>
-  <div class="wrap"><table><colgroup><col style="width:22%"><col style="width:40%"><col style="width:38%"></colgroup><tr><th>Stage</th><th>What it means</th><th>Where it lives</th></tr>${(S.snap.stages||[]).map(s=>`<tr><td><b>${esc(s.label)}</b></td><td>${esc(s.plain)}</td><td style="color:var(--mute)">${esc(s.source)}</td></tr>`).join('')}</table></div></div>`; }
-function agenda(){ const fl=flagsFor('').filter(f=>bucket(f)==='decide'); const by={}; fl.forEach(f=>(by[f.client]=by[f.client]||[]).push(f));
-  return `<div><h1>Call agenda</h1><p class="sub">What needs a decision on the next media-team call, grouped by client. Owners get decided on the call, not here.</p></div>
-  <div class="row"><button class="btn p" id="copyagenda" type="button">Copy the agenda</button></div>
-  ${Object.keys(by).length?Object.entries(by).map(([c,fs])=>`<section><h2>${esc(c)}</h2><div class="list" style="margin-top:10px">${fs.map(flagRow).join('')}</div></section>`).join(''):'<div class="empty">Nothing needs a decision. Short call.</div>'}`; }
-function sources(){ const src=S.snap.sources||{};
-  return `<div><h1>Sources</h1><p class="sub">The sheets and dashboards the hub reads, per client. The data team owns this list.</p></div>
-  ${S.snap.clients.map(c=>{const s=src[c]||{sheet_list:[],dashboard_list:[]};return `<div class="card pad0"><div class="src-head"><h2>${esc(c)}</h2><small>${plural((s.sheet_list||[]).length,'sheet')}, ${plural((s.dashboard_list||[]).length,'dashboard')}</small></div><div class="wrap"><table><colgroup><col class="c1"><col class="c2"><col class="c3"></colgroup><tr><th>Source</th><th>Kind</th><th>Status</th></tr>${(s.sheet_list||[]).map(x=>`<tr><td>${esc(x.label)}</td><td style="color:var(--mute)">${x.kind==='INTERNAL'?'Internal tracker':'Partner sheet'+(x.partner?', '+esc(x.partner):'')}</td><td>${x.loaded?'<i class="dot ok"></i>In Snowflake daily':'<i class="dot un"></i>Not loaded yet'}</td></tr>`).join('')}${(s.dashboard_list||[]).map(x=>{const m=((S.snap.sisense||{}).dashboards||{})[x.id]||{};const lb=(S.snap.sisense||{}).last_build||{};const built=lb.completed?('cube built '+String(lb.completed).slice(0,16).replace('T',' ')+' UTC'+(lb.stale?', stale':'')):'';return `<tr><td>${esc(x.label)}${/dashboard/i.test(x.label)?'':' dashboard'}${m.cube_tables?`<br><small style="color:var(--mute)">${m.widgets_with_data} of ${m.widgets} widgets read ${esc(m.cube_tables.join(', '))}<br>from ${esc((m.snowflake_sources||[]).map(v=>v.replace(/\s+#.*$/,'')).join(', ')||'?')}</small>`:''}</td><td style="color:var(--mute)">Sisense</td><td>${S.snap.sisense_available?'<i class="dot ok"></i>Connected'+(built?'<br><small style="color:var(--mute)">'+esc(built)+'</small>':''):'<i class="dot un"></i>Not connected'}</td></tr>`;}).join('')}</table></div></div>`;}).join('')}
-  <div class="card"><h2>Connections</h2><div class="kv"><small>Snowflake</small><span>${S.snap.mode==='live'?'Connected':'Sample snapshot, not connected'}</span></div><div class="kv"><small>Sisense</small><span>${S.snap.sisense_available?'Connected':'Not connected. Dashboard checks are reported as unchecked.'}</span></div><div class="kv"><small>Violet</small><span>${S.snap.violet_available?'Connected':'Not connected. Client wording uses a template.'}</span></div></div>`; }
+function facts(client) {
+  const src = (S.snap.sources || {})[client] || { sheet_list: [], dashboard_list: [] };
+  const ctx = ((S.snap.check_context || {}).by_client || {})[client] || {};
+  const lb = ((S.snap.sisense || {}).last_build) || {};
+  const loaded = src.sheet_list.filter((s) => s.loaded).length;
+  const pac = (S.snap.pacing || []).filter((p) => p.client === client && p.budget > 0);
+  const off = pac.filter((p) => p.pace_pct != null && (p.pace_pct < 80 || p.pace_pct > 120)).length;
+  return `<div class="panel"><h2>${esc(client)}</h2><dl class="facts">
+    <dt>Traffic sheets</dt><dd>${loaded} of ${src.sheet_list.length} loaded into Snowflake${loaded < src.sheet_list.length ? ` · <a href="#sources">${src.sheet_list.length - loaded} not loaded</a>` : ''}</dd>
+    <dt>Rows checked</dt><dd>${fmtVal(ctx.ads_rows || 0)} sheet rows, ${fmtVal(ctx.stage_rows || 0)} live ads followed through the pipeline, ${fmtVal(ctx.kpi_series || 0)} campaign/channel series</dd>
+    <dt>Delivery data</dt><dd>as of ${ctx.data_as_of ? fmtVal(ctx.data_as_of) : 'unknown'}</dd>
+    <dt>Dashboards</dt><dd>${src.dashboard_list.length ? src.dashboard_list.map((d) => esc(d.label)).join(', ') + (lb.completed ? ` · cube built ${String(lb.completed).slice(0, 16).replace('T', ' ')} UTC` : '') : 'none listed'}</dd>
+    <dt>Spend pacing</dt><dd>${pac.length ? `${plural(pac.length, 'campaign')} with a budget${off ? `, ${off} outside 80–120% of plan` : ', all within 80–120% of plan'}` : 'no budgets on the trackers'}</dd>
+  </dl></div>`;
+}
+function tallyPanel(client) {
+  const t = tallyOf(client); const cv = cvCount(client);
+  return `<div class="panel"><h2>Checks <small>${rowsFor(client).length} defined</small></h2>
+    <div class="counts">${STATUS_ORDER.map((k) => `<button type="button" class="count ${k}" data-filter="${k}" aria-pressed="${S.filter === k}"><b>${t[k]}</b><span>${STATUS_LABEL[k]}</span></button>`).join('')}</div>
+    ${bar(t)}
+    <p class="gate ${cv ? '' : 'ok'}"><strong>${cv ? `${plural(cv, 'client-visible flag')} need a decision on the media call.` : 'Nothing client-visible is open.'}</strong> ${t.not_built ? `${plural(t.not_built, 'check')} in the ground rules ${t.not_built === 1 ? 'is' : 'are'} not built yet, so ${t.not_built === 1 ? 'it is' : 'they are'} not covered.` : ''}</p></div>`;
+}
+function toolbar() {
+  return `<div class="toolbar" id="toolbar">
+    ${[['', 'All'], ['open', 'Still open'], ['fail', 'Failed'], ['blocked', 'Blocked'], ['not_built', 'Not built'], ['pass', 'Passed']].map(([k, l]) => `<button type="button" class="chip" data-filter="${k}" aria-pressed="${S.filter === k}">${l}</button>`).join('')}
+    <button type="button" class="chip" id="cv-only" aria-pressed="${S.cvOnly}">Client-visible only</button>
+    <span class="spacer"></span>
+    <label class="sr" for="q">Search checks and flags</label><input class="search" id="q" type="search" placeholder="Search checks and flags" value="${esc(S.q)}">
+    <button type="button" class="ghost" id="expand">${S.expanded ? 'Collapse all' : 'Expand all'}</button>
+    <button type="button" class="ghost" id="copy-fails">Copy failures</button>
+  </div><div id="copy-panel"></div>`;
+}
+function matches(r, c, flags) {
+  if (S.filter === 'open' && !(r.status === 'fail' || r.status === 'blocked')) return false;
+  if (S.filter && S.filter !== 'open' && r.status !== S.filter) return false;
+  if (S.cvOnly && !flags.some((f) => f.severity === 'client_visible')) return false;
+  if (S.q) { const q = S.q.toLowerCase(); const hay = [r.id, r.title, c.criteria, ...flags.map((f) => f.title + ' ' + f.why + ' ' + (f.items || []).join(' '))].join(' ').toLowerCase(); if (!hay.includes(q)) return false; }
+  return true;
+}
+function checkItem(client, r, c) {
+  const flags = r.flags.map((id) => S.flagById[id]).filter(Boolean);
+  const worst = r.severity;
+  const tags = [];
+  if (r.status === 'fail' && worst) tags.push(`<span class="tag ${SEV_CLS[worst]}">${SEV[worst]}</span>`);
+  tags.push(`<span class="tag">${DIR[c.direction] || esc(c.direction)}</span>`, `<span class="tag">${esc(c.cadence)}</span>`);
+  if (r.checked != null && r.status !== 'not_built') tags.push(`<span class="tag">${fmtVal(r.checked)} ${c.id.startsWith('PERF') ? 'series' : c.id.startsWith('SPEND') ? 'campaigns' : c.id.startsWith('COV') ? 'items' : 'rows'} checked</span>`);
+  if (r.status === 'not_built') tags.push(`<span class="tag needs">Needs: ${esc(r.note)}</span>`);
+  if (r.resolved) tags.push(`<span class="tag">${plural(r.resolved, 'flag')} resolved</span>`);
+  const stateText = r.status === 'fail' ? `Failed · ${plural(r.open, 'flag')}` : STATUS_LABEL[r.status];
+  return `<article class="item s-${r.status}" data-id="${r.id}" id="${clientKey(client)}-check-${r.id}">
+    <div class="item-head"><span class="iid">${r.id}</span><h3>${esc(c.title)}</h3><span class="state ${r.status}">${stateText}</span>
+      <div class="tags">${tags.join('')}</div></div>
+    <details class="how"${S.expanded ? ' open' : ''}><summary>What it checks</summary>
+      <p>${esc(c.criteria)}</p>
+      <dl class="kv"><dt>Reads</dt><dd>${(c.sources || []).map((s) => `<code>${esc(s)}</code>`).join(' ')}</dd><dt>Pass when</dt><dd class="passwhen"><b>${esc(c.pass_when)}</b></dd>${r.note && r.status !== 'not_built' ? `<dt>This run</dt><dd>${esc(r.note)}</dd>` : ''}</dl>
+    </details>
+    ${flags.length ? `<div class="flags">${flags.map(flagRow).join('')}</div>` : ''}
+  </article>`;
+}
+function sectionBlock(client, sec, rows) {
+  const open = rows.filter((r) => r.status === 'fail' || r.status === 'blocked');
+  const left = open.length;
+  const shown = rows.filter((r) => (S.filter || S.cvOnly || S.q) ? true : (r.status !== 'pass' && r.status !== 'na'));
+  const rolled = (S.filter || S.cvOnly || S.q) ? [] : rows.filter((r) => r.status === 'pass' || r.status === 'na');
+  const byId = Object.fromEntries(S.snap.checks.checks.map((c) => [c.id, c]));
+  const vis = shown.filter((r) => matches(r, byId[r.id], r.flags.map((id) => S.flagById[id]).filter(Boolean)));
+  if (!vis.length && !rolled.length) return '';
+  return `<section class="section" id="sec-${sec.key}"><header><h2>${esc(sec.name)}<span class="left ${left ? '' : 'zero'}">${left ? `${left} left` : 'all clear'}</span></h2><p>${esc(sec.blurb)}</p></header>
+    <div class="items">${vis.map((r) => checkItem(client, r, byId[r.id])).join('')}</div>
+    ${rolled.length ? `<details class="rolled"><summary>${plural(rolled.length, 'check')} passed or not applicable<span class="ids">${rolled.map((r) => r.id).join(' ')}</span></summary><div class="items">${rolled.map((r) => checkItem(client, r, byId[r.id])).join('')}</div></details>` : ''}
+  </section>`;
+}
+function indexNav(client) {
+  const rows = rowsFor(client);
+  return `<nav class="index" aria-label="Sections">${S.snap.checks.sections.map((sec) => { const rs = rows.filter((r) => r.section === sec.key); const t = { fail: 0, blocked: 0, not_built: 0, na: 0, pass: 0 }; rs.forEach((r) => t[r.status]++); return `<a href="#sec-${sec.key}" data-scroll="sec-${sec.key}">${esc(sec.name)}<span>${t.fail + t.blocked} left</span>${bar(t, 'mini')}</a>`; }).join('')}</nav>`;
+}
+function clientView(client) {
+  const rows = rowsFor(client);
+  return `<div class="summary">${facts(client)}${tallyPanel(client)}</div>${toolbar()}
+    <div class="layout">${indexNav(client)}<div id="sections">${S.snap.checks.sections.map((sec) => sectionBlock(client, sec, rows.filter((r) => r.section === sec.key))).join('') || '<div class="empty">Nothing matches.</div>'}</div></div>`;
+}
 
-function flowCard(c,title){ const t=S.snap.stage_counts.total||{}; const cc=(c&&S.snap.stage_counts.by_client[c])||t;
-  const stages=[['sheet','Live on the sheets',cc.sheet],['dim_all','Have dimensions',cc.dim_all],['facts','In the Sisense data',cc.facts],['placement','In Sisense placements',cc.placement],['dashboard',"In Violet's view",cc.dashboard],['fresh','Fresh this week',cc.fresh]];
-  return `<div class="card"><h2>${title||'Where the data is'}</h2><p class="lede">${cc.sheet||0} ads are marked live on the sheets. ${cc.facts??'\u2014'} have data behind the Sisense dashboards, ${cc.dashboard||0} are in the view Violet reads, ${cc.fresh||0} with data from the last few days. Click a stage with a drop to see those flags. Search and YouTube match by ID and aren't counted here.</p>
-  <div class="flow">${stages.map(([k,l,n],i)=>{const prev=i?stages[i-1][2]:n;const drop=(prev||0)-(n||0);const click=i&&drop>0;
-    const inner=`<small>${l}</small><strong>${n??'\u2014'}</strong><em>${click?`<span class="drop">${drop} stop here</span>`:(i?'all through':'expected')}</em>`;
-    return click?`<button type="button" class="node ${S.stage===k?'on':''}" data-stage="${k}">${inner}</button>`:`<div class="node">${inner}</div>`;}).join('')}</div></div>`; }
-function stageMatch(f,k){ if(!k) return true; if(k==='fresh') return f.layer==='pipeline'&&f.stage==='dashboard'&&f.evidence&&f.evidence.last_delivery&&f.evidence.last_delivery!=='never'; return f.stage===k; }
-function stagePill(){ return S.stage?`<div class="row" style="margin-top:10px"><span class="pill">Showing flags that stop at: ${STAGE_NAMES[S.stage]}<button type="button" data-clearstage="1" aria-label="Clear stage filter">\u00d7</button></span></div>`:''; }
-function segHtml(){ return `<div class="seg" id="sevseg">${[['','All'],['client_visible','Client-visible'],['internal','Internal'],['warning','Warning'],['unchecked','Unchecked']].map(([k,l])=>`<button type="button" data-sev="${k}" class="${S.sev===k?'on':''}">${l}</button>`).join('')}</div>`; }
-function filtered(fl){ const q=S.q.toLowerCase(); return fl.filter(f=>(!S.sev||sevOf(f)===S.sev)&&stageMatch(f,S.stage)&&(!q||(f.title+' '+f.why+' '+f.campaign+' '+f.client+' '+(f.items||[]).join(' ')).toLowerCase().includes(q))); }
-function listHtml(fl){ const v=filtered(fl); setTimeout(()=>{const c=$('#count'); if(c) c.textContent=plural(v.length,'flag');},0); return v.length?v.map(flagRow).join(''):`<div class="empty">Nothing here.</div>`; }
-function flagRow(f){ const open=S.sel===f.id; return `<button type="button" class="flag ${open?'open':''}" data-sel="${f.id}" aria-expanded="${open}"><span><span class="chip ${sevOf(f)}">${SEV[sevOf(f)]}</span></span><span><b>${esc(f.title)}</b><small>${esc(f.client)}${f.campaign?', '+esc(f.campaign):''}${f.channel&&f.layer!=='pipeline'?', '+esc(f.channel):''}${f.items&&f.items.length>1?', '+plural(f.items.length,'ad'):''}</small></span><span class="cl" style="font-size:12px;color:var(--mute)">${f.layer==='pipeline'?(STAGE_NAMES[f.stage]||'Pipeline'):(LAYER_NAMES[f.layer]||f.layer)}</span><span class="st">${stateLabel(f)}</span></button>${open?detail(f):''}`; }
-const stateLabel=f=>({open:'Open',fixing:'Being fixed',watching:'Watching',done:'Done',decided:'Done',unchecked:'Unchecked'})[f.state]||f.state;
-
-function journey(f){ if(f.layer!=='pipeline') return ''; const order=['sheet','ncwa','dim_all','placement','dashboard']; const stop=order.indexOf(f.stage);
-  const known={sheet:'ok'}; if(f.kind==='STOPS_AT_PLACEMENT') known.dim_all='ok'; if(f.kind.includes('SHOULD_BE_LIVE')){ known.dim_all='ok'; known.placement='ok'; }
-  return `<div><div class="lbl">Where it stops</div><div class="journey">${order.map((k,i)=>{const st=i===stop?'stop':known[k]?'ok':'na';return `<span class="${st}">${STAGE_NAMES[k]}<br>${st==='stop'?'stops here':st==='ok'?'ok':'not checked'}</span>`;}).join('')}</div></div>`; }
-function voices(f){ const n=f.items?.length||1; return {
-  slack:`${f.client}: ${f.title}. ${f.why.split('. ')[0]}. Owner to be decided on the media call.`,
-  client:f.severity==='client_visible'?`We've spotted a reporting gap on ${f.campaign||'one campaign'}${n>1?` (${plural(n,'ad')})`:''} and are correcting it; the dashboard will update once the fix lands.`:`Internal only. Nothing to send the client for this one.`,
-  agenda:`${f.client} / ${f.campaign||f.layer}: ${f.title}. Decide: fix on the sheet, fix in the platform, or accept. Owner?`}; }
-function detail(f){ const ev=f.evidence||{}; const v=voices(f); const notes=f.notes||[];
+/* ---------- flags under a check ---------- */
+function flagRow(f) {
+  const open = S.sel === f.id;
+  return `<div class="flag ${open ? 'open' : ''}" data-flag="${f.id}"><button type="button" data-sel="${f.id}" aria-expanded="${open}"><span class="tag ${SEV_CLS[f.severity] || ''}">${SEV[f.severity] || esc(f.severity)}</span><b>${esc(f.title)}</b><span class="st">${stateLabel(f)}</span><small>${esc(f.campaign || '')}${f.channel && f.layer !== 'pipeline' ? ', ' + esc(f.channel) : ''}${f.tab ? ', ' + esc(f.tab) : ''}${f.items && f.items.length > 1 ? ', ' + plural(f.items.length, 'ad') : ''}</small></button>${open ? detail(f) : ''}</div>`;
+}
+function journey(f) {
+  if (f.layer !== 'pipeline' || !f.stage) return '';
+  const order = ['sheet', 'dim_all', 'facts', 'placement', 'dashboard']; const stop = order.indexOf(f.stage);
+  if (stop < 0) return '';
+  return `<div><div class="lbl">Where it stops</div><div class="journey">${order.map((k, i) => `<span class="${i < stop ? 'ok' : i === stop ? 'stop' : ''}">${STAGE_NAMES[k]}</span>`).join('')}</div></div>`;
+}
+function voices(f) {
+  const n = (f.items || []).length || 1;
+  return {
+    slack: `${f.client}: ${f.title}. ${f.why.split('. ')[0]}. Owner to be decided on the media call.`,
+    client: f.severity === 'client_visible' ? `We've spotted a reporting gap on ${f.campaign || 'one campaign'}${n > 1 ? ` (${plural(n, 'ad')})` : ''} and are correcting it; the dashboard will update once the fix lands.` : 'Internal only. Nothing to send the client for this one.',
+    agenda: `${f.client} / ${f.campaign || f.layer}: ${f.title}. Decide: fix on the sheet, fix in the platform, or accept. Owner?`,
+  };
+}
+function detail(f) {
+  const ev = f.evidence || {}; const v = voices(f); const notes = f.notes || [];
+  const evRows = Object.entries(ev).filter(([k, x]) => k !== 'count' && x !== null && x !== '' && typeof x !== 'object');
   return `<div class="detail" data-detail="${f.id}">
-  <div class="two"><div style="display:grid;gap:12px">
-    <div><div class="lbl">What the hub saw</div><p class="why">${esc(f.why)}</p></div>${journey(f)}
-    ${f.items&&f.items.length>1?`<div><div class="lbl">The ${plural(f.items.length,'ad')}</div><div class="items">${f.items.map(esc).join('<br>')}</div></div>`:''}
-    ${Object.keys(ev).some(k=>k!=='count'&&ev[k]!==null&&ev[k]!==''&&typeof ev[k]!=='object')?`<div><div class="lbl">Evidence</div>${Object.entries(ev).filter(([k,x])=>k!=='count'&&x!==null&&x!==''&&typeof x!=='object').map(([k,x])=>`<div class="kv"><small>${esc(k.replace(/_/g,' ').replace(' raw',''))}</small><span>${esc(fmtVal(x))}</span></div>`).join('')}</div>`:''}
-    <div><div class="lbl">Share it</div><div class="voice"><div class="tabs">${['slack','client','agenda'].map(k=>`<button type="button" data-voice="${k}" class="${S.voice===k?'on':''}">${{slack:'For Slack',client:'For the client',agenda:'For the agenda'}[k]}</button>`).join('')}</div><p>${esc(v[S.voice])}</p></div></div>
-    <div class="row"><button class="btn sm" type="button" data-copy="${f.id}">Copy this</button>${S.snap.violet_available?'':'<span style="font-size:12px;color:var(--mute)">Violet not connected: client wording is a template.</span>'}</div>
-  </div><div style="display:grid;gap:12px;align-content:start">
-    <div class="lbl" style="margin:0">Notes and decisions</div>
-    <div class="notes">${notes.length?notes.map(n=>`<div class="note">${esc(n.text||({done:'Marked done',fixing:'Marked as being fixed',watching:'Marked to watch',open:'Reopened'})[n.state]||'')}<small>${esc(n.state&&n.text?stateLabel({state:n.state})+', ':'')}${when(n.ts)}</small></div>`).join(''):'<div class="note" style="color:var(--mute)">No notes yet.</div>'}</div>
-    <label class="sr" for="note-${f.id}">Add a note</label><textarea id="note-${f.id}" placeholder="Add a note: what was decided, who owns it, what changed"></textarea>
-    <div class="row"><button class="btn sm" type="button" data-addnote="${f.id}">Add note</button></div>
-    <div class="row" style="padding-top:6px;border-top:1px solid var(--line)">
-      ${f.state==='done'||f.state==='decided'?`<button class="btn p sm" type="button" data-state="open">Reopen</button>`:`<button class="btn p sm" type="button" data-state="done">Mark done</button><button class="btn sm" type="button" data-state="fixing">Being fixed</button><button class="btn sm" type="button" data-state="watching">Watch it</button>${f.state!=='open'?'<button class="btn sm" type="button" data-state="open">Back to open</button>':''}`}
-      <button class="btn sm" type="button" data-close="1" style="margin-left:auto">Close</button>
-    </div></div></div></div>`; }
-function toggle(id){ S.sel=S.sel===id?null:id; route(); if(S.sel){ const el=document.querySelector(`[data-sel="${S.sel}"]`); if(el&&el.scrollIntoView) el.scrollIntoView({block:'nearest'}); } }
-async function save(f,patch){ Object.assign(f,patch); S.local[f.id]=Object.assign(S.local[f.id]||{},patch);
-  try{ await fetch(`/api/flags/${f.id}/decision`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({state:f.state,notes:f.notes||[],closed_at:f.closed_at||null})}); }catch(e){} }
-function addNote(f,text,state){ text=(text||'').trim(); if(!text&&!state) return; const n={ts:new Date().toISOString(),text:text||'',state:state||null}; const notes=[...(f.notes||[]),n]; const patch={notes}; if(state){ patch.state=state; patch.closed_at=state==='done'?n.ts:null; } save(f,patch); }
-function toast(t){ const e=$('#toast'); e.textContent=t; e.classList.add('on'); setTimeout(()=>e.classList.remove('on'),1600); }
-
-function bind(){
-  document.querySelectorAll('[data-sel]').forEach(b=>b.onclick=()=>toggle(b.dataset.sel));
-  const d=document.querySelector('[data-detail]'); if(d){ const f=S.snap.flags.find(x=>x.id===d.dataset.detail);
-    d.querySelectorAll('[data-voice]').forEach(b=>b.onclick=()=>{S.voice=b.dataset.voice;route();});
-    d.querySelector('[data-copy]').onclick=()=>{navigator.clipboard?.writeText(voices(f)[S.voice]);toast('Copied');};
-    d.querySelector('[data-addnote]').onclick=()=>{const t=d.querySelector('textarea').value; if(!t.trim()){toast('Write a note first');return;} addNote(f,t,null); toast('Note added'); route();};
-    d.querySelectorAll('[data-state]').forEach(b=>b.onclick=()=>{const st=b.dataset.state; const t=d.querySelector('textarea').value; addNote(f,t,st); toast(st==='done'?'Marked done':st==='fixing'?'Marked as being fixed':st==='watching'?'Watching it':'Reopened'); if(st==='done') S.sel=null; route();});
-    d.querySelector('[data-close]').onclick=()=>{S.sel=null;route();}; }
-  document.querySelectorAll('#sevseg button').forEach(b=>b.onclick=()=>{S.sev=b.dataset.sev;route();});
-  document.querySelectorAll('[data-stage]').forEach(b=>b.onclick=()=>{S.stage=S.stage===b.dataset.stage?'':b.dataset.stage;S.sel=null;route();const l=$('#list');if(l&&S.stage)l.scrollIntoView({block:'start',behavior:'smooth'});});
-  const cs=document.querySelector('[data-clearstage]'); if(cs) cs.onclick=()=>{S.stage='';route();};
-  document.querySelectorAll('[data-view]').forEach(a=>a.onclick=()=>{S.sev=a.dataset.view==='decide'?'client_visible':a.dataset.view==='internal'?'internal':a.dataset.view==='watching'?'warning':'';});
-  const sl=$('#slack'); if(sl) sl.onclick=()=>{const fl=flagsFor('').filter(f=>bucket(f)==='decide');const t=`Data QA, ${S.snap.as_of}: ${plural(fl.length,'flag')} need a decision.\n`+fl.slice(0,12).map(f=>`• ${f.client}: ${f.title}`).join('\n');navigator.clipboard?.writeText(t);toast('Copied for Slack');};
-  const ca=$('#copyagenda'); if(ca) ca.onclick=()=>{const fl=flagsFor('').filter(f=>bucket(f)==='decide');const t=`Media call agenda, ${S.snap.as_of}\n`+fl.map(f=>`• ${f.client} / ${f.campaign||f.layer}: ${f.title}`).join('\n');navigator.clipboard?.writeText(t);toast('Agenda copied');};
-  const rf=$('#refresh'); if(rf) rf.onclick=async()=>{toast('Refreshing from Snowflake…');try{const r=await (await fetch('/api/refresh',{method:'POST'})).json();toast(`Refreshed: ${plural(r.flags,'flag')}`);await load();}catch(e){toast('Refresh needs the local API running');}};
+    <div style="display:grid;gap:12px">
+      <div><div class="lbl">What the hub saw</div><p class="why">${esc(f.why)}</p></div>
+      ${journey(f)}
+      ${f.items && f.items.length > 1 ? `<div><div class="lbl">The ${plural(f.items.length, 'ad')}</div><div class="names">${f.items.map(esc).join('<br>')}</div></div>` : ''}
+      ${evRows.length ? `<div><div class="lbl">Evidence</div><div class="ev">${evRows.map(([k, x]) => `<small>${esc(k.replace(/_/g, ' ').replace(' raw', ''))}</small><span>${esc(fmtVal(x))}</span>`).join('')}</div></div>` : ''}
+      <div><div class="lbl">Share it</div><div class="voice"><div class="vt">${['slack', 'client', 'agenda'].map((k) => `<button type="button" data-voice="${k}" class="${S.voice === k ? 'on' : ''}">${{ slack: 'For Slack', client: 'For the client', agenda: 'For the agenda' }[k]}</button>`).join('')}</div><p>${esc(v[S.voice])}</p></div>
+      <div class="rowb" style="margin-top:6px"><button class="ghost" type="button" data-copy="${f.id}">Copy this</button>${S.snap.violet_available ? '' : '<span style="font-size:12px;color:var(--muted)">Violet not connected: client wording is a template.</span>'}</div></div>
+    </div>
+    <div style="display:grid;gap:10px;align-content:start">
+      <div class="lbl" style="margin:0">Notes and decisions</div>
+      <div class="notes">${notes.length ? notes.map((n) => `<div class="note">${esc(n.text || ({ done: 'Marked done', fixing: 'Marked as being fixed', watching: 'Marked to watch', open: 'Reopened' })[n.state] || '')}<small>${esc(n.state && n.text ? stateLabel({ state: n.state }) + ', ' : '')}${when(n.ts)}</small></div>`).join('') : '<div class="note" style="color:var(--muted)">No notes yet.</div>'}</div>
+      <label class="sr" for="note-${f.id}">Add a note</label><textarea class="note-in" id="note-${f.id}" placeholder="What was decided, who owns it, what changed"></textarea>
+      <div class="rowb"><button class="ghost" type="button" data-addnote="${f.id}">Add note</button>
+        <div class="seg">${isDone(f) ? '<button type="button" data-state="open">Reopen</button>' : `<button type="button" class="done" data-state="done">Mark done</button><button type="button" data-state="fixing">Being fixed</button><button type="button" data-state="watching">Watch it</button>${f.state !== 'open' ? '<button type="button" data-state="open">Back to open</button>' : ''}`}</div>
+        <button class="ghost" type="button" data-close="1" style="margin-left:auto">Close</button></div>
+    </div></div>`;
 }
-document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&S.sel){S.sel=null;route();} });
-$('#q').oninput=e=>{S.q=e.target.value; if(location.hash!=='#flags'&&!location.hash.startsWith('#client-')) location.hash='#flags'; else route();};
-const root=document.documentElement,themeBtn=$('#theme');
-function applyTheme(t){root.dataset.theme=t;themeBtn.textContent=t==='dark'?'Light':'Dark';try{localStorage.setItem('qa-theme',t);}catch(e){}}
-try{applyTheme(localStorage.getItem('qa-theme')||'light');}catch(e){applyTheme('light');}
-themeBtn.onclick=()=>applyTheme(root.dataset.theme==='dark'?'light':'dark');
+async function save(f, patch) {
+  Object.assign(f, patch); S.local[f.id] = Object.assign(S.local[f.id] || {}, patch);
+  try { await fetch(`/api/flags/${f.id}/decision`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ state: f.state, notes: f.notes || [], closed_at: f.closed_at || null }) }); }
+  catch (e) { toast('Saved here only: the API did not answer'); }
+}
+function addNote(f, text, state) {
+  text = (text || '').trim(); if (!text && !state) return;
+  const n = { ts: new Date().toISOString(), text: text || '', state: state || null };
+  const patch = { notes: [...(f.notes || []), n] };
+  if (state) { patch.state = state; patch.closed_at = state === 'done' ? n.ts : null; }
+  save(f, patch);
+}
+function toast(t) { const e = $('#toast'); e.textContent = t; e.classList.add('on'); setTimeout(() => e.classList.remove('on'), 1800); }
+
+/* ---------- overview ---------- */
+function overview() {
+  const cv = S.snap.flags.filter((f) => !isDone(f) && f.severity === 'client_visible');
+  const byClient = {}; for (const f of cv) (byClient[f.client] = byClient[f.client] || []).push(f);
+  const total = S.snap.checks.total || {};
+  const notBuilt = Math.round((total.not_built || 0) / Math.max(1, S.snap.clients.length));
+  return `<div class="summary">
+    <div class="panel"><h2>${cv.length ? `${cv.length} ${cv.length === 1 ? 'thing needs' : 'things need'} a decision today.` : 'Nothing needs a decision today.'}</h2>
+      <p class="lede" style="margin-top:8px">${plural(S.snap.clients.length, 'client')}, ${S.snap.checks.checks.length} checks each. ${notBuilt ? `${notBuilt} of them are in the ground rules but not built yet, so they count as not covered.` : 'Every check in the ground rules is built.'} ${(S.snap.notes || []).length ? 'Notes from this run are on the Sources tab.' : ''}</p>
+      <div class="rowb" style="margin-top:12px"><button class="primary" type="button" id="copy-slack">Copy for Slack</button><button class="ghost" type="button" id="copy-agenda">Copy the call agenda</button></div></div>
+    <div class="panel"><h2>All clients</h2><div class="counts">${STATUS_ORDER.map((k) => `<div class="count ${k}"><b>${total[k] || 0}</b><span>${STATUS_LABEL[k]}</span></div>`).join('')}</div>${bar(total)}</div>
+  </div>
+  <div class="cards">${S.snap.clients.map((c) => { const t = tallyOf(c); const n = cvCount(c); return `<a class="card" href="#${clientKey(c)}"><h3>${esc(c)}</h3><div class="line">${n ? `<b>${plural(n, 'client-visible flag')}</b>` : 'Nothing client-visible'} · ${t.fail} failed · ${t.pass} passed · ${t.not_built} not built</div>${bar(t)}</a>`; }).join('')}</div>
+  <section class="start"><div class="sechead"><h2>Start here</h2><a href="#remaining">Everything still open</a></div>
+    ${Object.keys(byClient).length ? Object.entries(byClient).map(([c, fl]) => `<h3 style="margin:14px 0 6px;font:700 15px/1.3 var(--f-body)">${esc(c)}</h3><div class="flags">${fl.slice(0, 6).map(flagRow).join('')}${fl.length > 6 ? `<a href="#${clientKey(c)}" style="font-size:13px">${fl.length - 6} more on the ${esc(c)} tab</a>` : ''}</div>`).join('') : '<div class="empty">Nothing is waiting on you.</div>'}
+  </section>`;
+}
+
+/* ---------- remaining ---------- */
+function remaining() {
+  const fl = openFlags('').filter((f) => (!S.client || f.client === S.client) && (!S.cvOnly || f.severity === 'client_visible') && (!S.q || (f.title + ' ' + f.why + ' ' + f.client).toLowerCase().includes(S.q.toLowerCase())));
+  const byId = Object.fromEntries(S.snap.checks.checks.map((c) => [c.id, c]));
+  const groups = {}; for (const f of fl) { const cid = checkOf(f) || 'other'; (groups[cid] = groups[cid] || []).push(f); }
+  const order = Object.keys(groups).sort((a, b) => (a === 'other') - (b === 'other') || a.localeCompare(b));
+  return `<div class="summary"><div class="panel"><h2>What is left, all clients</h2><p class="lede" style="margin-top:8px">${plural(fl.length, 'open flag')}, grouped by the check that raised them. Done flags are not shown.</p></div>
+    <div class="panel"><h2>By client</h2><table style="margin-top:8px"><tr><th>Client</th><th>Client-visible</th><th>Internal</th><th>Warning</th></tr>${S.snap.clients.map((c) => { const o = openFlags(c); return `<tr><td>${esc(c)}</td><td>${o.filter((f) => f.severity === 'client_visible').length}</td><td>${o.filter((f) => f.severity === 'internal').length}</td><td>${o.filter((f) => f.severity === 'warning').length}</td></tr>`; }).join('')}</table></div></div>
+  <div class="toolbar" id="rm-toolbar">${[['', 'All clients'], ...S.snap.clients.map((c) => [c, c])].map(([k, l]) => `<button type="button" class="chip" data-client="${esc(k)}" aria-pressed="${S.client === k}">${esc(l)}</button>`).join('')}<button type="button" class="chip" id="cv-only" aria-pressed="${S.cvOnly}">Client-visible only</button><span class="spacer"></span><label class="sr" for="q">Search</label><input class="search" id="q" type="search" placeholder="Search flags" value="${esc(S.q)}"><button type="button" class="ghost" id="copy-remaining">Copy as Markdown</button></div><div id="copy-panel"></div>
+  <div style="margin-top:16px">${order.map((cid) => { const c = byId[cid]; return `<section class="section"><header><h2>${c ? `<span class="iid">${cid}</span> ${esc(c.title)}` : 'Other'}<span class="left">${groups[cid].length} open</span></h2>${c ? `<p>${esc(c.criteria)}</p>` : ''}</header><div class="flags">${groups[cid].map(flagRow).join('')}</div></section>`; }).join('') || '<div class="empty">Nothing is open.</div>'}</div>`;
+}
+
+/* ---------- the checks (register) ---------- */
+function checksView() {
+  const total = S.snap.checks.total || {}; const n = Math.max(1, S.snap.clients.length);
+  return `<div class="guide">
+    <div class="panel"><h2>Every check, with its criteria</h2><p class="lede" style="margin-top:8px">This is the granular version of the ground rules: what is compared with what, in which direction, how often, and whether it is built. ${Math.round((total.not_built || 0) / n)} of ${S.snap.checks.checks.length} are not built yet. <code>config/checks.yaml</code> is the source; <code>scripts/export_checks.py</code> writes it as Markdown for the Ground Rules doc.</p></div>
+    ${S.snap.checks.sections.map((sec) => `<div class="panel"><h2>${esc(sec.name)}</h2><p class="lede" style="margin:4px 0 8px;font-size:14px">${esc(sec.blurb)}</p><div class="scroll"><table><tr><th>ID</th><th>Check</th><th>What is compared</th><th>Direction</th><th>Reads</th><th>Cadence</th><th>Status</th></tr>
+      ${S.snap.checks.checks.filter((c) => c.section === sec.key).map((c) => `<tr><td><span class="iid">${c.id}</span></td><td><b>${esc(c.title)}</b><br><small style="color:var(--muted)">Pass when: ${esc(c.pass_when)}</small></td><td>${esc(c.criteria)}</td><td>${DIR[c.direction] || esc(c.direction)}</td><td>${(c.sources || []).map((s) => `<code>${esc(s)}</code>`).join('<br>')}</td><td>${esc(c.cadence)}</td><td>${c.status === 'built' ? '<span class="state pass">Built</span>' : `<span class="state not_built">Not built</span><br><small style="color:var(--muted)">${esc(c.needs || '')}</small>`}</td></tr>`).join('')}
+    </table></div></div>`).join('')}
+  </div>`;
+}
+
+/* ---------- sources ---------- */
+function sourcesView() {
+  const src = S.snap.sources || {}; const lb = ((S.snap.sisense || {}).last_build) || {};
+  const built = lb.completed ? `cube built ${String(lb.completed).slice(0, 16).replace('T', ' ')} UTC${lb.stale ? ', stale' : ''}` : '';
+  return `<div class="guide">
+    ${S.snap.clients.map((c) => { const s = src[c] || { sheet_list: [], dashboard_list: [] }; return `<div class="panel"><h2>${esc(c)} <small>${plural(s.sheet_list.length, 'sheet')}, ${plural(s.dashboard_list.length, 'dashboard')}</small></h2><div class="scroll"><table><tr><th>Source</th><th>Kind</th><th>Status</th></tr>
+      ${s.sheet_list.map((x) => `<tr><td>${esc(x.label)}</td><td style="color:var(--muted)">${x.kind === 'INTERNAL' ? 'Internal tracker' : 'Partner sheet' + (x.partner ? ', ' + esc(x.partner) : '')}</td><td>${x.loaded ? '<i class="dot ok"></i>In Snowflake daily' : '<i class="dot un"></i>Not loaded yet, invisible to every check'}</td></tr>`).join('')}
+      ${s.dashboard_list.map((x) => { const m = ((S.snap.sisense || {}).dashboards || {})[x.id] || {}; return `<tr><td>${esc(x.label)}${/dashboard/i.test(x.label) ? '' : ' dashboard'}${m.cube_tables ? `<br><small style="color:var(--muted)">${m.widgets_with_data} of ${m.widgets} widgets read ${esc(m.cube_tables.join(', '))}<br>from ${esc((m.snowflake_sources || []).map((v) => v.replace(/\s+#.*$/, '')).join(', ') || '?')}</small>` : ''}</td><td style="color:var(--muted)">Sisense</td><td>${S.snap.sisense_available ? '<i class="dot ok"></i>Connected' + (built ? `<br><small style="color:var(--muted)">${esc(built)}</small>` : '') : '<i class="dot un"></i>Not connected'}</td></tr>`; }).join('')}
+    </table></div></div>`; }).join('')}
+    <div class="panel"><h2>Connections</h2><dl class="facts"><dt>Snowflake</dt><dd>${esc(S.snap.mode || '')}</dd><dt>Sisense</dt><dd>${S.snap.sisense_available ? 'Connected' : 'Not connected. Dashboard checks are blocked.'}</dd><dt>Violet</dt><dd>${S.snap.violet_available ? 'Connected' : 'Not connected. Client wording uses a template.'}</dd><dt>Table map</dt><dd>${S.snap.table_map_signed_off ? 'Signed off' : 'Not signed off'}</dd></dl>
+      ${(S.snap.notes || []).length ? `<h3 style="margin-top:14px;font:700 14px/1.3 var(--f-body)">Notes from this run</h3><ul style="margin:6px 0 0;padding-left:18px;font-size:13.5px;color:var(--muted)">${S.snap.notes.map((n) => `<li>${esc(n)}</li>`).join('')}</ul>` : ''}</div>
+  </div>`;
+}
+
+/* ---------- copy helpers ---------- */
+function failuresMarkdown(client) {
+  const rows = rowsFor(client).filter((r) => r.status === 'fail' || r.status === 'blocked');
+  const byId = Object.fromEntries(S.snap.checks.checks.map((c) => [c.id, c]));
+  let out = `Data QA, ${client}, ${S.snap.as_of}\n`;
+  for (const r of rows) { out += `\n**${r.id} ${byId[r.id].title}**: ${STATUS_LABEL[r.status]}${r.open ? ` (${plural(r.open, 'flag')})` : ''}${r.note ? ` · ${r.note}` : ''}\n`; for (const id of r.flags) { const f = S.flagById[id]; if (f) out += `- [${SEV[f.severity]}] ${f.title}\n`; } }
+  return out;
+}
+function remainingMarkdown() {
+  const fl = openFlags('').filter((f) => (!S.client || f.client === S.client) && (!S.cvOnly || f.severity === 'client_visible'));
+  let out = `Data QA, open flags, ${S.snap.as_of}\n`; let last = '';
+  for (const f of fl.sort((a, b) => a.client.localeCompare(b.client))) { if (f.client !== last) { out += `\n**${f.client}**\n`; last = f.client; } out += `- [${SEV[f.severity]}] ${f.title}${checkOf(f) ? ` (${checkOf(f)})` : ''}\n`; }
+  return out;
+}
+function copyPanel(text) { const p = $('#copy-panel'); if (!p) return; p.innerHTML = `<div class="copybox"><textarea readonly>${esc(text)}</textarea><div class="rowb"><button class="ghost" type="button" id="copy-now">Copy</button><button class="ghost" type="button" id="copy-hide">Hide</button></div></div>`; $('#copy-now').onclick = () => { navigator.clipboard?.writeText(text); toast('Copied'); }; $('#copy-hide').onclick = () => { p.innerHTML = ''; }; }
+
+/* ---------- render ---------- */
+function renderAll() {
+  renderTabs();
+  const page = $('#page');
+  if (S.view === 'client') page.innerHTML = clientView(S.client);
+  else if (S.view === 'remaining') page.innerHTML = remaining();
+  else if (S.view === 'checks') page.innerHTML = checksView();
+  else if (S.view === 'sources') page.innerHTML = sourcesView();
+  else page.innerHTML = overview();
+  $('#foot').textContent = `Snapshot ${S.snap.generated_at || ''} · ${S.snap.mode || ''}`;
+  bind();
+}
+function rerender() { const y = window.scrollY; renderAll(); window.scrollTo(0, y); }
+function bind() {
+  document.querySelectorAll('[data-filter]').forEach((b) => b.onclick = () => { S.filter = S.filter === b.dataset.filter ? '' : b.dataset.filter; rerender(); });
+  const cv = $('#cv-only'); if (cv) cv.onclick = () => { S.cvOnly = !S.cvOnly; rerender(); };
+  const q = $('#q'); if (q) q.oninput = (e) => { S.q = e.target.value; const pos = e.target.selectionStart; rerender(); const q2 = $('#q'); if (q2) { q2.focus(); q2.setSelectionRange(pos, pos); } };
+  const ex = $('#expand'); if (ex) ex.onclick = () => { S.expanded = !S.expanded; rerender(); };
+  const cf = $('#copy-fails'); if (cf) cf.onclick = () => copyPanel(failuresMarkdown(S.client));
+  const cr = $('#copy-remaining'); if (cr) cr.onclick = () => copyPanel(remainingMarkdown());
+  document.querySelectorAll('#rm-toolbar [data-client]').forEach((b) => b.onclick = () => { S.client = b.dataset.client; rerender(); });
+  document.querySelectorAll('[data-scroll]').forEach((a) => a.onclick = (e) => { e.preventDefault(); const el = document.getElementById(a.dataset.scroll); if (el) el.scrollIntoView({ block: 'start' }); });
+  document.querySelectorAll('[data-sel]').forEach((b) => b.onclick = () => { S.sel = S.sel === b.dataset.sel ? null : b.dataset.sel; rerender(); });
+  document.querySelectorAll('[data-detail]').forEach((d) => {
+    const f = S.flagById[d.dataset.detail]; if (!f) return;
+    d.querySelectorAll('[data-voice]').forEach((b) => b.onclick = () => { S.voice = b.dataset.voice; rerender(); });
+    d.querySelector('[data-copy]').onclick = () => { navigator.clipboard?.writeText(voices(f)[S.voice]); toast('Copied'); };
+    d.querySelector('[data-addnote]').onclick = () => { const t = d.querySelector('textarea').value; if (!t.trim()) { toast('Write a note first'); return; } addNote(f, t, null); toast('Note added'); rerender(); };
+    d.querySelectorAll('[data-state]').forEach((b) => b.onclick = () => { const st = b.dataset.state; addNote(f, d.querySelector('textarea').value, st); toast(st === 'done' ? 'Marked done' : st === 'fixing' ? 'Marked as being fixed' : st === 'watching' ? 'Watching it' : 'Reopened'); if (st === 'done') S.sel = null; load(); });
+    d.querySelector('[data-close]').onclick = () => { S.sel = null; rerender(); };
+  });
+  const sl = $('#copy-slack'); if (sl) sl.onclick = () => { const fl = S.snap.flags.filter((f) => !isDone(f) && f.severity === 'client_visible'); const t = `Data QA, ${S.snap.as_of}: ${plural(fl.length, 'flag')} need a decision.\n` + fl.slice(0, 12).map((f) => `• ${f.client}: ${f.title}`).join('\n'); navigator.clipboard?.writeText(t); toast('Copied for Slack'); };
+  const ca = $('#copy-agenda'); if (ca) ca.onclick = () => { const fl = S.snap.flags.filter((f) => !isDone(f) && f.severity === 'client_visible'); const t = `Media call agenda, ${S.snap.as_of}\n` + fl.map((f) => `• ${f.client} / ${f.campaign || f.layer}: ${f.title}`).join('\n'); navigator.clipboard?.writeText(t); toast('Agenda copied'); };
+}
+$('#refresh').onclick = async () => { toast('Refreshing from Snowflake…'); try { const r = await (await fetch('/api/refresh', { method: 'POST' })).json(); toast(`Refreshed: ${plural(r.flags, 'flag')}`); await load(); } catch (e) { toast('Refresh needs the hub\'s own Snowflake login (see README)'); } };
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && S.sel) { S.sel = null; rerender(); } });
+const root = document.documentElement, themeBtn = $('#theme');
+function applyTheme(t) { root.dataset.theme = t; themeBtn.textContent = t === 'dark' ? 'Light' : 'Dark'; try { localStorage.setItem('qa-theme', t); } catch (e) {} }
+try { applyTheme(localStorage.getItem('qa-theme') || 'light'); } catch (e) { applyTheme('light'); }
+themeBtn.onclick = () => applyTheme(root.dataset.theme === 'dark' ? 'light' : 'dark');
 load();
 </script>
 </body>

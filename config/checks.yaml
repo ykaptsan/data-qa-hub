@@ -1,0 +1,524 @@
+# The check register. Every QA check the hub is meant to run, one entry each, with the exact
+# criteria. This is the granular version of the Ground Rules doc (Jigna, 2026-11-23): the
+# hub reports every check per client as Pass / Fail / Blocked / N/A / Not built, so coverage
+# gaps are visible, not hidden. `scripts/export_checks.py` turns this file into Markdown for
+# the Ground Rules doc.
+#
+# Fields
+#   id          stable ID, shown in the hub and used in links
+#   title       one sentence, plain English
+#   criteria    exactly what is compared with what
+#   direction   sheet->snowflake | snowflake->sheet | sheet | snowflake->sisense | snowflake | both
+#   sources     tables, views, sheet columns involved
+#   kinds       flag kinds this check emits (hub/checks.py, hub/performance.py); empty when not built
+#   severity    what a failure is by default: client_visible | internal | warning
+#   cadence     daily | weekly
+#   status      built | planned
+#   needs       who or what the planned check is waiting on
+#   applies     per-client condition: dashboards | always (default always)
+#   pass_when   what the hub considers a pass
+
+sections:
+  - key: reconciliation
+    name: Traffic sheet vs Snowflake
+    blurb: Row-level checks on every current traffic-sheet row, run daily after the 12:00 UTC loader.
+  - key: pipeline
+    name: Pipeline, sheet to dashboard
+    blurb: Follows every ad the sheet says is live through each Snowflake layer to both dashboard sources, and back.
+  - key: performance
+    name: Performance
+    blurb: Weekly, against each campaign's own baseline. Never day by day.
+  - key: spend
+    name: Spend pacing
+    blurb: Delivered spend against the plan, as a percent, every run.
+  - key: coverage
+    name: Coverage and connections
+    blurb: Whether the hub could see everything it is supposed to see. A check that could not run is Blocked, never Pass.
+
+checks:
+  # ---------------------------------------------------------------- reconciliation
+  - id: REC-01
+    section: reconciliation
+    title: Every live row has a naming convention
+    criteria: On rows whose expected state is live, the Naming Convention cell is not empty. Without it nothing can be matched to delivery data.
+    direction: sheet
+    sources: [TRACKER.V_TRACKER_TRAFFIC_ADS.naming_convention, expected_state]
+    kinds: [NC_MISSING, SHEET_NO_AD_NAME]
+    severity: internal
+    cadence: daily
+    status: built
+    pass_when: No live row on the client's sheets has an empty naming convention.
+  - id: REC-02
+    section: reconciliation
+    title: No naming convention has an empty slot
+    criteria: The naming convention has no two underscores in a row. Every position holds a value or NA.
+    direction: sheet
+    sources: [TRACKER.V_TRACKER_TRAFFIC_ADS.naming_convention]
+    kinds: [NC_EMPTY_POSITION]
+    severity: internal
+    cadence: daily
+    status: built
+    pass_when: Every naming convention splits into non-empty parts.
+  - id: REC-03
+    section: reconciliation
+    title: Naming convention has the client's number of parts
+    criteria: Count of underscore-separated parts equals the client's spec in config/naming_specs.yaml (Adventist 11 or 12, UCSF 11, Cottage 11, AdventHealth 16, UCM 16). The dashboards split names by underscore, so an extra or missing part shifts every field after it.
+    direction: sheet
+    sources: [TRACKER.V_TRACKER_TRAFFIC_ADS.naming_convention, config/naming_specs.yaml]
+    kinds: [NC_POSITION_COUNT, SHEET_AD_NAME_SHAPE]
+    severity: internal
+    cadence: daily
+    status: built
+    pass_when: Every naming convention has an accepted part count for its client.
+  - id: REC-04
+    section: reconciliation
+    title: Ad Type column agrees with the name's prefix
+    criteria: The first part of the naming convention implies a family (FBStatic = static, FBVid = video, Display = banner, RMED = rich media, ...). The sheet's Ad Type column must be in the same family. Compared by family, not exact words, because the sheets write "Static Banner", ":15 Video", "Animated Ads (GIF)".
+    direction: sheet
+    sources: [TRACKER.V_TRACKER_TRAFFIC_ADS.ad_type, naming_convention, config/naming_specs.yaml _prefixes]
+    kinds: [AD_TYPE_MISMATCH]
+    severity: internal
+    cadence: daily
+    status: built
+    pass_when: Prefix family and Ad Type family agree on every row.
+  - id: REC-05
+    section: reconciliation
+    title: Creative name matches the creative mapped to the naming convention
+    criteria: The sheet's Creative Name equals the creative that DIM_ALL maps to the same naming convention (Sarah, ground-rules comment 4).
+    direction: sheet->snowflake
+    sources: [TRACKER.V_TRACKER_TRAFFIC_ADS.creative_name, REPORTING_LEVEL02.DIM_ALL.CREATIVE]
+    kinds: []
+    severity: internal
+    cadence: daily
+    status: planned
+    needs: Confirm the DIM_ALL creative column; then about half a day.
+    pass_when: Creative names agree, ignoring case and spacing.
+  - id: REC-06
+    section: reconciliation
+    title: Variant in the naming convention matches the tracker
+    criteria: The position that holds the variant (per client) is parsed out of the naming convention and compared with the tracker's variant. Variant lives only in the NC on the tracker (Sarah, comment 5).
+    direction: sheet
+    sources: [TRACKER.V_TRACKER_TRAFFIC_ADS.naming_convention, config/naming_specs.yaml positions]
+    kinds: []
+    severity: internal
+    cadence: daily
+    status: planned
+    needs: Position map per client from the data team (which slot holds variant, size, CTA).
+    pass_when: Parsed variant equals the tracker's variant on every row.
+  - id: REC-07
+    section: reconciliation
+    title: Landing URL has a utm_campaign
+    criteria: The landing page URL does not contain an empty utm_campaign= parameter. Empty means sessions land with no campaign and never roll up to the client's totals.
+    direction: sheet
+    sources: [TRACKER.V_TRACKER_TRAFFIC_ADS.landing_url]
+    kinds: [UTM_EMPTY]
+    severity: client_visible
+    cadence: daily
+    status: built
+    pass_when: No live row has an empty utm_campaign.
+  - id: REC-08
+    section: reconciliation
+    title: utm_medium follows the client's pattern
+    criteria: For a given utm_source, utm_medium is one of the values the client uses (config/naming_specs.yaml utm_medium_allowed, e.g. UCSF meta-bpd -> social-paid). A stray value splits sessions into two mediums in analytics.
+    direction: sheet
+    sources: [TRACKER.V_TRACKER_TRAFFIC_ADS.utm_source, utm_medium]
+    kinds: [UTM_MEDIUM_OFF_PATTERN]
+    severity: warning
+    cadence: daily
+    status: built
+    pass_when: Every utm_medium is on the allowed list for its utm_source.
+  - id: REC-09
+    section: reconciliation
+    title: UTMs on the sheet match the Snowflake dimensions
+    criteria: utm_source, utm_medium, utm_campaign and utm_content on the sheet equal the dimension values Snowflake derived for the same ad, using the data team's utm-to-dimension mapping.
+    direction: sheet->snowflake
+    sources: [TRACKER.V_TRACKER_TRAFFIC_ADS utm_*, REPORTING_LEVEL02.DIM_ALL]
+    kinds: []
+    severity: internal
+    cadence: daily
+    status: planned
+    needs: Sarah's utm_x -> dimension mapping rules (ground-rules comment 6).
+    pass_when: All four UTMs agree.
+  - id: REC-10
+    section: reconciliation
+    title: Date cells on the sheet are real dates
+    criteria: "Launch, end and created cells parse as dates. The loader reports cells it could not read ('Weekly', 'TBD'), dates it had to round ('4/31/27') and dates pulled out of a sentence ('OG Launch Date 10/27/2026, relaunch 11/2'). Only tabs that hold ads count; change logs and billing tabs are skipped."
+    direction: sheet
+    sources: [TRACKER.ISSUES codes BAD_DATE, DATE_CLAMPED, DATE_FROM_TEXT]
+    kinds: [SHEET_BAD_DATE, SHEET_DATE_CLAMPED, SHEET_DATE_FROM_TEXT]
+    severity: warning
+    cadence: daily
+    status: built
+    pass_when: The latest load raised no date issue on an ad tab.
+  - id: REC-11
+    section: reconciliation
+    title: End date is not before launch date
+    criteria: end_date >= launch_date on every row that has both. An end year earlier than the launch year is called out as a likely typo.
+    direction: sheet
+    sources: [TRACKER.V_TRACKER_TRAFFIC_ADS.launch_date, end_date]
+    kinds: [END_BEFORE_LAUNCH, SHEET_END_BEFORE_LAUNCH]
+    severity: internal
+    cadence: daily
+    status: built
+    pass_when: No row ends before it launches.
+  - id: REC-12
+    section: reconciliation
+    title: Buyer status is a known value and not Live past the end date
+    criteria: Buyer Status is one of the values the loader knows (Live, Paused, Ended, Cancelled, ...). A row marked Live whose end date has passed is reported.
+    direction: sheet
+    sources: [TRACKER.ISSUES codes UNKNOWN_STATUS, LIVE_AFTER_END]
+    kinds: [SHEET_UNKNOWN_STATUS, SHEET_LIVE_AFTER_END]
+    severity: warning
+    cadence: daily
+    status: built
+    pass_when: Every status is known and no Live row is past its end date.
+  - id: REC-13
+    section: reconciliation
+    title: Data Confirmation is filled on every launched row
+    criteria: On rows that have launched (launch date on or before today, state live, paused or ended), the DS&A-owned Data Confirmation cell is not blank. Grouped per tab.
+    direction: sheet
+    sources: [TRACKER.V_TRACKER_TRAFFIC_ADS.data_confirmation_raw, launch_date]
+    kinds: [DATA_CONFIRMATION_BLANK]
+    severity: internal
+    cadence: daily
+    status: built
+    pass_when: No launched row has a blank Data Confirmation.
+  - id: REC-14
+    section: reconciliation
+    title: Buyer status and Data Confirmation agree
+    criteria: A row with Buyer Status Live does not carry Data Confirmation 'Data Ended'. One of the two is out of date.
+    direction: sheet
+    sources: [TRACKER.V_TRACKER_TRAFFIC_ADS.buyer_status_raw, data_confirmation_raw]
+    kinds: [STATUS_CONFLICT]
+    severity: internal
+    cadence: daily
+    status: built
+    pass_when: No Live row says Data Ended.
+  - id: REC-15
+    section: reconciliation
+    title: Troubleshooting rows whose note says the fix is done
+    criteria: Data Confirmation is 'Troubleshooting' and the notes cell contains done, fixed, resolved, completed or added on. The status should have moved to Data Flowing.
+    direction: sheet
+    sources: [TRACKER.V_TRACKER_TRAFFIC_ADS.data_confirmation_raw, notes]
+    kinds: [STATUS_STALE]
+    severity: warning
+    cadence: daily
+    status: built
+    pass_when: No Troubleshooting row has a done note.
+  - id: REC-16
+    section: reconciliation
+    title: Budget cells are numbers
+    criteria: Gross and net budget cells parse as money. The loader reports cells like 'NET' or 'TBD'.
+    direction: sheet
+    sources: [TRACKER.ISSUES code BAD_MONEY]
+    kinds: [SHEET_BAD_MONEY]
+    severity: warning
+    cadence: daily
+    status: built
+    pass_when: The latest load raised no money issue on an ad tab.
+  - id: REC-17
+    section: reconciliation
+    title: Launch and end dates in Snowflake equal the sheet
+    criteria: Zero tolerance. The launch and end dates Snowflake holds for the ad (from the naming app or the platform) equal the sheet's dates exactly. Today the hub checks the delivery side of this (PIPE-05 to PIPE-07), not the stored dates.
+    direction: both
+    sources: [TRACKER.V_TRACKER_TRAFFIC_ADS.launch_date, end_date, DB_BPD_NCWA.PROD.DS_DIM_BPD]
+    kinds: []
+    severity: client_visible
+    cadence: daily
+    status: planned
+    needs: Confirm where Snowflake stores an ad's planned dates (naming app or DIM_ALL).
+    pass_when: Dates equal on every ad.
+  - id: REC-18
+    section: reconciliation
+    title: Search and YouTube campaign IDs match the sheet
+    criteria: For paid search and YouTube, the campaign ID on the sheet exists in TRACKER.SEM_CAMPAIGNS and belongs to the campaign the sheet assigns it to. These channels match by ID, not name.
+    direction: both
+    sources: [TRACKER.SEM_CAMPAIGNS, TRACKER.V_TRACKER_TRAFFIC_ADS]
+    kinds: [NOT_MATCHABLE_BY_NAME]
+    severity: internal
+    cadence: daily
+    status: planned
+    needs: Confirm the ID columns in SEM_CAMPAIGNS; about half a day.
+    pass_when: Every search and YouTube ID on the sheet is found and assigned to the same campaign.
+
+  # ---------------------------------------------------------------- pipeline
+  - id: PIPE-01
+    section: pipeline
+    title: Live ad has a record in the reporting dimensions
+    criteria: lower(naming convention) of every sheet-live, name-matched ad exists in REPORTING_LEVEL02.DIM_ALL.NAMINGCONVENTION. Missing means the naming app has no definition for it, so platform data can't be labelled (Jigna, 'tracker-submitted naming conventions lacking formal definitions').
+    direction: sheet->snowflake
+    sources: [TRACKER.V_TRACKER_TRAFFIC_ADS, REPORTING_LEVEL02.DIM_ALL]
+    kinds: [STOPS_AT_DIM_ALL]
+    severity: internal
+    cadence: daily
+    status: built
+    pass_when: Every live, name-matched ad is in DIM_ALL.
+  - id: PIPE-02
+    section: pipeline
+    title: Live ad has delivery rows behind the Sisense dashboards
+    criteria: The ad has rows in REPORTING_LEVEL02.V_FACTS_AD in the last six months (joined through DIM_ALL.DIM_BPD_KEY). V_FACTS_AD is what the Sisense cube is built from. Missing means the client dashboard cannot show it (Jigna, 'naming conventions submitted without impression data').
+    direction: sheet->snowflake
+    sources: [REPORTING_LEVEL02.V_FACTS_AD, REPORTING_LEVEL02.DIM_ALL]
+    kinds: [STOPS_AT_FACTS]
+    severity: internal
+    cadence: daily
+    status: built
+    pass_when: Every live ad in DIM_ALL has facts rows.
+  - id: PIPE-03
+    section: pipeline
+    title: Live ad is in the placement table Sisense joins on
+    criteria: lower(naming convention) exists in SEMANTIC.DIM_PLACEMENT.NAMING_CONVENTION.
+    direction: sheet->snowflake
+    sources: [SEMANTIC.DIM_PLACEMENT]
+    kinds: [STOPS_AT_PLACEMENT]
+    severity: internal
+    cadence: daily
+    status: built
+    pass_when: Every live ad in DIM_ALL is in DIM_PLACEMENT.
+  - id: PIPE-04
+    section: pipeline
+    title: Live ad reaches the view Violet reads
+    criteria: The ad has rows in SEMANTIC.V_THIRDBASE_DAILY in the last six months, under the client's delivery name. An ad with Sisense data but no Violet data means the two dashboard sources disagree.
+    direction: sheet->snowflake
+    sources: [SEMANTIC.V_THIRDBASE_DAILY]
+    kinds: [STOPS_AT_THIRDBASE]
+    severity: internal
+    cadence: daily
+    status: built
+    pass_when: Every ad with facts rows also has Violet rows.
+  - id: PIPE-05
+    section: pipeline
+    title: Live ad is delivering
+    criteria: An ad the sheet marks live has delivery rows, and its last delivery is within the fresh window (5 days, which covers the 48-hour data lag). Never delivered since launch, or stopped while still live on the sheet, is a flag. Three or more ads of one campaign and channel that stopped on the same date are one flag (a feed stopped, not the ads).
+    direction: sheet->snowflake
+    sources: [TRACKER.V_TRACKER_AD_GAPS gap SHOULD_BE_LIVE_NOT_DELIVERING]
+    kinds: [SHOULD_BE_LIVE_NOT_DELIVERING, GROUP_SHOULD_BE_LIVE_NOT_DELIVERING]
+    severity: client_visible
+    cadence: daily
+    status: built
+    pass_when: Every live ad delivered within the fresh window.
+  - id: PIPE-06
+    section: pipeline
+    title: Paused or cancelled ad is not delivering
+    criteria: An ad the sheet marks paused or cancelled has no impressions in the last 7 days.
+    direction: snowflake->sheet
+    sources: [TRACKER.V_TRACKER_AD_GAPS gap DELIVERING_WHILE_STOPPED]
+    kinds: [DELIVERING_WHILE_STOPPED, GROUP_DELIVERING_WHILE_STOPPED]
+    severity: client_visible
+    cadence: daily
+    status: built
+    pass_when: No paused or cancelled ad had impressions in the last 7 days.
+  - id: PIPE-07
+    section: pipeline
+    title: Ended ad is not delivering after its end date
+    criteria: An ad past its sheet end date has no impressions after that date. Under 100 impressions after the end is a straggler and only a warning; more is spend past the end date.
+    direction: snowflake->sheet
+    sources: [TRACKER.V_TRACKER_AD_GAPS gaps DELIVERING_AFTER_END, DELIVERED_PAST_END]
+    kinds: [DELIVERING_AFTER_END, GROUP_DELIVERING_AFTER_END, DELIVERED_PAST_END]
+    severity: client_visible
+    cadence: daily
+    status: built
+    pass_when: No ended ad has material impressions after its end date.
+  - id: PIPE-08
+    section: pipeline
+    title: Ended ad delivered at some point
+    criteria: An ad whose sheet state is ended has at least one delivery row. Ended without ever delivering means it was never trafficked or never matched.
+    direction: sheet->snowflake
+    sources: [TRACKER.V_TRACKER_AD_GAPS gap ENDED_NEVER_DELIVERED]
+    kinds: [ENDED_NEVER_DELIVERED]
+    severity: internal
+    cadence: daily
+    status: built
+    pass_when: Every ended ad has a delivery row.
+  - id: PIPE-09
+    section: pipeline
+    title: Nothing is delivering that is not on a traffic sheet
+    criteria: The reverse direction. Every naming convention with impressions in V_FACTS_AD in the last 30 days (via DIM_ALL) exists on a current traffic sheet. Delivering names with no sheet row are either missing from the sheet or named differently on it (Jigna, 'bidirectional checks').
+    direction: snowflake->sheet
+    sources: [REPORTING_LEVEL02.V_FACTS_AD, REPORTING_LEVEL02.DIM_ALL, TRACKER.V_TRACKER_TRAFFIC_ADS]
+    kinds: [UNSHEETED, GROUP_UNSHEETED]
+    severity: internal
+    cadence: daily
+    status: built
+    pass_when: Every delivering name is on a sheet.
+  - id: PIPE-10
+    section: pipeline
+    title: The Sisense cube rebuilt today
+    criteria: The last successful build of the ElastiCube BPD_MARKETING_MONITORING (schedule 15:00 UTC) finished within sisense.cube_max_age_hours (30). Every client dashboard reads this one cube, so a missed build means stale dashboards whatever Snowflake holds.
+    direction: snowflake->sisense
+    sources: [Sisense /api/v2/builds]
+    kinds: [CUBE_STALE]
+    severity: internal
+    cadence: daily
+    status: built
+    applies: dashboards
+    pass_when: Last successful build is under 30 hours old.
+  - id: PIPE-11
+    section: pipeline
+    title: Each Snowflake table loaded within its window
+    criteria: The latest load date of every table in the table map (TRACKER, DIM_ALL, V_FACTS_AD, DIM_PLACEMENT, V_THIRDBASE_DAILY) is within the window expected for its source.
+    direction: snowflake
+    sources: [TRACKER.LOADS, information_schema or max(date) per table]
+    kinds: []
+    severity: internal
+    cadence: daily
+    status: planned
+    needs: Agree the expected window per table; about half a day.
+    pass_when: Every table's latest load is inside its window.
+  - id: PIPE-12
+    section: pipeline
+    title: Sisense widget values tie out to Snowflake
+    criteria: Spend, impressions and clicks shown on each client dashboard equal the same sums from V_FACTS_AD for the same filters. The widget-to-table map (config/table_map.yaml dashboards) says which Snowflake views feed each widget.
+    direction: snowflake->sisense
+    sources: [Sisense widget JAQL, REPORTING_LEVEL02.V_FACTS_AD]
+    kinds: []
+    severity: client_visible
+    cadence: daily
+    status: planned
+    needs: Run the widget JAQL through the Sisense query API and compare; about two days.
+    applies: dashboards
+    pass_when: Totals match to the cent and the impression.
+
+  # ---------------------------------------------------------------- performance
+  - id: PERF-01
+    section: performance
+    title: Primary KPI holds against the campaign's own baseline
+    criteria: Per campaign and channel, weekly. Primary KPI by channel family - CTR for Meta, search, display, social; VTR for CTV, video, YouTube; engagement for rich media. Baseline is the mean of up to the last 8 complete weeks with at least 2,000 impressions; a flag is a move of 2 standard deviations and at least 25 percent from it. Client-visible when it is a drop of 40 percent or more. The current partial week is skipped. Campaigns whose data ended more than 21 days ago are finished, not broken.
+    direction: snowflake
+    sources: [SEMANTIC.V_THIRDBASE_DAILY by week]
+    kinds: [KPI_BREAK]
+    severity: internal
+    cadence: weekly
+    status: built
+    pass_when: The last complete week is within the baseline band.
+  - id: PERF-02
+    section: performance
+    title: First-month swings are shown, not flagged
+    criteria: With four or fewer complete weeks, a week-over-week move of 50 percent or more is reported as settling, severity warning, so volatility is visible before a baseline exists.
+    direction: snowflake
+    sources: [SEMANTIC.V_THIRDBASE_DAILY by week]
+    kinds: [SETTLING_SWING]
+    severity: warning
+    cadence: weekly
+    status: built
+    pass_when: No early campaign swung 50 percent week over week.
+  - id: PERF-03
+    section: performance
+    title: Every KPI break is decomposed before it is reported
+    criteria: Volume (impressions vs clicks), cost (CPC, CPM), investment (spend or pacing that week), creative (count live, new, underperforming) and market (Violet) are each stated in one sentence under the flag.
+    direction: snowflake
+    sources: [SEMANTIC.V_THIRDBASE_DAILY, Violet]
+    kinds: []
+    severity: internal
+    cadence: weekly
+    status: planned
+    needs: Volume and cost are a day's work; market needs the Violet prompt agreed.
+    pass_when: Every KPI break carries all five parts.
+  - id: PERF-04
+    section: performance
+    title: Creative rotation is called out
+    criteria: When a creative starts or stops delivering in a week (first_delivery or last_delivery from V_TRACKER_AD_GAPS), the campaign's performance flag says so.
+    direction: snowflake
+    sources: [TRACKER.V_TRACKER_AD_GAPS first_delivery, last_delivery]
+    kinds: []
+    severity: warning
+    cadence: weekly
+    status: planned
+    needs: About a day (Sarah, comment 9).
+    pass_when: Rotation weeks are annotated.
+  - id: PERF-05
+    section: performance
+    title: Creatives are reviewed against performance
+    criteria: Creatives pulled from Egnyte via the sheet links are compared with their performance to spot fatigue and what resonates.
+    direction: snowflake
+    sources: [Egnyte links on the traffic sheet, SEMANTIC.V_THIRDBASE_DAILY]
+    kinds: []
+    severity: warning
+    cadence: weekly
+    status: planned
+    needs: Egnyte access from the hub; the per-creative join.
+    pass_when: Each live creative has a performance read.
+  - id: PERF-06
+    section: performance
+    title: Awareness campaigns are judged on reach or impressions
+    criteria: Where the sheet's Optimization column says awareness or reach, the primary KPI is impressions (reach is not in the data), with CTR secondary.
+    direction: sheet->snowflake
+    sources: [traffic sheet Optimization column, SEMANTIC.V_THIRDBASE_DAILY]
+    kinds: []
+    severity: internal
+    cadence: weekly
+    status: planned
+    needs: The loader does not carry the Optimization column yet; Sarah's list of awareness campaigns (comment 7).
+    pass_when: Awareness campaigns use impressions as the primary KPI.
+
+  # ---------------------------------------------------------------- spend
+  - id: SPEND-01
+    section: spend
+    title: Pacing is reported as a percent of plan
+    criteria: Per campaign, delivered spend divided by the flight budget prorated by elapsed flight days (gross or net as the tracker states). Reported every run, not flagged. On track is on track.
+    direction: both
+    sources: [TRACKER.V_TRACKER_CAMPAIGN_PACING]
+    kinds: []
+    severity: warning
+    cadence: daily
+    status: built
+    pass_when: Every current campaign with a budget has a pacing percent.
+  - id: SPEND-02
+    section: spend
+    title: Off-pace campaigns are flagged
+    criteria: Pacing outside the band the team sets (not set yet) is a flag with the percent and the dollars.
+    direction: both
+    sources: [TRACKER.V_TRACKER_CAMPAIGN_PACING]
+    kinds: []
+    severity: client_visible
+    cadence: daily
+    status: planned
+    needs: The team sets the off-pace threshold after the first weeks.
+    pass_when: No campaign outside the band.
+
+  # ---------------------------------------------------------------- coverage
+  - id: COV-01
+    section: coverage
+    title: Every sheet in the registry is loaded into Snowflake
+    criteria: Each sheet listed for the client in config/sources.yaml is marked loaded, meaning the 12:00 UTC loader lands it in TRACKER. A sheet that is not loaded is invisible to every check above.
+    direction: sheet
+    sources: [config/sources.yaml, TRACKER.SOURCES]
+    kinds: []
+    severity: internal
+    cadence: daily
+    status: built
+    pass_when: No sheet for the client is marked loaded false.
+  - id: COV-02
+    section: coverage
+    title: Snowflake rows are fresh
+    criteria: The delivery data the hub read (data_as_of in V_TRACKER_AD_GAPS) is at most 3 days old.
+    direction: snowflake
+    sources: [TRACKER.V_TRACKER_AD_GAPS.data_as_of]
+    kinds: []
+    severity: warning
+    cadence: daily
+    status: built
+    pass_when: data_as_of is within 3 days of the run.
+  - id: COV-03
+    section: coverage
+    title: Sisense is reachable and the client's dashboards exist
+    criteria: The hub can read each dashboard listed for the client in config/sources.yaml through the Sisense API.
+    direction: snowflake->sisense
+    sources: [Sisense /api/v1/dashboards]
+    kinds: [UNCHECKED]
+    severity: warning
+    cadence: daily
+    status: built
+    applies: dashboards
+    pass_when: Every listed dashboard answered.
+  - id: COV-04
+    section: coverage
+    title: Violet is reachable
+    criteria: The hub signed in to Violet with the hub account, so client wording can use her context.
+    direction: snowflake
+    sources: [Violet /api/auth/login]
+    kinds: []
+    severity: warning
+    cadence: daily
+    status: built
+    pass_when: Login succeeded this run.

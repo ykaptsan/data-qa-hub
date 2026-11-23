@@ -380,6 +380,44 @@ def check_gaps(gaps: list[dict]) -> list[Flag]:
     return out
 
 
+# ------------------------------------------------------- reverse direction
+
+def check_unsheeted(rows: list[dict], client_map: dict[str, str], min_group: int = 3) -> list[Flag]:
+    """sql/unsheeted.sql: names delivering in V_FACTS_AD that are on NO traffic sheet.
+    client_map: DIM_ALL client name -> hub client (config/sources.yaml delivery_client).
+    Rows for clients the hub doesn't track are skipped by the caller."""
+    buckets: dict[tuple, list[dict]] = defaultdict(list)
+    for r in rows:
+        client = client_map.get(r.get("client") or "", r.get("client") or "")
+        buckets[(client, r.get("campaign") or "")].append(r)
+    out: list[Flag] = []
+    for (client, campaign), rs in buckets.items():
+        rs.sort(key=lambda r: -(r.get("impressions") or 0))
+        names = [r.get("naming_convention") or "" for r in rs]
+        imp = sum(int(r.get("impressions") or 0) for r in rs)
+        last = max(str(r.get("last_delivery") or "") for r in rs)
+        srcs = sorted({s for r in rs for s in str(r.get("sources") or "").split(",") if s})
+        if len(rs) >= min_group:
+            out.append(Flag(client=client, layer="pipeline", kind="GROUP_UNSHEETED", severity="internal", stage="sheet",
+                            title=f"{len(rs)} {campaign or 'unknown campaign'} ads are delivering but are on no traffic sheet",
+                            why=(f"{len(rs)} names under {campaign or 'this campaign'} have {fmt_int(imp)} impressions in the last 30 days "
+                                 f"(latest {fmt_date(last)}, source {', '.join(srcs) or 'unknown'}) and none of them is on a current traffic sheet. "
+                                 "Either the sheet that holds them isn't loaded into Snowflake yet, or they are named differently on it."),
+                            campaign=campaign, items=names,
+                            evidence={"count": len(rs), "impressions_30d": imp, "last_delivery": last, "datasources": srcs}))
+        else:
+            for r in rs:
+                name = r.get("naming_convention") or "(no name)"
+                short = name.split("_")[6] if name.count("_") >= 6 else name
+                out.append(Flag(client=client, layer="pipeline", kind="UNSHEETED", severity="internal", stage="sheet",
+                                title=f"{short} ({campaign or 'unknown campaign'}) is delivering but is on no traffic sheet",
+                                why=(f"{name} has {fmt_int(r.get('impressions'))} impressions since {fmt_date(r.get('first_delivery'))}, "
+                                     f"latest {fmt_date(r.get('last_delivery'))}, source {r.get('sources') or 'unknown'}, and no current sheet row matches it."),
+                                campaign=campaign, items=[name],
+                                evidence={k: r.get(k) for k in ("first_delivery", "last_delivery", "impressions", "cost", "sources")}))
+    return out
+
+
 # ---------------------------------------------------------------- pipeline
 
 STAGE_ORDER = ["sheet", "ncwa", "dim_all", "facts", "placement", "dashboard"]

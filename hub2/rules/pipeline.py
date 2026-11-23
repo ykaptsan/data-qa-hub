@@ -8,8 +8,10 @@ from __future__ import annotations
 
 from datetime import date
 
+from .. import config
 from ..findings import Finding, norm_key
-from .common import platform_scope
+from ..ingest import parse_date
+from .common import eligibility, platform_scope, source_refresh
 
 RULE_VERSION = "1.0"
 STAGES = [("in_dim_all", "DIM_ALL", "REPORTING_LEVEL02.DIM_ALL"), ("in_facts", "V_FACTS_AD", "REPORTING_LEVEL02.V_FACTS_AD"),
@@ -20,6 +22,8 @@ def run(data, client: str, today: date) -> tuple[list[Finding], dict]:
     out: list[Finding] = []
     evaluated = 0
     seen = set()
+    lag = config.hub2()["delivery"]["lag_hours"]
+    ads_by_key = {norm_key(a.get("naming_key") or a.get("naming_convention")): a for a in data.ads}
     for s in data.stages:
         k = norm_key(s.get("naming_convention"))
         if not k or k in seen:
@@ -36,6 +40,19 @@ def run(data, client: str, today: date) -> tuple[list[Finding], dict]:
         if not first_gap:
             continue
         flag, label, table = first_gap
+        if flag in ("in_facts", "in_dashboard_view"):
+            a = ads_by_key.get(k) or {}
+            scope = platform_scope(a.get("channel") or "") or {}
+            refresh = source_refresh(data, (scope.get("data_sources") or [])[:1], today) if scope else {"verified": False, "reason": "platform not in scope"}
+            elig, why = eligibility(parse_date(a.get("launch_date")), today, refresh, lag)
+            if elig != "eligible":
+                if elig == "unchecked":
+                    out.append(Finding(client=client, check=f"PL-STOP-{label}", platform=s.get("channel_family") or "", campaign=s.get("campaign_name") or "",
+                                       grain={"naming_key": k}, window="flight", state="unchecked", severity="info", title=f"Not judged: {why}",
+                                       expected=f"A live ad appears in {table} once the refresh covers its launch.", observed=why,
+                                       evidence={"naming_convention_raw": s.get("naming_convention")}, source="sql/stages.sql", rule_version=RULE_VERSION,
+                                       explanation="Refresh evidence is missing or stale; this is not a pipeline finding yet."))
+                continue   # pending inside the lag: nothing to report
         reached = [lbl for f2, lbl, _ in STAGES if f2 != flag and s.get(f2)]
         out.append(Finding(client=client, check=f"PL-STOP-{label}", platform=s.get("channel_family") or "", campaign=s.get("campaign_name") or "",
                            grain={"naming_key": k}, window="flight", state="fail", severity="internal",

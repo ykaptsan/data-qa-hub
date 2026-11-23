@@ -116,10 +116,17 @@ class Store:
             c.execute("UPDATE runs SET finished_at=?, status=?, coverage=?, counts=?, error=? WHERE run_id=?",
                       (now_iso(), status, json.dumps(coverage), json.dumps(counts), error, run_id))
 
-    def runs(self, client: str | None = None, limit: int = 20) -> list[dict]:
+    def runs(self, client: str | None = None, limit: int = 20, clients: list[str] | None = None) -> list[dict]:
         with self.read() as c:
-            q = "SELECT * FROM runs" + (" WHERE client=?" if client else "") + " ORDER BY started_at DESC LIMIT ?"
-            rows = c.execute(q, ((client, limit) if client else (limit,))).fetchall()
+            where, args = [], []
+            if client:
+                where.append("client=?"); args.append(client)
+            if clients is not None:
+                if not clients:
+                    return []
+                where.append("client IN (%s)" % ",".join("?" * len(clients))); args += clients
+            q = "SELECT * FROM runs" + (" WHERE " + " AND ".join(where) if where else "") + " ORDER BY started_at DESC LIMIT ?"
+            rows = c.execute(q, (*args, limit)).fetchall()
         return [_run(r) for r in rows]
 
     def last_runs(self, client: str) -> dict:
@@ -141,8 +148,9 @@ class Store:
                 row = f.to_row()
                 key = row["issue_key"]
                 seen.add(key)
-                c.execute("""INSERT OR REPLACE INTO observations(run_id, issue_key, client, "check", state, severity, title, expected, observed,
-                             evidence, source, refresh, rule_version, observed_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+                c.execute("""INSERT INTO observations(run_id, issue_key, client, "check", state, severity, title, expected, observed,
+                             evidence, source, refresh, rule_version, observed_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+                             ON CONFLICT(run_id, issue_key) DO NOTHING""",
                           (run_id, key, row["client"], row["check"], row["state"], row["severity"], row["title"], row["expected"],
                            row["observed"], json.dumps(row["evidence"], default=str), row["source"], json.dumps(row["refresh"], default=str),
                            row["rule_version"], ts))
@@ -150,7 +158,11 @@ class Store:
                     counts["pending"] += 1
                 elif row["state"] == "unchecked":
                     counts["unchecked"] += 1
+                already = c.execute("SELECT 1 FROM observations WHERE run_id=? AND issue_key=? AND observed_at<?", (run_id, key, ts)).fetchone()
                 cur = c.execute("SELECT * FROM issues WHERE issue_key=?", (key,)).fetchone()
+                if cur is not None and already is not None:
+                    counts["repeat"] += 1
+                    continue   # this run already processed this issue: replaying a run never re-applies a regression
                 if cur is None:
                     c.execute("""INSERT INTO issues(issue_key, client, "check", platform, campaign, grain, window, title, expected, observed, evidence,
                                  source, refresh, rule_version, severity, explanation, machine_state, first_seen, last_seen, last_run_id, status,
@@ -174,7 +186,7 @@ class Store:
                         counts["repeat"] += 1
                     c.execute("""UPDATE issues SET title=?, expected=?, observed=?, evidence=?, source=?, refresh=?, rule_version=?, severity=?,
                                  explanation=?, machine_state=?, last_seen=?, last_run_id=?, status=?, regressed=CASE WHEN ?=1 THEN 1 ELSE regressed END,
-                                 regressions=regressions+?, needs_team_input=?, updated_at=? WHERE issue_key=?""",
+                                 regressions=regressions+?, needs_team_input=?, updated_at=?, version=version+1 WHERE issue_key=?""",
                               (row["title"], row["expected"], row["observed"], json.dumps(row["evidence"], default=str), row["source"],
                                json.dumps(row["refresh"], default=str), row["rule_version"], row["severity"], row["explanation"], row["state"],
                                ts, run_id, status, regressed, regressed, int(row["needs_team_input"]), ts, key))
@@ -185,7 +197,7 @@ class Store:
                     continue
                 new_state = "pass" if cur["check"].split("-")[0] in complete or cur["check"] in complete else "unknown"
                 if cur["machine_state"] != new_state:
-                    c.execute("UPDATE issues SET machine_state=?, updated_at=? WHERE issue_key=?", (new_state, ts, cur["issue_key"]))
+                    c.execute("UPDATE issues SET machine_state=?, updated_at=?, version=version+1 WHERE issue_key=?", (new_state, ts, cur["issue_key"]))
                     c.execute("INSERT INTO issue_events(issue_key, ts, actor, kind, from_value, to_value, run_id) VALUES (?,?,?,?,?,?,?)",
                               (cur["issue_key"], ts, actor, "evaluation", cur["machine_state"], new_state, run_id))
                 counts["passing" if new_state == "pass" else "unknown"] += 1
@@ -302,12 +314,14 @@ class Store:
         with self.tx() as c:
             rows = c.execute("SELECT * FROM plan_snapshots WHERE client=? AND campaign=? ORDER BY captured_at", (client, campaign)).fetchall()
             latest = dict(rows[-1]) if rows else None
+            first_row = dict(rows[0]) if rows else None
             changed = latest is None or (latest["gross_budget"], latest["net_budget"], latest["launch_date"], latest["end_date"]) != (gross, net, launch, end)
+            differs_from_original = first_row is not None and (first_row["gross_budget"], first_row["net_budget"], first_row["launch_date"], first_row["end_date"]) != (gross, net, launch, end)
             if changed:
                 c.execute("INSERT OR IGNORE INTO plan_snapshots(client, campaign, captured_at, run_id, gross_budget, net_budget, launch_date, end_date, source) VALUES (?,?,?,?,?,?,?,?,?)",
                           (client, campaign, now_iso(), run_id, gross, net, launch, end, source))
             first = dict(rows[0]) if rows else {"gross_budget": gross, "net_budget": net, "launch_date": launch, "end_date": end, "captured_at": now_iso()}
-        return {"original": first, "changed_since_capture": bool(rows) and changed}
+        return {"original": first, "changed_since_capture": differs_from_original}
 
     def plan_history(self, client: str, campaign: str) -> list[dict]:
         with self.read() as c:

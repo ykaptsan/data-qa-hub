@@ -39,8 +39,9 @@ def source_refresh(data, sources: list[str], today: date | None = None) -> dict:
     """The refresh evidence for a set of data sources: the oldest coverage wins (worst case).
     A source whose last load is older than delivery.stale_hours is stale: nothing is judged against it."""
     rows = [data.facts_refresh.get(s) for s in sources if data.facts_refresh.get(s)]
-    if not rows:
-        return {"verified": False, "sources": sources, "reason": "no refresh evidence for " + ", ".join(sources or ["this platform"])}
+    missing = [s for s in sources if not data.facts_refresh.get(s)]
+    if not rows or missing:
+        return {"verified": False, "sources": sources, "reason": "no refresh evidence for " + ", ".join(missing or sources or ["this platform"])}
     last_date = min(parse_date(r.get("last_date")) or date.min for r in rows)
     last_load = min(parse_date(r.get("last_load")) or date.min for r in rows)
     out = {"verified": True, "sources": [r["data_source"] for r in rows], "last_date": last_date.isoformat(), "last_load": last_load.isoformat()}

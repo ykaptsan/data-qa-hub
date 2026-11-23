@@ -134,7 +134,7 @@ def run(data, client: str, today: date) -> tuple[list[Finding], dict]:
         else:
             for k, r0, rs in items:
                 out.append(Finding(client=client, check="NK-CROSS-CLIENT", platform=platform, campaign=r0.get("campaign_name") or "",
-                                   grain={"platform": platform, "naming_key": k}, window="flight", state="fail", severity="client_visible",
+                                   grain={"platform": platform, "naming_key": k, "dim_client": oc}, window="flight", state="fail", severity="client_visible",
                                    title="Naming key is filed under another client in Snowflake",
                                    expected=f"DIM_ALL.CLIENT = {config.delivery_client(client)}", observed=f"DIM_ALL.CLIENT = {oc}",
                                    evidence={"naming_convention_raw": r0.get("naming_convention"), "dim_clients": [oc], "rows": [sheet_ref(x) for x in rs]},

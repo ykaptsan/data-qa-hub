@@ -15,7 +15,7 @@ from datetime import date, timedelta
 from .. import config
 from ..findings import Finding, norm_key
 from ..ingest import parse_date
-from .common import eligibility, platform_scope, sheet_ref, source_refresh
+from .common import eligibility, in_scope, platform_scope, sheet_ref, source_refresh
 
 RULE_VERSION = "1.0"
 SRC = "TRACKER.V_TRACKER_TRAFFIC_ADS + REPORTING_LEVEL02.V_FACTS_AD"
@@ -38,13 +38,13 @@ def run(data, client: str, today: date) -> tuple[list[Finding], dict]:
         if not scope:
             continue
         k = norm_key(r.get("naming_key") or r.get("naming_convention"))
-        if not k or k in seen:
+        if not k or (platform, k) in seen:
             continue
-        seen.add(k)
+        seen.add((platform, k))
         evaluated += 1
         state = r.get("expected_state") or ""
         launch, end = parse_date(r.get("launch_date")), parse_date(r.get("end_date"))
-        fk = facts_by_key.get(k, [])
+        fk = [f for f in facts_by_key.get(k, []) if in_scope(f.get("namingconvention"), f.get("data_source"), scope) or not f.get("fact_rows")]
         delivered = [f for f in fk if (f.get("fact_rows") or 0) > 0]
         srcs = sorted({f.get("data_source") for f in delivered if f.get("data_source")}) or (scope.get("data_sources") or [])
         refresh = source_refresh(data, srcs, today)
@@ -67,8 +67,12 @@ def run(data, client: str, today: date) -> tuple[list[Finding], dict]:
                                    observed=f"{ev['fact_rows']} rows from {first} to {last}, all with 0 impressions.", evidence=ev,
                                    explanation="The feed knows the ad but reports no impressions. This is not the same as a missing record.", **base))
             elif state == "SHOULD_BE_LIVE":
-                elig, why = eligibility(min(launch or today, today - timedelta(days=stopped_days)), today, refresh, lag, src_window)
-                if elig == "eligible" and last < today - timedelta(days=stopped_days + src_window):
+                cutoff = today - timedelta(days=stopped_days + src_window)
+                elig, why = eligibility(launch, today, refresh, lag, src_window)
+                covered = parse_date(refresh.get("last_date")) if refresh.get("verified") else None
+                if elig == "eligible" and (covered is None or covered < cutoff):
+                    elig, why = "unchecked", f"refresh covers through {refresh.get('last_date')}, not yet the stopped-window cutoff {cutoff.isoformat()}"
+                if elig == "eligible" and last < cutoff:
                     out.append(Finding(check="DL-STOPPED", grain={"platform": platform, "naming_key": k}, window="flight", state="fail", severity="client_visible",
                                        title=f"Live on the sheet, nothing delivered since {last.isoformat()}",
                                        expected=f"Delivery within the last {stopped_days} days (plus {src_window} days of source lag) while the sheet says live.",

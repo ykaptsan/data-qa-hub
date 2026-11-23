@@ -75,7 +75,8 @@ def test_creative_name_and_variants(data):
     fs, _ = creative.run(data, C, AS_OF)
     b = by_check(fs)
     names = [f for f in b["CR-NAME"]]
-    assert any(f.evidence["traffic_sheet"] == "Heard to the ER" and f.evidence["dim_all_creative"] == "Head To The ER" and f.evidence["naming_convention_token"] == "HeadToTheER" for f in names)
+    assert any(f.evidence.get("traffic_sheet") == "Heard to the ER" and f.evidence.get("dim_all_creative") == "Head To The ER" and f.evidence.get("naming_convention_token") == "HeadToTheER" for f in names)
+    assert any(f.state == "unchecked" and "Unmapped" in f.evidence.get("naming_convention_raw", "") for f in names)   # unmapped live ad: not compared, not dropped
     variants = [f for f in b["CR-VARIANT"] if f.state == "fail"]
     assert any(f.evidence.get("sheet_variant") == "V2" and f.evidence.get("dim_variant") == "V1" for f in variants)
     assert not any("Grandfather" in (f.evidence.get("naming_convention_raw") or "") for f in b["CR-VARIANT"])  # optional, absent: skipped

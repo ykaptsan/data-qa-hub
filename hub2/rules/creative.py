@@ -37,7 +37,16 @@ def run(data, client: str, today: date) -> tuple[list[Finding], dict]:
         if not platform_scope(r.get("channel") or ""):
             continue
         k = norm_key(r.get("naming_key") or r.get("naming_convention"))
-        if not k or k in seen or not dim_by_key.get(k):
+        if not k or k in seen:
+            continue
+        if not dim_by_key.get(k):
+            if r.get("expected_state") == "SHOULD_BE_LIVE":
+                seen.add(k)
+                out.append(Finding(client=client, check="CR-NAME", platform=r.get("channel") or "", campaign=r.get("campaign_name") or "", grain={"naming_key": k},
+                                   window="flight", state="unchecked", severity="info", title="Creative not compared: no Snowflake mapping for this ad",
+                                   expected="A DIM_ALL record to compare the creative name with.", observed="No DIM_ALL row (see the NK-NO-MAPPING issue).",
+                                   evidence={"naming_convention_raw": r.get("naming_convention"), "rows": [sheet_ref(r)]}, source=SRC, rule_version=RULE_VERSION,
+                                   explanation="Nothing to compare against until the naming app has this ad."))
             continue
         seen.add(k)
         evaluated += 1

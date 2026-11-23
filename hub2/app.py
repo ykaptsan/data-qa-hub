@@ -130,10 +130,10 @@ def make_app(mode: str = "live", data_path: str | None = None, store: Store | No
         issues = [i for i in issues if i]
         secs = []
         for key, head, who, prompt in ag.SECTIONS:
-            s = a["sections"].get(key) or {}
-            secs.append({"key": key, "heading": head, "owner": who, "prompt": prompt, "prefill": pre.get(key, ""), "text": s.get("text", ""),
-                         "updated_by": s.get("updated_by"), "updated_at": s.get("updated_at")})
-        text = {s["key"]: (s["text"] or s["prefill"]) for s in secs}
+            s = a["sections"].get(key)
+            secs.append({"key": key, "heading": head, "owner": who, "prompt": prompt, "prefill": pre.get(key, ""), "text": (s or {}).get("text", ""),
+                         "saved": s is not None, "updated_by": (s or {}).get("updated_by"), "updated_at": (s or {}).get("updated_at")})
+        text = {s["key"]: (s["text"] if s["saved"] else s["prefill"]) for s in secs}
         url = next((f"https://docs.google.com/spreadsheets/d/{sh['id']}" for sh in config.sources()["clients"].get(client, {}).get("sheets", []) if sh.get("kind") == "INTERNAL"), "")
         return {**a, "sections": secs, "issues": issues, "markdown": ag.render_markdown(client, a, text, issues, url),
                 "slack": ag.render_slack(client, a, text, issues), "share_url": f"/#/client/{_slug(client)}/agenda/{wk.isoformat()}"}
@@ -170,7 +170,9 @@ def make_app(mode: str = "live", data_path: str | None = None, store: Store | No
 
     @app.get("/api/runs")
     def runs(sc: dict = Depends(scope), client: str | None = None):
-        return {"runs": [r for r in store.runs(client, 50) if r["client"] in sc["clients"]]}
+        if client and client not in sc["clients"]:
+            raise HTTPException(404, "Unknown client or no access")
+        return {"runs": store.runs(client, 50, clients=sc["clients"])}
 
     @app.get("/api/clients/{client}/plan/{campaign}")
     def plan(client: str, campaign: str, sc: dict = Depends(scope)):

@@ -107,7 +107,7 @@ details summary { cursor:pointer; color:var(--accent); font-weight:700; }
 <main class="wrap" id="page"><div class="empty">Loading…</div></main>
 <div id="toast" role="status" aria-live="polite"></div>
 <script>
-const S = { me: null, client: '', view: 'overview', cache: {} };
+const S = { me: null, client: '', view: 'overview', cache: {}, drafts: {}, renderToken: 0 };
 const WF = ['Open','Investigating','Waiting on confirmation','Ready for verification','Verified'];
 const SEV = { client_visible:['Client-visible','cv'], internal:['Internal','in'], warning:['Warning','warn'], info:['Info',''] };
 const STATE = { fail:['Failing','fail'], pending:['Pending','pend'], unchecked:['Unchecked','na'], pass:['No longer detected','pass'], unknown:['Not re-evaluated','na'], info:['Info',''] };
@@ -219,9 +219,11 @@ async function issues() {
   for (const k of ['platform','campaign','check','status','state','severity','owner','age','q']) if (q.get(k)) p.set(k, q.get(k));
   for (const k of ['needs_team_input','regressed','overdue','open_only']) if (q.get(k) === 'true') p.set(k, 'true');
   const r = await api('/issues?' + p.toString());
-  const opts = (name, vals, label) => `<label>${label} <select data-f="${name}"><option value="">any</option>${vals.map((v) => `<option value="${esc(v)}" ${q.get(name) === v ? 'selected' : ''}>${esc(v)}</option>`).join('')}</select></label>`;
-  const platforms = [...new Set(r.issues.map((i) => i.platform).filter(Boolean))].sort();
-  const campaigns = [...new Set(r.issues.map((i) => i.campaign).filter(Boolean))].sort();
+  const all = await api('/issues' + (c ? `?client=${encodeURIComponent(c)}` : ''));
+  const withSel = (vals, name) => (q.get(name) && !vals.includes(q.get(name)) ? [q.get(name), ...vals] : vals);
+  const opts = (name, vals, label) => `<label>${label} <select data-f="${name}"><option value="">any</option>${withSel(vals, name).map((v) => `<option value="${esc(v)}" ${q.get(name) === v ? 'selected' : ''}>${esc(v)}</option>`).join('')}</select></label>`;
+  const platforms = [...new Set(all.issues.map((i) => i.platform).filter(Boolean))].sort();
+  const campaigns = [...new Set(all.issues.map((i) => i.campaign).filter(Boolean))].sort();
   const checks = ['NK','DL','FR','NM','CR','PL','SP','PF'];
   const toggle = (name, label) => `<button type="button" class="chip" data-t="${name}" aria-pressed="${q.get(name) === 'true'}">${label}</button>`;
   const base = c ? `#/client/${slug(c)}/issues` : '#/issues';
@@ -244,7 +246,7 @@ function bindIssues() {
 /* ---------------- issue ---------------- */
 async function issue() {
   const i = await api(`/issues/${S.arg}`);
-  S.client = i.client;
+  S.client = i.client; S.issueVersion = i.version;
   const ev = i.evidence || {};
   const rows = ev.rows || [];
   const evRows = Object.entries(ev).filter(([k]) => k !== 'rows');
@@ -274,8 +276,8 @@ async function issue() {
 function bindIssue() {
   const key = S.arg;
   $('#save').onclick = async () => {
-    try { await api(`/issues/${key}`, { method: 'POST', body: JSON.stringify({ status: $('#st').value, owner: $('#owner').value, note: $('#note').value }) }); toast('Saved'); render(); }
-    catch (e) { toast('Not saved: ' + e.message); }
+    try { await api(`/issues/${key}`, { method: 'POST', body: JSON.stringify({ status: $('#st').value, owner: $('#owner').value, note: $('#note').value, version: S.issueVersion }) }); toast('Saved'); render(); }
+    catch (e) { toast(e.message === 'stale' ? 'Someone else changed this issue; reloaded, please try again' : 'Not saved: ' + e.message); render(); }
   };
   $('#agenda-add').onclick = async () => {
     try { const wk = (await api(`/clients/${encodeURIComponent(S.client)}/agenda`)).current; await api(`/clients/${encodeURIComponent(S.client)}/agenda/${wk}/items`, { method: 'POST', body: JSON.stringify({ issue_key: key }) }); toast('Added to the agenda'); location.hash = `#/client/${slug(S.client)}/agenda/${wk}`; }
@@ -297,7 +299,7 @@ async function agenda() {
     <div class="row"><a class="btn" href="#/client/${cs}/agenda/${iso(prev)}">‹ Previous week</a><a class="btn" href="#/client/${cs}/agenda/${weeks.current}">This week</a><a class="btn" href="#/client/${cs}/agenda/${iso(next)}">Next week ›</a></div></div>
   ${groups.map(([g, keys]) => `<div class="panel" style="margin-bottom:12px"><h2>${esc(g)}</h2>${keys.map((k) => { const s = sec(k); return `<div class="sec"><header><h3>${esc(s.heading)} <span class="owner">${esc(s.owner)}</span></h3><small style="color:var(--muted)">${s.updated_at ? `edited by ${esc(s.updated_by)} ${ago(s.updated_at)}` : s.prefill ? 'pre-filled from the sheet' : ''}</small></header><p class="prompt">${esc(s.prompt)}</p>
       ${k === 'flags' ? `<div class="events" style="margin-bottom:8px">${a.issues.length ? a.issues.map((i) => `<div class="ev"><a href="#/issue/${i.issue_key}"><b>${esc(i.title)}</b></a> <span class="pill st">${esc(i.status)}</span> <span class="pill ${SEV[i.severity]?.[1] || ''}">${SEV[i.severity]?.[0]}</span><small>${esc(i.check)} · ${esc([i.platform, i.campaign].filter(Boolean).join(' · '))} · owner ${esc(i.owner || 'unassigned')} · first seen ${d10(i.first_seen)} <button class="btn" data-rm="${i.issue_key}" style="padding:1px 8px;font-size:12px">remove</button></small></div>`).join('') : '<div class="ev" style="color:var(--muted)">No issues brought in yet. Open an issue and use "Bring into this week\'s agenda", or pick from <a href="#/client/' + cs + '/issues?open_only=true">open issues</a>.</div>'}</div>` : ''}
-      <textarea data-sec="${k}" aria-label="${esc(s.heading)}">${esc(s.text || s.prefill || '')}</textarea><div class="row" style="margin-top:6px"><button class="btn" data-save="${k}">Save section</button></div></div>`; }).join('')}</div>`).join('')}
+      <textarea data-sec="${k}" aria-label="${esc(s.heading)}">${esc(S.drafts[`${c}|${a.week}|${k}`] ?? (s.saved ? s.text : s.prefill))}</textarea><div class="row" style="margin-top:6px"><button class="btn" data-save="${k}">Save section</button></div></div>`; }).join('')}</div>`).join('')}
   <div class="panel"><h2>Preview and copy</h2><p class="def">Posting stays manual: copy, then paste into Slack or the Doc.</p>
     <div class="row"><button class="btn primary" id="copy-slack">Copy for Slack</button><button class="btn" id="copy-md">Copy as Markdown (Doc)</button></div>
     <details style="margin-top:10px" open><summary>Markdown</summary><pre class="copy" id="md">${esc(a.markdown)}</pre></details>
@@ -306,7 +308,8 @@ async function agenda() {
 function bindAgenda() {
   const c = S.client; const wk = S.arg || null;
   const week = async () => wk || (await api(`/clients/${encodeURIComponent(c)}/agenda`)).current;
-  document.querySelectorAll('[data-save]').forEach((b) => b.onclick = async () => { const k = b.dataset.save; const t = document.querySelector(`[data-sec="${k}"]`).value; try { await api(`/clients/${encodeURIComponent(c)}/agenda/${await week()}/sections/${k}`, { method: 'PUT', body: JSON.stringify({ text: t }) }); toast('Section saved'); render(); } catch (e) { toast('Not saved: ' + e.message); } });
+  document.querySelectorAll('[data-sec]').forEach((t) => t.oninput = async () => { S.drafts[`${c}|${await week()}|${t.dataset.sec}`] = t.value; });
+  document.querySelectorAll('[data-save]').forEach((b) => b.onclick = async () => { const k = b.dataset.save; const wk2 = await week(); const t = document.querySelector(`[data-sec="${k}"]`).value; try { await api(`/clients/${encodeURIComponent(c)}/agenda/${wk2}/sections/${k}`, { method: 'PUT', body: JSON.stringify({ text: t }) }); delete S.drafts[`${c}|${wk2}|${k}`]; toast('Section saved'); render(); } catch (e) { toast('Not saved: ' + e.message); } });
   document.querySelectorAll('[data-rm]').forEach((b) => b.onclick = async () => { try { await api(`/clients/${encodeURIComponent(c)}/agenda/${await week()}/items/${b.dataset.rm}`, { method: 'DELETE' }); toast('Removed'); render(); } catch (e) { toast(e.message); } });
   $('#copy-slack').onclick = () => { navigator.clipboard?.writeText($('#slack').textContent); toast('Copied for Slack'); };
   $('#copy-md').onclick = () => { navigator.clipboard?.writeText($('#md').textContent); toast('Copied as Markdown'); };
@@ -323,14 +326,19 @@ async function runs() {
 async function render() {
   nav();
   const page = $('#page');
+  const token = ++S.renderToken;   // a slower, older render must not overwrite a newer one
   try {
-    if (S.view === 'client' && S.client) page.innerHTML = await client();
-    else if (S.view === 'issues') { page.innerHTML = await issues(); bindIssues(); }
-    else if (S.view === 'issue') { page.innerHTML = await issue(); bindIssue(); nav(); }
-    else if (S.view === 'agenda' && S.client) { page.innerHTML = await agenda(); bindAgenda(); }
-    else if (S.view === 'runs') page.innerHTML = await runs();
-    else page.innerHTML = await overview();
-  } catch (e) { page.innerHTML = `<div class="banner fail">Could not load this page: ${esc(e.message)}</div>`; }
+    let html, bind = null;
+    if (S.view === 'client' && S.client) html = await client();
+    else if (S.view === 'issues') { html = await issues(); bind = bindIssues; }
+    else if (S.view === 'issue') { html = await issue(); bind = () => { bindIssue(); nav(); }; }
+    else if (S.view === 'agenda' && S.client) { html = await agenda(); bind = bindAgenda; }
+    else if (S.view === 'runs') html = await runs();
+    else html = await overview();
+    if (token !== S.renderToken) return;
+    page.innerHTML = html;
+    if (bind) bind();
+  } catch (e) { if (token === S.renderToken) page.innerHTML = `<div class="banner fail">Could not load this page: ${esc(e.message)}</div>`; }
 }
 async function boot() {
   try { S.me = await api('/me'); } catch (e) { $('#page').innerHTML = `<div class="banner fail">The hub API is not reachable: ${esc(e.message)}</div>`; return; }

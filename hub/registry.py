@@ -115,8 +115,12 @@ def evaluate(snap: dict, reg: dict | None = None, today: date | None = None) -> 
                     r["note"] = f"Data as of {cctx.get('data_as_of')}."
             elif c["id"] == "COV-03":
                 r["checked"] = len(src.get("dashboard_list", []))
+                bad = ((snap.get("sisense") or {}).get("unreachable") or {}).get(client, [])
                 if not snap.get("sisense_available"):
                     r["status"] = "blocked"; r["note"] = "Sisense is not connected."
+                elif bad:
+                    r["status"] = "fail"; r["severity"] = "warning"; r["open"] = len(bad)
+                    r["note"] = "Could not read: " + ", ".join(bad)
             elif c["id"] == "COV-04":
                 r["checked"] = 1
                 if not snap.get("violet_available"):

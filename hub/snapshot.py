@@ -102,6 +102,7 @@ def build(fixture: bool = False) -> dict:
                      + ", ".join(f"{k} ({n})" for k, n in sorted(unsheeted_skipped.items(), key=lambda kv: -kv[1])))
     # Performance rows come from the delivery view, which names clients its own way.
     delivery_to_hub = {v.get("delivery_client", c): c for c, v in src["clients"].items()}
+    delivery_to_hub.update({c: c for c in src["clients"]})   # hub names are valid too
     skipped: dict[str, int] = {}
 
     def _map_kpi_rows(rows):
@@ -122,6 +123,7 @@ def build(fixture: bool = False) -> dict:
         pacing = _load("pacing", fixture)
     except Exception as e:
         notes.append(f"pacing: {e}")
+        failed_sections.append("pacing")
         pacing = []
 
     # What each check had to look at, per client (the run sheet shows "N rows checked")
@@ -142,8 +144,16 @@ def build(fixture: bool = False) -> dict:
     # dashboard figures are only as fresh as the last successful build.
     sis_cfg = src["sisense"]
     sis = SisenseClient(sis_cfg["base_url"], sis_cfg.get("secret_name") or None, sis_cfg.get("source_overrides"))
-    sisense_info: dict = {"available": sis.available(), "cube": sis_cfg.get("cube"), "last_build": None, "dashboards": {}}
+    sisense_info: dict = {"available": sis.available(), "cube": sis_cfg.get("cube"), "last_build": None, "dashboards": {},
+                          "unreachable": {}}
     if sis.available():
+        for c, v in src["clients"].items():
+            for d in v.get("dashboards", []):
+                try:
+                    sis.dashboard(d["id"])
+                except Exception as e:
+                    sisense_info["unreachable"].setdefault(c, []).append(d["label"])
+                    notes.append(f"sisense: {d['label']} ({d['id']}) could not be read: {str(e)[:120]}")
         try:
             fresh = sis.cube_freshness(sis_cfg.get("cube") or "BPD_MARKETING_MONITORING", sis_cfg.get("cube_max_age_hours", 30))
             sisense_info["last_build"] = fresh
@@ -161,10 +171,12 @@ def build(fixture: bool = False) -> dict:
                                           evidence=fresh))
         except Exception as e:
             notes.append(f"sisense: {e}")
+            failed_sections.append("sisense")
             for c, v in src["clients"].items():
                 for d in v.get("dashboards", []):
                     flags.extend(sis.unchecked_flags(c, d["label"]))
     else:
+        failed_sections.append("sisense")
         for c, v in src["clients"].items():
             for d in v.get("dashboards", []):
                 flags.extend(sis.unchecked_flags(c, d["label"]))

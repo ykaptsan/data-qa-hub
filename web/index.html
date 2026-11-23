@@ -237,7 +237,7 @@ footer { color: var(--muted); font-size: 12.5px; padding: 24px 0 40px; }
 <div id="toast" role="status" aria-live="polite"></div>
 
 <script>
-const S = { snap: null, view: 'overview', client: '', filter: '', cvOnly: false, q: '', expanded: false, sel: null, voice: 'slack', local: {}, focus: null };
+const S = { snap: null, view: 'overview', client: '', filter: '', cvOnly: false, q: '', expanded: false, sel: null, voice: 'slack', local: {}, focus: null, drafts: {} };
 const STATUS_LABEL = { pass: 'Passed', fail: 'Failed', blocked: 'Blocked', na: 'N/A', not_built: 'Not built' };
 const STATUS_ORDER = ['fail', 'blocked', 'not_built', 'na', 'pass'];
 const SEV = { client_visible: 'Client-visible', internal: 'Internal', warning: 'Warning' };
@@ -254,8 +254,12 @@ const isDone = (f) => f.state === 'done' || f.state === 'decided';
 const stateLabel = (f) => ({ open: 'Open', fixing: 'Being fixed', watching: 'Watching', done: 'Done', decided: 'Done', unchecked: 'Unchecked' })[f.state] || f.state;
 
 async function load() {
-  try { S.snap = await (await fetch('/api/snapshot')).json(); }
-  catch (e) { S.snap = { flags: [], clients: [], checks: { sections: [], checks: [], by_client: {}, tally: {}, total: {}, flag_check: {} }, sources: {}, as_of: '', notes: [] }; setNotice('The local API is not running, so nothing could be loaded. Start it with the qa-hub launch config.', true); }
+  const empty = { flags: [], clients: [], checks: { sections: [], checks: [], by_client: {}, tally: {}, total: {}, flag_check: {} }, sources: {}, as_of: '', notes: [] };
+  try {
+    const r = await fetch('/api/snapshot');
+    if (!r.ok) { const t = await r.text(); S.snap = empty; setNotice(`The hub answered ${r.status}: ${t.slice(0, 160)}. Run python -m hub.snapshot first.`, true); }
+    else { S.snap = Object.assign({}, empty, await r.json()); if (!S.snap.checks || !S.snap.checks.checks) S.snap.checks = empty.checks; }
+  } catch (e) { S.snap = empty; setNotice('The local API is not running, so nothing could be loaded. Start it with the qa-hub launch config.', true); }
   for (const f of S.snap.flags) if (S.local[f.id]) Object.assign(f, S.local[f.id]);
   S.flagById = Object.fromEntries(S.snap.flags.map((f) => [f.id, f]));
   $('#asof').textContent = `Data as of ${S.snap.as_of || '—'}${S.snap.mode && S.snap.mode.startsWith('fixture') ? ' (sample data)' : ''}`;
@@ -276,8 +280,8 @@ function route() {
   S.focus = null; S.sel = null;
   if ((m = h.match(/^([a-z0-9-]+)-check-([A-Z]+-\d+)$/)) && clientByKey(m[1])) { S.view = 'client'; S.client = clientByKey(m[1]); S.focus = m[2]; }
   else if ((m = h.match(/^flag-([0-9a-f]+)$/)) && S.flagById[m[1]]) { const f = S.flagById[m[1]]; S.view = 'client'; S.client = f.client; S.focus = checkOf(f); S.sel = f.id; }
-  else if (clientByKey(h)) { S.view = 'client'; S.client = clientByKey(h); }
   else if (['overview', 'remaining', 'checks', 'sources'].includes(h)) { S.view = h; }
+  else if (clientByKey(h)) { S.view = 'client'; S.client = clientByKey(h); }
   else { S.view = 'overview'; }
   renderAll();
   if (S.focus) requestAnimationFrame(() => { const el = document.querySelector(`.item[data-id="${S.focus}"]`); if (el) { el.classList.add('flash'); el.scrollIntoView({ block: 'start' }); } });
@@ -419,7 +423,7 @@ function detail(f) {
     <div style="display:grid;gap:10px;align-content:start">
       <div class="lbl" style="margin:0">Notes and decisions</div>
       <div class="notes">${notes.length ? notes.map((n) => `<div class="note">${esc(n.text || ({ done: 'Marked done', fixing: 'Marked as being fixed', watching: 'Marked to watch', open: 'Reopened' })[n.state] || '')}<small>${esc(n.state && n.text ? stateLabel({ state: n.state }) + ', ' : '')}${when(n.ts)}</small></div>`).join('') : '<div class="note" style="color:var(--muted)">No notes yet.</div>'}</div>
-      <label class="sr" for="note-${f.id}">Add a note</label><textarea class="note-in" id="note-${f.id}" placeholder="What was decided, who owns it, what changed"></textarea>
+      <label class="sr" for="note-${f.id}">Add a note</label><textarea class="note-in" id="note-${f.id}" placeholder="What was decided, who owns it, what changed">${esc(S.drafts[f.id] || '')}</textarea>
       <div class="rowb"><button class="ghost" type="button" data-addnote="${f.id}">Add note</button>
         <div class="seg">${isDone(f) ? '<button type="button" data-state="open">Reopen</button>' : `<button type="button" class="done" data-state="done">Mark done</button><button type="button" data-state="fixing">Being fixed</button><button type="button" data-state="watching">Watch it</button>${f.state !== 'open' ? '<button type="button" data-state="open">Back to open</button>' : ''}`}</div>
         <button class="ghost" type="button" data-close="1" style="margin-left:auto">Close</button></div>
@@ -431,11 +435,12 @@ async function save(f, patch) {
   catch (e) { toast('Saved here only: the API did not answer'); }
 }
 function addNote(f, text, state) {
-  text = (text || '').trim(); if (!text && !state) return;
+  text = (text || '').trim(); if (!text && !state) return Promise.resolve();
   const n = { ts: new Date().toISOString(), text: text || '', state: state || null };
   const patch = { notes: [...(f.notes || []), n] };
   if (state) { patch.state = state; patch.closed_at = state === 'done' ? n.ts : null; }
-  save(f, patch);
+  delete S.drafts[f.id];
+  return save(f, patch);
 }
 function toast(t) { const e = $('#toast'); e.textContent = t; e.classList.add('on'); setTimeout(() => e.classList.remove('on'), 1800); }
 
@@ -537,8 +542,9 @@ function bind() {
     const f = S.flagById[d.dataset.detail]; if (!f) return;
     d.querySelectorAll('[data-voice]').forEach((b) => b.onclick = () => { S.voice = b.dataset.voice; rerender(); });
     d.querySelector('[data-copy]').onclick = () => { navigator.clipboard?.writeText(voices(f)[S.voice]); toast('Copied'); };
-    d.querySelector('[data-addnote]').onclick = () => { const t = d.querySelector('textarea').value; if (!t.trim()) { toast('Write a note first'); return; } addNote(f, t, null); toast('Note added'); rerender(); };
-    d.querySelectorAll('[data-state]').forEach((b) => b.onclick = () => { const st = b.dataset.state; addNote(f, d.querySelector('textarea').value, st); toast(st === 'done' ? 'Marked done' : st === 'fixing' ? 'Marked as being fixed' : st === 'watching' ? 'Watching it' : 'Reopened'); if (st === 'done') S.sel = null; load(); });
+    d.querySelector('[data-addnote]').onclick = async () => { const t = d.querySelector('textarea').value; if (!t.trim()) { toast('Write a note first'); return; } await addNote(f, t, null); toast('Note added'); rerender(); };
+    d.querySelectorAll('[data-state]').forEach((b) => b.onclick = async () => { const st = b.dataset.state; await addNote(f, d.querySelector('textarea').value, st); toast(st === 'done' ? 'Marked done' : st === 'fixing' ? 'Marked as being fixed' : st === 'watching' ? 'Watching it' : 'Reopened'); if (st === 'done') S.sel = null; await load(); });
+    d.querySelector('textarea').oninput = (e) => { S.drafts[f.id] = e.target.value; };
     d.querySelector('[data-close]').onclick = () => { S.sel = null; rerender(); };
   });
   const sl = $('#copy-slack'); if (sl) sl.onclick = () => { const fl = S.snap.flags.filter((f) => !isDone(f) && f.severity === 'client_visible'); const t = `Data QA, ${S.snap.as_of}: ${plural(fl.length, 'flag')} need a decision.\n` + fl.slice(0, 12).map((f) => `• ${f.client}: ${f.title}`).join('\n'); navigator.clipboard?.writeText(t); toast('Copied for Slack'); };

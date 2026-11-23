@@ -1,0 +1,44 @@
+# Naming-convention specs, one per client. Owned by the data team.
+# positions: accepted counts of underscore-separated parts.
+# prefix_adtype: first part -> ad type the sheet's Ad Type column should show.
+_prefixes: &prefixes
+  FBStatic: Static
+  FBAnimated: Animation
+  FBVid: Video
+  FBCarousel: Carousel
+  BPost: Boosted Post
+  Display: Banner        # static or animated; the sheets use Display_ for both
+  DisplayAnimated: Animation
+  RMED: Rich Media
+  PVid: Video
+  OTT: Video
+  YTVid: Video
+  NextDoor: Static
+  PinterestStatic: Static
+  LIStatic: Static
+  RedditStatic: Static
+  Audio: Audio
+  PauseAd: Pause Ad
+  RM: Rich Media
+  NativeDisp: Static
+  LIVid: Video
+  DisplaySocial: Social Display
+adventhealth:
+  positions: [16]   # every live AdventHealth name on 2026-11-11 had 16 parts (design notes said 15); confirm with Yaniv
+  prefix_adtype: *prefixes
+adventist:
+  positions: [11, 12]
+  prefix_adtype: *prefixes
+ucsf:
+  positions: [11]
+  prefix_adtype: *prefixes
+  utm_medium_allowed:
+    meta-bpd: [social-paid]
+    nextdoor-bpd: [social-paid]
+    youtube-bpd: [video]
+cottage:
+  positions: [11]
+  prefix_adtype: *prefixes
+ucm:
+  positions: [16]   # every live UCM name on 2026-11-11 had 16 parts (design notes said 11-12); confirm with Yaniv
+  prefix_adtype: *prefixes

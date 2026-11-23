@@ -1,0 +1,6 @@
+.venv/
+__pycache__/
+data/snapshot.json
+data/decisions.json
+.env
+data/live/

@@ -1,0 +1,579 @@
+# Pipeline stages, in order. PROPOSED from Snowflake discovery on 2026-11-11.
+# Nothing in this file drives a client-visible flag until signed_off is true.
+signed_off: true
+signed_off_by: "Yaniv Kaptsan, 2026-11-11"
+stages:
+  - key: sheet
+    label: Traffic sheets
+    plain: What the traffic sheet says should be running
+    source: DB_BPD_P_RAW.TRACKER.V_TRACKER_TRAFFIC_ADS
+    match: naming_key
+  - key: ncwa
+    label: Naming conventions
+    plain: The naming-convention app has a record for the ad
+    source: DB_BPD_NCWA.PROD.DS_DIM_BPD
+    match: lower(naming convention)
+    note: UCSF SEM "needs to be added to the NCWA" lands here
+  - key: dim_all
+    label: Reporting dimensions
+    plain: The ad has its dimensions (client, campaign, creative) in DIM_ALL
+    source: DB_BPD_P_RAW.REPORTING_LEVEL02.DIM_ALL
+    match: lower(NAMINGCONVENTION)
+    note: UCSF rows "needs to be added to DIM UCSF" land here; XFACTS_AD holds the raw platform facts keyed by AD_KEY
+  - key: facts
+    label: Sisense data
+    plain: The ad has delivery rows in the facts view the Sisense cube is built from
+    source: DB_BPD_P_RAW.REPORTING_LEVEL02.V_FACTS_AD
+    match: lower(DIM_BPD_KEY) = lower(naming convention), via DIM_ALL.DIM_BPD_KEY
+    note: Added 2026-11-11. This is what the client sees on the dashboards (cube BPD_MARKETING_MONITORING, built 15:00 UTC).
+  - key: placement
+    label: Sisense placements
+    plain: The ad exists in the placement table Sisense joins on
+    source: DB_BPD_P_RAW.SEMANTIC.DIM_PLACEMENT
+    match: lower(NAMING_CONVENTION)
+  - key: dashboard
+    label: Violet's view
+    plain: Delivery rows for the ad reach the view Violet reads
+    source: DB_BPD_P_RAW.SEMANTIC.V_THIRDBASE_DAILY
+    match: lower(NAMING_CONVENTION) within the client
+    fresh_within_days: 5
+    note: >-
+      Found 2026-11-11 from the Sisense API (see dashboards below): the client dashboards do NOT read
+      V_THIRDBASE_DAILY. They read the ElastiCube BPD_MARKETING_MONITORING, rebuilt 15:00 UTC daily from
+      REPORTING_LEVEL02.V_FACTS_AD (facts) and REPORTING_LEVEL02.DIM_ALL (dimensions). V_THIRDBASE_DAILY is
+      what Violet reads. Yaniv decided 2026-11-11 to check both: see the `facts` stage above.
+# Search and YouTube: match on CAMPAIGN_ID / ad ID, not name (TRACKER.SEM_CAMPAIGNS).
+
+# ---- GENERATED below by scripts/build_table_map.py; edit above, rerun to refresh ----
+generated_on: '2026-11-11'
+cube:
+  title: BPD_MARKETING_MONITORING
+  oid: e4d628e0-0808-42cd-b7c7-ff2a919642cb
+  last_build:
+    status: done
+    type: full
+    source: scheduler
+    started: '2026-11-11T15:00:01.481Z'
+    completed: '2026-11-11T15:07:47.513Z'
+  tables:
+    DIM_ALL:
+      kind: base
+      snowflake:
+      - DB_BPD_P_RAW.REPORTING_LEVEL02.DIM_ALL
+    DIM_Ad_Type:
+      kind: custom
+      snowflake:
+      - DB_BPD_P_RAW.REPORTING_LEVEL02.V_DIM_AD_TYPE_PLUS
+      built_from:
+      - V_DIM_AD_TYPE_PLUS
+    DIM_Audience:
+      kind: custom
+      snowflake:
+      - DB_BPD_P_RAW.REPORTING_LEVEL02.V_DIM_AUDIENCE
+      built_from:
+      - V_DIM_AUDIENCE
+    DIM_BPD:
+      kind: custom
+      snowflake:
+      - DB_BPD_P_RAW.REPORTING_LEVEL02.V_DIM_BPD
+      built_from:
+      - V_DIM_BPD
+    DIM_Lead_Type:
+      kind: custom
+      snowflake:
+      - DB_BPD_P_RAW.REPORTING_LEVEL02.V_DIM_LEAD_TYPE
+      built_from:
+      - V_DIM_LEAD_TYPE
+    DIM_Prec2:
+      kind: custom
+      snowflake:
+      - DB_BPD_P_RAW.REPORTING_LEVEL02.V_DIM_PREC2
+      built_from:
+      - V_DIM_PREC2
+    DIM_Precision_Segment:
+      kind: custom
+      snowflake:
+      - DB_BPD_P_RAW.REPORTING_LEVEL02.V_DIM_PRECISION_SEGMENT
+      built_from:
+      - V_DIM_PRECISION_SEGMENT
+    DIM_UCSF_ATTR:
+      kind: custom
+      snowflake:
+      - DB_BPD_P_RAW.REPORTING_LEVEL02.V_DIM_UCSF
+      built_from:
+      - V_DIM_UCSF
+    Dim_Calendar:
+      kind: custom
+      snowflake:
+      - DB_BPD_P_RAW.REPORTING_LEVEL02.V_DIM_CALENDAR
+      built_from:
+      - V_DIM_CALENDAR
+    Dim_Security:
+      kind: custom
+      snowflake:
+      - DB_BPD_P_RAW.REPORTING_LEVEL02.V_DIM_SECURITY
+      built_from:
+      - V_DIM_SECURITY
+    FACTS_AD:
+      kind: custom
+      snowflake:
+      - DB_BPD_P_RAW.REPORTING_LEVEL02.V_FACTS_AD
+      built_from:
+      - V_FACTS_AD
+    FACTS_AD_Video:
+      kind: custom
+      snowflake:
+      - DB_BPD_P_RAW.REPORTING_LEVEL02.V_FACTS_AD
+      built_from:
+      - V_FACTS_AD
+    FACTS_Lead:
+      kind: custom
+      snowflake:
+      - DB_BPD_P_RAW.REPORTING_LEVEL02.V_FACTS_LEAD
+      built_from:
+      - V_FACTS_LEAD
+    FACT_GOOGLE_ANALYTICS_NEW:
+      kind: base
+      snowflake:
+      - DB_BPD_P_RAW.REPORTING_LEVEL02.FACT_GOOGLE_ANALYTICS_NEW
+    THIRDBASE_DAILY:
+      kind: base
+      snowflake:
+      - DB_MONITORING_D.CAMPAIGN.THIRDBASE_DAILY
+    V_ADOBE_CJA_CAMPAIGN_PERFORMANCE_MAPPED:
+      kind: base
+      snowflake:
+      - DB_BPD_P_RAW.REPORTING_LEVEL02.V_ADOBE_CJA_CAMPAIGN_PERFORMANCE_MAPPED
+    V_ADOBE_CJA_ROMI:
+      kind: base
+      snowflake:
+      - DB_BPD_P_RAW.REPORTING_LEVEL02.V_ADOBE_CJA_ROMI
+    V_DIM_AD_TYPE:
+      kind: base
+      snowflake:
+      - DB_BPD_P_RAW.REPORTING_LEVEL02.V_DIM_AD_TYPE
+    V_DIM_AD_TYPE_PLUS:
+      kind: base
+      snowflake:
+      - DB_BPD_P_RAW.REPORTING_LEVEL02.V_DIM_AD_TYPE_PLUS
+    V_DIM_AUDIENCE:
+      kind: base
+      snowflake:
+      - DB_BPD_P_RAW.REPORTING_LEVEL02.V_DIM_AUDIENCE
+    V_DIM_BPD:
+      kind: base
+      snowflake:
+      - DB_BPD_P_RAW.REPORTING_LEVEL02.V_DIM_BPD
+    V_DIM_CALENDAR:
+      kind: base
+      snowflake:
+      - DB_BPD_P_RAW.REPORTING_LEVEL02.V_DIM_CALENDAR
+    V_DIM_CLIENT_CAMPAIGN:
+      kind: base
+      snowflake:
+      - DB_BPD_P_RAW.REPORTING_LEVEL02.V_DIM_CLIENT_CAMPAIGN
+    V_DIM_LEAD_TYPE:
+      kind: base
+      snowflake:
+      - DB_BPD_P_RAW.REPORTING_LEVEL02.V_DIM_LEAD_TYPE
+    V_DIM_PREC2:
+      kind: base
+      snowflake:
+      - DB_BPD_P_RAW.REPORTING_LEVEL02.V_DIM_PREC2
+    V_DIM_PRECISION_SEGMENT:
+      kind: base
+      snowflake:
+      - DB_BPD_P_RAW.REPORTING_LEVEL02.V_DIM_PRECISION_SEGMENT
+    V_DIM_SECURITY:
+      kind: base
+      snowflake:
+      - DB_BPD_P_RAW.REPORTING_LEVEL02.V_DIM_SECURITY
+    V_DIM_UCSF:
+      kind: base
+      snowflake:
+      - DB_BPD_P_RAW.REPORTING_LEVEL02.V_DIM_UCSF
+    V_FACTS_AD:
+      kind: base
+      snowflake:
+      - DB_BPD_P_RAW.REPORTING_LEVEL02.V_FACTS_AD
+    V_FACTS_LEAD:
+      kind: base
+      snowflake:
+      - DB_BPD_P_RAW.REPORTING_LEVEL02.V_FACTS_LEAD
+    V_MISC:
+      kind: base
+      snowflake:
+      - DB_BPD_P_RAW.SUPERMETRICS_LEVEL_00.V_MISC
+dashboards:
+- id: 68f9228192c5a01c2ef86da2
+  client: Adventist Health
+  label: Adventist Core Campaign Trend DB
+  sisense_title: INTERNAL -  Adventist Core Campaign Trend DB
+  cube: BPD_MARKETING_MONITORING
+  widgets: 45
+  widgets_with_data: 40
+  cube_tables:
+  - table: DIM_Calendar
+    widgets: 36
+    built_from:
+    - V_DIM_CALENDAR
+    snowflake:
+    - DB_BPD_P_RAW.REPORTING_LEVEL02.V_DIM_CALENDAR
+  - table: FACTS_AD
+    widgets: 33
+    built_from:
+    - V_FACTS_AD
+    snowflake:
+    - DB_BPD_P_RAW.REPORTING_LEVEL02.V_FACTS_AD
+  - table: DIM_Ad_Type
+    widgets: 21
+    built_from:
+    - V_DIM_AD_TYPE_PLUS
+    snowflake:
+    - DB_BPD_P_RAW.REPORTING_LEVEL02.V_DIM_AD_TYPE_PLUS
+  - table: DIM_BPD
+    widgets: 19
+    built_from:
+    - V_DIM_BPD
+    snowflake:
+    - DB_BPD_P_RAW.REPORTING_LEVEL02.V_DIM_BPD
+  - table: DIM_ALL
+    widgets: 12
+    built_from: []
+    snowflake:
+    - DB_BPD_P_RAW.REPORTING_LEVEL02.DIM_ALL
+  - table: FACTS_Lead
+    widgets: 1
+    built_from:
+    - V_FACTS_LEAD
+    snowflake:
+    - DB_BPD_P_RAW.REPORTING_LEVEL02.V_FACTS_LEAD
+  snowflake_sources:
+  - DB_BPD_P_RAW.REPORTING_LEVEL02.DIM_ALL
+  - DB_BPD_P_RAW.REPORTING_LEVEL02.V_DIM_AD_TYPE_PLUS
+  - DB_BPD_P_RAW.REPORTING_LEVEL02.V_DIM_BPD
+  - DB_BPD_P_RAW.REPORTING_LEVEL02.V_DIM_CALENDAR
+  - DB_BPD_P_RAW.REPORTING_LEVEL02.V_FACTS_AD
+  - DB_BPD_P_RAW.REPORTING_LEVEL02.V_FACTS_LEAD
+  filters:
+  - '[DIM_Calendar.DATE (Calendar)]'
+  - '[DIM_ALL.CLIENT]'
+  - '[DIM_ALL.MARKET]'
+  - '[DIM_Ad_Type.Ad_Type_Channel]'
+  - '[DIM_BPD.bpd_Creative]'
+  - '[DIM_ALL.ADTYPE]'
+  - '[DIM_ALL.SUBMARKET]'
+  - '[DIM_ALL.CAMPAIGN]'
+  - '[DIM_ALL.VARIANT]'
+  - '[DIM_ALL.LANGUAGE]'
+  - '[DIM_BPD.bpd_AdType]'
+- id: 69cabc70a63c04003051b755
+  client: AdventHealth
+  label: CFD
+  sisense_title: INTERNAL - AH ER- Detailed CFD/EFD Precision
+  cube: BPD_MARKETING_MONITORING
+  widgets: 59
+  widgets_with_data: 48
+  cube_tables:
+  - table: FACTS_AD
+    widgets: 46
+    built_from:
+    - V_FACTS_AD
+    snowflake:
+    - DB_BPD_P_RAW.REPORTING_LEVEL02.V_FACTS_AD
+  - table: DIM_Calendar
+    widgets: 38
+    built_from:
+    - V_DIM_CALENDAR
+    snowflake:
+    - DB_BPD_P_RAW.REPORTING_LEVEL02.V_DIM_CALENDAR
+  - table: DIM_Ad_Type
+    widgets: 35
+    built_from:
+    - V_DIM_AD_TYPE_PLUS
+    snowflake:
+    - DB_BPD_P_RAW.REPORTING_LEVEL02.V_DIM_AD_TYPE_PLUS
+  - table: DIM_ALL
+    widgets: 32
+    built_from: []
+    snowflake:
+    - DB_BPD_P_RAW.REPORTING_LEVEL02.DIM_ALL
+  - table: DIM_Precision_Segment
+    widgets: 8
+    built_from:
+    - V_DIM_PRECISION_SEGMENT
+    snowflake:
+    - DB_BPD_P_RAW.REPORTING_LEVEL02.V_DIM_PRECISION_SEGMENT
+  snowflake_sources:
+  - DB_BPD_P_RAW.REPORTING_LEVEL02.DIM_ALL
+  - DB_BPD_P_RAW.REPORTING_LEVEL02.V_DIM_AD_TYPE_PLUS
+  - DB_BPD_P_RAW.REPORTING_LEVEL02.V_DIM_CALENDAR
+  - DB_BPD_P_RAW.REPORTING_LEVEL02.V_DIM_PRECISION_SEGMENT
+  - DB_BPD_P_RAW.REPORTING_LEVEL02.V_FACTS_AD
+  filters:
+  - '[DIM_ALL.CLIENT]'
+  - '[DIM_ALL.MARKET]'
+  - '[DIM_ALL.AUDIENCE]'
+  - '[DIM_ALL.CAMPAIGN]'
+  - '[Dim_Calendar.DATE (Calendar)]'
+  - '[DIM_Ad_Type.Ad_Type_Channel]'
+  - '[DIM_Calendar.DATE (Calendar)]'
+- id: 69cabc9ca63c04003051b7fd
+  client: AdventHealth
+  label: WFD
+  sisense_title: INTERNAL - AH ER- Detailed WFD 2.0 ED Precision
+  cube: BPD_MARKETING_MONITORING
+  widgets: 60
+  widgets_with_data: 49
+  cube_tables:
+  - table: FACTS_AD
+    widgets: 47
+    built_from:
+    - V_FACTS_AD
+    snowflake:
+    - DB_BPD_P_RAW.REPORTING_LEVEL02.V_FACTS_AD
+  - table: DIM_ALL
+    widgets: 37
+    built_from: []
+    snowflake:
+    - DB_BPD_P_RAW.REPORTING_LEVEL02.DIM_ALL
+  - table: DIM_Calendar
+    widgets: 36
+    built_from:
+    - V_DIM_CALENDAR
+    snowflake:
+    - DB_BPD_P_RAW.REPORTING_LEVEL02.V_DIM_CALENDAR
+  - table: DIM_Ad_Type
+    widgets: 35
+    built_from:
+    - V_DIM_AD_TYPE_PLUS
+    snowflake:
+    - DB_BPD_P_RAW.REPORTING_LEVEL02.V_DIM_AD_TYPE_PLUS
+  - table: DIM_Precision_Segment
+    widgets: 9
+    built_from:
+    - V_DIM_PRECISION_SEGMENT
+    snowflake:
+    - DB_BPD_P_RAW.REPORTING_LEVEL02.V_DIM_PRECISION_SEGMENT
+  snowflake_sources:
+  - DB_BPD_P_RAW.REPORTING_LEVEL02.DIM_ALL
+  - DB_BPD_P_RAW.REPORTING_LEVEL02.V_DIM_AD_TYPE_PLUS
+  - DB_BPD_P_RAW.REPORTING_LEVEL02.V_DIM_CALENDAR
+  - DB_BPD_P_RAW.REPORTING_LEVEL02.V_DIM_PRECISION_SEGMENT
+  - DB_BPD_P_RAW.REPORTING_LEVEL02.V_FACTS_AD
+  filters:
+  - '[DIM_ALL.CLIENT]'
+  - '[DIM_ALL.MARKET]'
+  - '[DIM_ALL.AUDIENCE]'
+  - '[DIM_ALL.CAMPAIGN]'
+  - '[Dim_Calendar.DATE (Calendar)]'
+  - '[FACTS_AD.Ad_LineItem]'
+- id: 69caf37ea63c04003051c165
+  client: AdventHealth
+  label: RMR
+  sisense_title: INTERNAL - AH ER-  Detailed RMR 2.0 ER Precision
+  cube: BPD_MARKETING_MONITORING
+  widgets: 69
+  widgets_with_data: 55
+  cube_tables:
+  - table: FACTS_AD
+    widgets: 53
+    built_from:
+    - V_FACTS_AD
+    snowflake:
+    - DB_BPD_P_RAW.REPORTING_LEVEL02.V_FACTS_AD
+  - table: DIM_Ad_Type
+    widgets: 43
+    built_from:
+    - V_DIM_AD_TYPE_PLUS
+    snowflake:
+    - DB_BPD_P_RAW.REPORTING_LEVEL02.V_DIM_AD_TYPE_PLUS
+  - table: DIM_Calendar
+    widgets: 40
+    built_from:
+    - V_DIM_CALENDAR
+    snowflake:
+    - DB_BPD_P_RAW.REPORTING_LEVEL02.V_DIM_CALENDAR
+  - table: DIM_All
+    widgets: 26
+    built_from: []
+    snowflake:
+    - DB_BPD_P_RAW.REPORTING_LEVEL02.DIM_ALL
+  - table: DIM_Precision_Segment
+    widgets: 15
+    built_from:
+    - V_DIM_PRECISION_SEGMENT
+    snowflake:
+    - DB_BPD_P_RAW.REPORTING_LEVEL02.V_DIM_PRECISION_SEGMENT
+  snowflake_sources:
+  - DB_BPD_P_RAW.REPORTING_LEVEL02.DIM_ALL
+  - DB_BPD_P_RAW.REPORTING_LEVEL02.V_DIM_AD_TYPE_PLUS
+  - DB_BPD_P_RAW.REPORTING_LEVEL02.V_DIM_CALENDAR
+  - DB_BPD_P_RAW.REPORTING_LEVEL02.V_DIM_PRECISION_SEGMENT
+  - DB_BPD_P_RAW.REPORTING_LEVEL02.V_FACTS_AD
+  filters:
+  - '[DIM_ALL.AUDIENCE]'
+  - '[DIM_ALL.CLIENT]'
+  - '[DIM_ALL.CAMPAIGN]'
+  - '[DIM_ALL.MARKET]'
+  - '[DIM_Calendar.DATE (Calendar)]'
+- id: 69de8d14a63c040030521f68
+  client: UCSF Health
+  label: UCSF client dashboard
+  sisense_title: INTERNAL - UCSF Campaign Dashboard (1)
+  cube: BPD_MARKETING_MONITORING
+  widgets: 41
+  widgets_with_data: 32
+  cube_tables:
+  - table: FACTS_AD
+    widgets: 25
+    built_from:
+    - V_FACTS_AD
+    snowflake:
+    - DB_BPD_P_RAW.REPORTING_LEVEL02.V_FACTS_AD
+  - table: DIM_ALL
+    widgets: 21
+    built_from: []
+    snowflake:
+    - DB_BPD_P_RAW.REPORTING_LEVEL02.DIM_ALL
+  - table: DIM_Ad_Type
+    widgets: 17
+    built_from:
+    - V_DIM_AD_TYPE_PLUS
+    snowflake:
+    - DB_BPD_P_RAW.REPORTING_LEVEL02.V_DIM_AD_TYPE_PLUS
+  - table: DIM_Calendar
+    widgets: 10
+    built_from:
+    - V_DIM_CALENDAR
+    snowflake:
+    - DB_BPD_P_RAW.REPORTING_LEVEL02.V_DIM_CALENDAR
+  - table: DIM_Precision_Segment
+    widgets: 6
+    built_from:
+    - V_DIM_PRECISION_SEGMENT
+    snowflake:
+    - DB_BPD_P_RAW.REPORTING_LEVEL02.V_DIM_PRECISION_SEGMENT
+  snowflake_sources:
+  - DB_BPD_P_RAW.REPORTING_LEVEL02.DIM_ALL
+  - DB_BPD_P_RAW.REPORTING_LEVEL02.V_DIM_AD_TYPE_PLUS
+  - DB_BPD_P_RAW.REPORTING_LEVEL02.V_DIM_CALENDAR
+  - DB_BPD_P_RAW.REPORTING_LEVEL02.V_DIM_PRECISION_SEGMENT
+  - DB_BPD_P_RAW.REPORTING_LEVEL02.V_FACTS_AD
+  filters:
+  - '[DIM_Ad_Type.Ad_Type_Channel]'
+  - '[DIM_ALL.UCSF_CAMPAIGN_LABEL]'
+  - '[DIM_ALL.CLIENT]'
+  - '[DIM_ALL.CAMPAIGN]'
+  - '[DIM_ALL.CREATIVE]'
+  - '[Dim_Calendar.DATE (Calendar)]'
+- id: 6a68db0de57060681f276f30
+  client: UChicago Medicine
+  label: UChicago Campaign Trend DB
+  sisense_title: INTERNAL -  UChicago Campaign Trend DB
+  cube: BPD_MARKETING_MONITORING
+  widgets: 45
+  widgets_with_data: 40
+  cube_tables:
+  - table: DIM_Calendar
+    widgets: 33
+    built_from:
+    - V_DIM_CALENDAR
+    snowflake:
+    - DB_BPD_P_RAW.REPORTING_LEVEL02.V_DIM_CALENDAR
+  - table: FACTS_AD
+    widgets: 31
+    built_from:
+    - V_FACTS_AD
+    snowflake:
+    - DB_BPD_P_RAW.REPORTING_LEVEL02.V_FACTS_AD
+  - table: DIM_ALL
+    widgets: 25
+    built_from: []
+    snowflake:
+    - DB_BPD_P_RAW.REPORTING_LEVEL02.DIM_ALL
+  - table: DIM_Ad_Type
+    widgets: 19
+    built_from:
+    - V_DIM_AD_TYPE_PLUS
+    snowflake:
+    - DB_BPD_P_RAW.REPORTING_LEVEL02.V_DIM_AD_TYPE_PLUS
+  - table: DIM_BPD
+    widgets: 5
+    built_from:
+    - V_DIM_BPD
+    snowflake:
+    - DB_BPD_P_RAW.REPORTING_LEVEL02.V_DIM_BPD
+  snowflake_sources:
+  - DB_BPD_P_RAW.REPORTING_LEVEL02.DIM_ALL
+  - DB_BPD_P_RAW.REPORTING_LEVEL02.V_DIM_AD_TYPE_PLUS
+  - DB_BPD_P_RAW.REPORTING_LEVEL02.V_DIM_BPD
+  - DB_BPD_P_RAW.REPORTING_LEVEL02.V_DIM_CALENDAR
+  - DB_BPD_P_RAW.REPORTING_LEVEL02.V_FACTS_AD
+  filters:
+  - '[DIM_Calendar.DATE (Calendar)]'
+  - '[DIM_ALL.MARKET]'
+  - '[DIM_Ad_Type.Ad_Type_Channel]'
+  - '[DIM_ALL.ADTYPE]'
+  - '[DIM_ALL.SUBMARKET]'
+  - '[DIM_ALL.CAMPAIGN]'
+  - '[DIM_ALL.VARIANT]'
+  - '[DIM_ALL.LANGUAGE]'
+  - '[DIM_ALL.CREATIVE]'
+  - '[DIM_ALL.CLIENT]'
+- id: 6a2842ace57060681f26632f
+  client: Cottage Health
+  label: Cottage Campaign Trend DB
+  sisense_title: INTERNAL -  Cottage Campaign Trend DB
+  cube: BPD_MARKETING_MONITORING
+  widgets: 46
+  widgets_with_data: 41
+  cube_tables:
+  - table: DIM_Calendar
+    widgets: 33
+    built_from:
+    - V_DIM_CALENDAR
+    snowflake:
+    - DB_BPD_P_RAW.REPORTING_LEVEL02.V_DIM_CALENDAR
+  - table: FACTS_AD
+    widgets: 32
+    built_from:
+    - V_FACTS_AD
+    snowflake:
+    - DB_BPD_P_RAW.REPORTING_LEVEL02.V_FACTS_AD
+  - table: DIM_BPD
+    widgets: 21
+    built_from:
+    - V_DIM_BPD
+    snowflake:
+    - DB_BPD_P_RAW.REPORTING_LEVEL02.V_DIM_BPD
+  - table: DIM_Ad_Type
+    widgets: 20
+    built_from:
+    - V_DIM_AD_TYPE_PLUS
+    snowflake:
+    - DB_BPD_P_RAW.REPORTING_LEVEL02.V_DIM_AD_TYPE_PLUS
+  - table: DIM_ALL
+    widgets: 8
+    built_from: []
+    snowflake:
+    - DB_BPD_P_RAW.REPORTING_LEVEL02.DIM_ALL
+  snowflake_sources:
+  - DB_BPD_P_RAW.REPORTING_LEVEL02.DIM_ALL
+  - DB_BPD_P_RAW.REPORTING_LEVEL02.V_DIM_AD_TYPE_PLUS
+  - DB_BPD_P_RAW.REPORTING_LEVEL02.V_DIM_BPD
+  - DB_BPD_P_RAW.REPORTING_LEVEL02.V_DIM_CALENDAR
+  - DB_BPD_P_RAW.REPORTING_LEVEL02.V_FACTS_AD
+  filters:
+  - '[DIM_BPD.bpd_Client]'
+  - '[DIM_Calendar.DATE (Calendar)]'
+  - '[DIM_BPD.bpd_Market]'
+  - '[DIM_BPD.bpd_SubMarket]'
+  - '[DIM_BPD.bpd_Campaign]'
+  - '[DIM_BPD.bpd_Variant]'
+  - '[DIM_BPD.bpd_Language]'
+  - '[DIM_BPD.bpd_Creative]'
+  - '[DIM_ALL.ADTYPE]'
+  - '[DIM_ALL.MARKET]'
+  - '[DIM_Ad_Type.Ad_Type_Channel]'
+  - '[DIM_BPD.bpd_AdType]'

@@ -1,0 +1,302 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Data QA Hub</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lato:wght@300;400;700&display=swap">
+<style>
+:root{
+  --bg:#F3F6F8;--panel:#FFFFFF;--line:#E2E7EE;--line2:#D9DFE7;--ink:#07284C;--ink2:#4C576E;--mute:#6B7589;
+  --tint:#DCE7EC;--soft:#F6F8FA;--green:#78BF26;--green2:#3F7A00;--greenbg:#EEF7E3;--amber:#B45309;--amberbg:#FFF4E5;
+  --on-ink:#FFFFFF;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)
+}
+:root[data-theme="dark"]{--bg:#0F1B2B;--panel:#152438;--line:#24354C;--line2:#2C3E57;--ink:#EAF0F6;--ink2:#C2CFDC;--mute:#8A9DB5;--tint:#1F3A55;--soft:#1A2B41;--greenbg:#1C3A14;--green2:#B5E27A;--amber:#F2B96B;--amberbg:#3A2A10;--on-ink:#0F1B2B;color-scheme:dark}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0F1B2B;--panel:#152438;--line:#24354C;--line2:#2C3E57;--ink:#EAF0F6;--ink2:#C2CFDC;--mute:#8A9DB5;--tint:#1F3A55;--soft:#1A2B41;--greenbg:#1C3A14;--green2:#B5E27A;--amber:#F2B96B;--amberbg:#3A2A10;--on-ink:#0F1B2B;color-scheme:dark}}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Lato,'Segoe UI',system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+a{color:var(--ink)}
+button{font:inherit;color:inherit;cursor:pointer}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--panel)}
+.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:9;background:var(--panel);border-bottom:1px solid var(--line)}
+.top .in{max-width:1180px;margin:0 auto;padding:0 28px;height:64px;display:flex;align-items:center;gap:28px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:16px;text-decoration:none;white-space:nowrap}
+.brand i{width:12px;height:12px;border-radius:50%;background:var(--green);display:inline-block}
+.menu{display:flex;gap:4px;margin-left:8px}
+.menu a{text-decoration:none;padding:8px 12px;border-radius:8px;font-size:14px;color:var(--ink2);white-space:nowrap}
+.menu a:hover{background:var(--soft);color:var(--ink)}
+.menu a.on{background:var(--tint);color:var(--ink);font-weight:700}
+.top .right{margin-left:auto;display:flex;align-items:center;gap:10px}
+.top input{height:36px;width:220px;padding:0 12px;border-radius:8px;border:1px solid var(--line2);background:var(--soft);font:inherit;font-size:14px;color:var(--ink)}
+.asof{font-size:12px;color:var(--mute);white-space:nowrap}
+@media (max-width:900px){.top input{display:none}.asof{display:none}.menu a{padding:8px 9px;font-size:13px}}
+@media (max-width:640px){.top .in{padding:0 16px;gap:12px}.menu{overflow:auto;margin-left:0}}
+.page{max-width:1180px;margin:0 auto;padding:36px 28px 80px;display:grid;gap:28px;align-content:start}
+@media (max-width:640px){.page{padding:24px 16px 60px}}
+.btn{height:40px;padding:0 14px;border-radius:8px;border:1px solid var(--line2);background:var(--panel);font-size:14px;color:var(--ink);display:inline-flex;align-items:center;gap:8px;text-decoration:none}
+.btn.p{background:var(--ink);color:var(--on-ink);border-color:var(--ink)}
+.btn.sm{height:32px;font-size:13px;padding:0 11px}
+.btn:focus-visible,.menu a:focus-visible,.flag:focus-visible,.cc:focus-visible,.stat:focus-visible{outline:2px solid var(--green);outline-offset:2px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+h1{margin:0;font-size:30px;font-weight:300;line-height:1.25;letter-spacing:-.01em;max-width:44ch}
+h2{margin:0;font-size:18px;font-weight:700}
+.sub{margin:6px 0 0;color:var(--mute);font-size:14px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px 22px}
+.card.pad0{padding:0;overflow:hidden}
+.card h2{margin-bottom:4px}
+.card .lede{margin:0 0 14px;font-size:13px;color:var(--mute)}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+@media (max-width:820px){.grid3{grid-template-columns:1fr}}
+.date{font-size:13px;color:var(--mute)}
+.stat{display:grid;gap:4px;padding:18px 20px;border-radius:14px;background:var(--panel);border:1px solid var(--line);text-decoration:none}
+.stat strong{font-size:40px;font-weight:300;line-height:1;font-variant-numeric:tabular-nums}
+.stat span{font-size:14px;color:var(--ink2)}
+.stat small{font-size:12px;color:var(--mute)}
+.stat:hover{border-color:var(--ink2)}
+.sec-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.sec-head a{font-size:13px;color:var(--ink2)}
+.cgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px}
+.cc{display:grid;gap:10px;padding:18px 20px;border-radius:14px;background:var(--panel);border:1px solid var(--line);text-decoration:none;text-align:left}
+.cc:hover{border-color:var(--ink2)}
+.cc b{font-size:16px}
+.cc .state{font-size:14px;color:var(--ink2)}
+.cc .state.ok{color:var(--green2)}
+.cc .state.warn{color:var(--amber)}
+.cc .meta{font-size:12px;color:var(--mute)}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:8px;vertical-align:-1px}
+.dot.ok{background:var(--green)}.dot.cv{background:var(--ink)}.dot.in{background:var(--ink2)}.dot.un{background:var(--amber)}
+.chip{display:inline-flex;align-items:center;height:24px;padding:0 9px;border-radius:999px;font-size:12px;font-weight:700;white-space:nowrap}
+.chip.client_visible{background:var(--ink);color:var(--on-ink)}
+.chip.internal{background:var(--tint);color:var(--ink)}
+.chip.warning{background:var(--greenbg);color:var(--green2)}
+.chip.unchecked{background:var(--amberbg);color:var(--amber)}
+.seg{display:inline-flex;border:1px solid var(--line2);border-radius:8px;overflow:hidden;background:var(--panel)}
+.seg button{height:34px;padding:0 12px;border:0;background:transparent;font-size:13px;color:var(--ink2)}
+.seg button.on{background:var(--tint);font-weight:700;color:var(--ink)}
+.list{display:grid;gap:6px}
+.flag{display:grid;grid-template-columns:110px minmax(0,1fr) 150px 90px;gap:14px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:11px 14px;text-align:left;width:100%;color:var(--ink)}
+.flag:hover{border-color:var(--ink2)}
+.flag b{display:block;font-weight:700;font-size:14px;line-height:1.35}
+.flag small{display:block;color:var(--mute);font-size:12px}
+.flag .st{font-size:12px;color:var(--mute);text-align:right}
+@media (max-width:900px){.flag{grid-template-columns:90px minmax(0,1fr)}.flag .cl,.flag .st{display:none}}
+.empty{padding:36px;text-align:center;color:var(--mute);border:1px dashed var(--line2);border-radius:12px}
+.flow{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+@media (max-width:820px){.flow{grid-template-columns:repeat(2,1fr)}}
+.node{background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:14px 16px;display:grid;gap:2px;align-content:start;text-align:left;width:100%;position:relative;font:inherit}
+.node small{font-size:12px;color:var(--mute)}
+.node strong{font-size:32px;font-weight:300;line-height:1.05;font-variant-numeric:tabular-nums}
+.node em{font-style:normal;font-size:12px;color:var(--ink2)}
+.node .drop{color:var(--amber);font-weight:700}
+button.node{border-color:var(--line2);background:var(--panel);color:var(--ink)}
+button.node:hover{border-color:var(--ink2)}
+button.node.on{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+.pill{display:inline-flex;align-items:center;gap:8px;height:30px;padding:0 6px 0 12px;border-radius:999px;background:var(--tint);font-size:13px}
+.pill button{height:22px;width:22px;border-radius:50%;border:0;background:var(--panel);font-size:13px;line-height:1;color:var(--ink)}
+.detail{grid-column:1/-1;background:var(--panel);border:1px solid var(--line);border-top:0;border-radius:0 0 12px 12px;margin:-7px 0 6px;padding:18px 20px 20px;display:grid;gap:14px}
+.flag.open{border-radius:10px 10px 0 0;border-color:var(--ink2)}
+.two{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:22px}
+@media (max-width:820px){.two{grid-template-columns:1fr}}
+.why{margin:0;font-size:14px;line-height:1.55}
+.lbl{font-size:12px;font-weight:700;color:var(--mute);margin-bottom:6px}
+.notes{display:grid;gap:8px}
+.note{background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:9px 12px;font-size:13px}
+.note small{display:block;color:var(--mute);font-size:11px;margin-top:3px}
+.done .flag{opacity:.75}
+.kv{display:grid;grid-template-columns:120px minmax(0,1fr);gap:10px;font-size:13px;padding:7px 0;border-top:1px solid var(--line);word-break:break-word}
+.kv small{color:var(--mute);font-size:13px}
+.journey{display:grid;grid-template-columns:repeat(5,1fr);gap:4px}
+.journey span{font-size:11px;padding:6px 4px;border-radius:6px;background:var(--greenbg);color:var(--green2);text-align:center;line-height:1.2}
+.journey span.stop{background:var(--amberbg);color:var(--amber);font-weight:700}
+.journey span.na{background:var(--soft);color:var(--mute)}
+.items{font-size:12px;color:var(--ink2);max-height:150px;overflow:auto;border:1px solid var(--line);border-radius:8px;padding:8px 10px;display:grid;gap:3px;word-break:break-all}
+.voice{border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.voice .tabs{display:flex;border-bottom:1px solid var(--line)}
+.voice .tabs button{flex:1;height:34px;border:0;background:var(--soft);font-size:12px}
+.voice .tabs button.on{background:var(--panel);font-weight:700}
+.voice p{margin:0;padding:12px;font-size:13px;line-height:1.5}
+textarea{width:100%;min-height:64px;border:1px solid var(--line2);border-radius:8px;padding:8px 10px;font:inherit;font-size:13px;background:var(--soft);color:var(--ink);resize:vertical}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--on-ink);padding:10px 16px;border-radius:8px;font-size:13px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:30}
+.toast.on{opacity:1}
+table{width:100%;border-collapse:collapse;font-size:13px;table-layout:fixed}
+th,td{text-align:left;padding:11px 16px;border-top:1px solid var(--line);vertical-align:middle;line-height:1.4}
+th{color:var(--mute);font-weight:700;border-top:0;background:var(--soft)}
+col.c1{width:46%}col.c2{width:27%}col.c3{width:27%}
+td .dot{vertical-align:0}
+.src-head{display:flex;align-items:center;justify-content:space-between;padding:16px 16px 14px}
+.src-head small{color:var(--mute);font-size:12px}
+.wrap{overflow-x:auto}
+.sr{position:absolute;left:-9999px}
+</style>
+</head>
+<body>
+<header class="top"><div class="in">
+  <a class="brand" href="#home"><i></i>Data QA Hub</a>
+  <nav class="menu" id="menu" aria-label="Main">
+    <a href="#home">Home</a><a href="#clients">Clients</a><a href="#flags">Flags</a><a href="#pipeline">Pipeline</a><a href="#agenda">Call agenda</a><a href="#done">Done</a><a href="#sources">Sources</a>
+  </nav>
+  <div class="right">
+    <label class="sr" for="q">Search</label>
+    <input id="q" type="search" placeholder="Search flags and campaigns">
+    <span class="asof" id="asof"></span>
+    <button class="btn sm" id="theme" type="button">Dark</button>
+  </div>
+</div></header>
+<main class="page" id="page"></main>
+<div class="toast" id="toast" role="status"></div>
+<script>
+const S={snap:null,sel:null,voice:'slack',local:{},sev:'',q:'',stage:'',lastHash:null};
+const SEV={client_visible:'Client-visible',internal:'Internal',warning:'Warning',unchecked:'Unchecked'};
+const STAGE_NAMES={sheet:'Traffic sheets',ncwa:'Naming app',dim_all:'Dimensions',facts:'Sisense data',placement:'Sisense placements',dashboard:"Violet's view",fresh:'Fresh this week'};
+const LAYER_NAMES={reconciliation:'Sheet vs data',pipeline:'Pipeline',performance:'Performance',spend:'Spend pacing'};
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const plural=(n,w)=>`${n} ${w}${n===1?'':w.endsWith('x')?'es':'s'}`;
+const slug=s=>s.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+const sevOf=f=>f.state==='unchecked'?'unchecked':f.severity;
+const bucket=f=>f.state==='unchecked'?'unchecked':(f.state==='done'||f.state==='decided')?'done':f.state==='fixing'?'fixing':(f.state==='watching'||f.severity==='warning')?'watching':f.severity==='internal'?'internal':'decide';
+const fmtVal=x=>{ if(typeof x==='number') return x.toLocaleString('en-US'); const m=/^(\d{4})-(\d{2})-(\d{2})/.exec(String(x)); if(m) return new Date(+m[1],+m[2]-1,+m[3]).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}); if(/^-?\d+(\.\d+)?$/.test(String(x))) return Number(x).toLocaleString('en-US',{maximumFractionDigits:2}); return x; };
+const niceDate=()=>new Date().toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'});
+
+async function load(){
+  if(window.__SNAPSHOT__) S.snap=window.__SNAPSHOT__;
+  else{ try{ S.snap=await (await fetch('/api/snapshot')).json(); }catch(e){ S.snap={flags:[],clients:[],per_client:{},stage_counts:{total:{},by_client:{}},stages:[],clean_clients:[],as_of:'',notes:[]}; } }
+  for(const f of S.snap.flags){ if(S.local[f.id]) Object.assign(f,S.local[f.id]); }
+  S.snap.clients.forEach(c=>{ if(!S.snap.per_client[c]) S.snap.per_client[c]={client_visible:0,internal:0,warning:0,unchecked:0}; });
+  $('#asof').textContent=`Data as of ${S.snap.as_of||'—'}${S.snap.mode==='fixture'?' (sample)':''}`;
+  route();
+}
+function flagsFor(client){ return S.snap.flags.filter(f=>(!client||f.client===client)&&bucket(f)!=='done'); }
+function doneFor(client){ return S.snap.flags.filter(f=>(!client||f.client===client)&&bucket(f)==='done'); }
+const when=ts=>new Date(ts).toLocaleString('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
+function openCount(client){ const fl=flagsFor(client); return {decide:fl.filter(f=>bucket(f)==='decide').length,fixing:fl.filter(f=>bucket(f)==='fixing').length,internal:fl.filter(f=>bucket(f)==='internal').length,watch:fl.filter(f=>bucket(f)==='watching').length,un:fl.filter(f=>bucket(f)==='unchecked').length}; }
+function clientState(c){ const o=openCount(c); if(o.decide) return ['cv',`${plural(o.decide,'flag')} to decide`,'']; if(o.internal||o.fixing) return ['in',`${plural(o.internal+o.fixing,'internal fix')}`,'']; if(o.watch) return ['in',`${plural(o.watch,'item')} to watch`,'']; if(o.un) return ['un','Some checks could not run','warn']; return ['ok','Clean','ok']; }
+
+const VIEWS={home,clients,flags,pipeline,agenda,sources,done};
+function route(){
+  const h=(location.hash||'#home').slice(1); let view=h, arg='';
+  if(h.startsWith('client-')){ view='client'; arg=S.snap.clients.find(c=>slug(c)===h.slice(7))||''; }
+  document.querySelectorAll('#menu a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+(view==='client'?'clients':view)));
+  const fn=view==='client'?client:(VIEWS[view]||home);
+  const changed=S.lastHash!==location.hash; if(changed){ S.stage=''; S.sel=null; if(view!=='flags'&&view!=='client'){ S.q=''; $('#q').value=''; } }
+  $('#page').innerHTML=fn(arg); bind(); if(changed) window.scrollTo(0,0); S.lastHash=location.hash;
+}
+window.addEventListener('hashchange',route);
+
+function home(){
+  const o=openCount(''); const top=flagsFor('').filter(f=>bucket(f)==='decide').slice(0,4); const dn=doneFor('').length;
+  const line=o.decide?`${o.decide} ${o.decide===1?'thing needs':'things need'} a decision today.`:'Nothing needs a decision today.';
+  return `<div><div class="date">${niceDate()}</div><h1>${line}</h1>
+    <p class="sub">${S.snap.clean_clients.length?plural(S.snap.clean_clients.length,'client')+' came through clean. ':'Every client has something open. '}${o.un?`${plural(o.un,'check')} could not run and ${o.un===1?'is':'are'} listed as unchecked, not passed.`:'Every check ran.'}</p></div>
+  <div class="grid3">
+    <a class="stat" href="#flags" data-view="decide"><strong>${o.decide}</strong><span>Need a decision</span><small>Client-visible and open</small></a>
+    <a class="stat" href="#flags" data-view="internal"><strong>${o.internal+o.fixing}</strong><span>Internal fixes</span><small>Sheets and naming, nothing the client sees</small></a>
+    <a class="stat" href="#flags" data-view="watching"><strong>${o.watch}</strong><span>Worth watching</span><small>No action yet</small></a>
+  </div>
+  ${dn?`<p class="sub" style="margin-top:-14px"><a href="#done">${plural(dn,'flag')} marked done</a></p>`:''}
+  <section><div class="sec-head"><h2>Start here</h2><a href="#flags">See every flag</a></div>
+    <div class="list" style="margin-top:12px">${top.length?top.map(flagRow).join(''):'<div class="empty">Nothing is waiting on you.</div>'}</div></section>
+  <section><div class="sec-head"><h2>Clients</h2><a href="#clients">All clients</a></div>
+    <div class="cgrid" style="margin-top:12px">${S.snap.clients.map(clientCard).join('')}</div></section>
+  <div class="row"><button class="btn" id="slack" type="button">Copy today's summary for Slack</button><a class="btn" href="#agenda">Open the call agenda</a><button class="btn" id="refresh" type="button">Refresh from Snowflake</button></div>`;
+}
+function clientCard(c){ const [k,txt,cls]=clientState(c); const src=(S.snap.sources||{})[c]||{};
+  return `<a class="cc" href="#client-${slug(c)}"><b>${esc(c)}</b><span class="state ${cls}"><i class="dot ${k}"></i>${txt}</span><span class="meta">${plural(src.sheets||0,'sheet')}${src.dashboards?', '+plural(src.dashboards,'dashboard'):''}</span></a>`; }
+function clients(){ return `<div><h1>Clients</h1><p class="sub">One page per client: what the sheets say, where the data is, and what is open.</p></div><div class="cgrid">${S.snap.clients.map(clientCard).join('')}</div>`; }
+function client(c){
+  if(!c) return `<div class="empty">That client isn't in the list.</div>`;
+  const o=openCount(c); const [k,txt]=clientState(c); const fl=flagsFor(c);
+  const line=o.decide?`${o.decide} ${o.decide===1?'thing needs':'things need'} a decision for ${esc(c)}.`:`${esc(c)}: ${txt.toLowerCase()}.`;
+  return `<div><div class="date"><a href="#clients" style="color:var(--mute);text-decoration:none">Clients</a> / ${esc(c)}</div><h1>${line}</h1>
+    <p class="sub">${o.internal+o.fixing?plural(o.internal+o.fixing,'internal fix')+'. ':''}${o.watch?plural(o.watch,'item')+' worth watching. ':''}${o.un?plural(o.un,'check')+' could not run.':''}</p></div>
+    ${flowCard(c)}
+    <section><div class="sec-head"><h2>Open flags</h2>${segHtml()}</div>${stagePill()}<div class="list" id="list" style="margin-top:12px">${listHtml(fl)}</div></section>`;
+}
+function flags(){ return `<div><h1>Flags</h1><p class="sub">Everything still open, most urgent first. Open one to see the evidence, add notes and mark it done.</p></div>
+  <div class="row">${segHtml()}<span id="count" style="color:var(--mute);font-size:13px"></span></div><div class="list" id="list">${listHtml(flagsFor(''))}</div>`; }
+function done(){ const fl=doneFor(''); return `<div><h1>Done</h1><p class="sub">${plural(fl.length,'flag')} marked done, most recent first. Open one to see its notes, or reopen it.</p></div><div class="list done" id="list">${fl.length?fl.slice().sort((a,b)=>(b.closed_at||'').localeCompare(a.closed_at||'')).map(flagRow).join(''):'<div class="empty">Nothing marked done yet.</div>'}</div>`; }
+function pipeline(){ return `<div><h1>Where the data is right now</h1><p class="sub">Every ad the sheets say is live, followed from the sheet to the client dashboards. The count drops where something stops.</p></div>${flowCard('','Each ad, stage by stage')}
+  ${S.stage?`<section><div class="sec-head"><h2>Flags at this stage</h2>${segHtml()}</div>${stagePill()}<div class="list" id="list" style="margin-top:12px">${listHtml(flagsFor('').filter(f=>f.layer==='pipeline'))}</div></section>`:''}
+  <div class="card"><h2>The stages</h2><p class="lede">${S.snap.table_map_signed_off?'Signed off.':'Proposed from Snowflake and not signed off yet, so pipeline flags stay warnings.'}</p>
+  <div class="wrap"><table><colgroup><col style="width:22%"><col style="width:40%"><col style="width:38%"></colgroup><tr><th>Stage</th><th>What it means</th><th>Where it lives</th></tr>${(S.snap.stages||[]).map(s=>`<tr><td><b>${esc(s.label)}</b></td><td>${esc(s.plain)}</td><td style="color:var(--mute)">${esc(s.source)}</td></tr>`).join('')}</table></div></div>`; }
+function agenda(){ const fl=flagsFor('').filter(f=>bucket(f)==='decide'); const by={}; fl.forEach(f=>(by[f.client]=by[f.client]||[]).push(f));
+  return `<div><h1>Call agenda</h1><p class="sub">What needs a decision on the next media-team call, grouped by client. Owners get decided on the call, not here.</p></div>
+  <div class="row"><button class="btn p" id="copyagenda" type="button">Copy the agenda</button></div>
+  ${Object.keys(by).length?Object.entries(by).map(([c,fs])=>`<section><h2>${esc(c)}</h2><div class="list" style="margin-top:10px">${fs.map(flagRow).join('')}</div></section>`).join(''):'<div class="empty">Nothing needs a decision. Short call.</div>'}`; }
+function sources(){ const src=S.snap.sources||{};
+  return `<div><h1>Sources</h1><p class="sub">The sheets and dashboards the hub reads, per client. The data team owns this list.</p></div>
+  ${S.snap.clients.map(c=>{const s=src[c]||{sheet_list:[],dashboard_list:[]};return `<div class="card pad0"><div class="src-head"><h2>${esc(c)}</h2><small>${plural((s.sheet_list||[]).length,'sheet')}, ${plural((s.dashboard_list||[]).length,'dashboard')}</small></div><div class="wrap"><table><colgroup><col class="c1"><col class="c2"><col class="c3"></colgroup><tr><th>Source</th><th>Kind</th><th>Status</th></tr>${(s.sheet_list||[]).map(x=>`<tr><td>${esc(x.label)}</td><td style="color:var(--mute)">${x.kind==='INTERNAL'?'Internal tracker':'Partner sheet'+(x.partner?', '+esc(x.partner):'')}</td><td>${x.loaded?'<i class="dot ok"></i>In Snowflake daily':'<i class="dot un"></i>Not loaded yet'}</td></tr>`).join('')}${(s.dashboard_list||[]).map(x=>{const m=((S.snap.sisense||{}).dashboards||{})[x.id]||{};const lb=(S.snap.sisense||{}).last_build||{};const built=lb.completed?('cube built '+String(lb.completed).slice(0,16).replace('T',' ')+' UTC'+(lb.stale?', stale':'')):'';return `<tr><td>${esc(x.label)}${/dashboard/i.test(x.label)?'':' dashboard'}${m.cube_tables?`<br><small style="color:var(--mute)">${m.widgets_with_data} of ${m.widgets} widgets read ${esc(m.cube_tables.join(', '))}<br>from ${esc((m.snowflake_sources||[]).map(v=>v.replace(/\s+#.*$/,'')).join(', ')||'?')}</small>`:''}</td><td style="color:var(--mute)">Sisense</td><td>${S.snap.sisense_available?'<i class="dot ok"></i>Connected'+(built?'<br><small style="color:var(--mute)">'+esc(built)+'</small>':''):'<i class="dot un"></i>Not connected'}</td></tr>`;}).join('')}</table></div></div>`;}).join('')}
+  <div class="card"><h2>Connections</h2><div class="kv"><small>Snowflake</small><span>${S.snap.mode==='live'?'Connected':'Sample snapshot, not connected'}</span></div><div class="kv"><small>Sisense</small><span>${S.snap.sisense_available?'Connected':'Not connected. Dashboard checks are reported as unchecked.'}</span></div><div class="kv"><small>Violet</small><span>${S.snap.violet_available?'Connected':'Not connected. Client wording uses a template.'}</span></div></div>`; }
+
+function flowCard(c,title){ const t=S.snap.stage_counts.total||{}; const cc=(c&&S.snap.stage_counts.by_client[c])||t;
+  const stages=[['sheet','Live on the sheets',cc.sheet],['dim_all','Have dimensions',cc.dim_all],['facts','In the Sisense data',cc.facts],['placement','In Sisense placements',cc.placement],['dashboard',"In Violet's view",cc.dashboard],['fresh','Fresh this week',cc.fresh]];
+  return `<div class="card"><h2>${title||'Where the data is'}</h2><p class="lede">${cc.sheet||0} ads are marked live on the sheets. ${cc.facts??'\u2014'} have data behind the Sisense dashboards, ${cc.dashboard||0} are in the view Violet reads, ${cc.fresh||0} with data from the last few days. Click a stage with a drop to see those flags. Search and YouTube match by ID and aren't counted here.</p>
+  <div class="flow">${stages.map(([k,l,n],i)=>{const prev=i?stages[i-1][2]:n;const drop=(prev||0)-(n||0);const click=i&&drop>0;
+    const inner=`<small>${l}</small><strong>${n??'\u2014'}</strong><em>${click?`<span class="drop">${drop} stop here</span>`:(i?'all through':'expected')}</em>`;
+    return click?`<button type="button" class="node ${S.stage===k?'on':''}" data-stage="${k}">${inner}</button>`:`<div class="node">${inner}</div>`;}).join('')}</div></div>`; }
+function stageMatch(f,k){ if(!k) return true; if(k==='fresh') return f.layer==='pipeline'&&f.stage==='dashboard'&&f.evidence&&f.evidence.last_delivery&&f.evidence.last_delivery!=='never'; return f.stage===k; }
+function stagePill(){ return S.stage?`<div class="row" style="margin-top:10px"><span class="pill">Showing flags that stop at: ${STAGE_NAMES[S.stage]}<button type="button" data-clearstage="1" aria-label="Clear stage filter">\u00d7</button></span></div>`:''; }
+function segHtml(){ return `<div class="seg" id="sevseg">${[['','All'],['client_visible','Client-visible'],['internal','Internal'],['warning','Warning'],['unchecked','Unchecked']].map(([k,l])=>`<button type="button" data-sev="${k}" class="${S.sev===k?'on':''}">${l}</button>`).join('')}</div>`; }
+function filtered(fl){ const q=S.q.toLowerCase(); return fl.filter(f=>(!S.sev||sevOf(f)===S.sev)&&stageMatch(f,S.stage)&&(!q||(f.title+' '+f.why+' '+f.campaign+' '+f.client+' '+(f.items||[]).join(' ')).toLowerCase().includes(q))); }
+function listHtml(fl){ const v=filtered(fl); setTimeout(()=>{const c=$('#count'); if(c) c.textContent=plural(v.length,'flag');},0); return v.length?v.map(flagRow).join(''):`<div class="empty">Nothing here.</div>`; }
+function flagRow(f){ const open=S.sel===f.id; return `<button type="button" class="flag ${open?'open':''}" data-sel="${f.id}" aria-expanded="${open}"><span><span class="chip ${sevOf(f)}">${SEV[sevOf(f)]}</span></span><span><b>${esc(f.title)}</b><small>${esc(f.client)}${f.campaign?', '+esc(f.campaign):''}${f.channel&&f.layer!=='pipeline'?', '+esc(f.channel):''}${f.items&&f.items.length>1?', '+plural(f.items.length,'ad'):''}</small></span><span class="cl" style="font-size:12px;color:var(--mute)">${f.layer==='pipeline'?(STAGE_NAMES[f.stage]||'Pipeline'):(LAYER_NAMES[f.layer]||f.layer)}</span><span class="st">${stateLabel(f)}</span></button>${open?detail(f):''}`; }
+const stateLabel=f=>({open:'Open',fixing:'Being fixed',watching:'Watching',done:'Done',decided:'Done',unchecked:'Unchecked'})[f.state]||f.state;
+
+function journey(f){ if(f.layer!=='pipeline') return ''; const order=['sheet','ncwa','dim_all','placement','dashboard']; const stop=order.indexOf(f.stage);
+  const known={sheet:'ok'}; if(f.kind==='STOPS_AT_PLACEMENT') known.dim_all='ok'; if(f.kind.includes('SHOULD_BE_LIVE')){ known.dim_all='ok'; known.placement='ok'; }
+  return `<div><div class="lbl">Where it stops</div><div class="journey">${order.map((k,i)=>{const st=i===stop?'stop':known[k]?'ok':'na';return `<span class="${st}">${STAGE_NAMES[k]}<br>${st==='stop'?'stops here':st==='ok'?'ok':'not checked'}</span>`;}).join('')}</div></div>`; }
+function voices(f){ const n=f.items?.length||1; return {
+  slack:`${f.client}: ${f.title}. ${f.why.split('. ')[0]}. Owner to be decided on the media call.`,
+  client:f.severity==='client_visible'?`We've spotted a reporting gap on ${f.campaign||'one campaign'}${n>1?` (${plural(n,'ad')})`:''} and are correcting it; the dashboard will update once the fix lands.`:`Internal only. Nothing to send the client for this one.`,
+  agenda:`${f.client} / ${f.campaign||f.layer}: ${f.title}. Decide: fix on the sheet, fix in the platform, or accept. Owner?`}; }
+function detail(f){ const ev=f.evidence||{}; const v=voices(f); const notes=f.notes||[];
+  return `<div class="detail" data-detail="${f.id}">
+  <div class="two"><div style="display:grid;gap:12px">
+    <div><div class="lbl">What the hub saw</div><p class="why">${esc(f.why)}</p></div>${journey(f)}
+    ${f.items&&f.items.length>1?`<div><div class="lbl">The ${plural(f.items.length,'ad')}</div><div class="items">${f.items.map(esc).join('<br>')}</div></div>`:''}
+    ${Object.keys(ev).some(k=>k!=='count'&&ev[k]!==null&&ev[k]!==''&&typeof ev[k]!=='object')?`<div><div class="lbl">Evidence</div>${Object.entries(ev).filter(([k,x])=>k!=='count'&&x!==null&&x!==''&&typeof x!=='object').map(([k,x])=>`<div class="kv"><small>${esc(k.replace(/_/g,' ').replace(' raw',''))}</small><span>${esc(fmtVal(x))}</span></div>`).join('')}</div>`:''}
+    <div><div class="lbl">Share it</div><div class="voice"><div class="tabs">${['slack','client','agenda'].map(k=>`<button type="button" data-voice="${k}" class="${S.voice===k?'on':''}">${{slack:'For Slack',client:'For the client',agenda:'For the agenda'}[k]}</button>`).join('')}</div><p>${esc(v[S.voice])}</p></div></div>
+    <div class="row"><button class="btn sm" type="button" data-copy="${f.id}">Copy this</button>${S.snap.violet_available?'':'<span style="font-size:12px;color:var(--mute)">Violet not connected: client wording is a template.</span>'}</div>
+  </div><div style="display:grid;gap:12px;align-content:start">
+    <div class="lbl" style="margin:0">Notes and decisions</div>
+    <div class="notes">${notes.length?notes.map(n=>`<div class="note">${esc(n.text||({done:'Marked done',fixing:'Marked as being fixed',watching:'Marked to watch',open:'Reopened'})[n.state]||'')}<small>${esc(n.state&&n.text?stateLabel({state:n.state})+', ':'')}${when(n.ts)}</small></div>`).join(''):'<div class="note" style="color:var(--mute)">No notes yet.</div>'}</div>
+    <label class="sr" for="note-${f.id}">Add a note</label><textarea id="note-${f.id}" placeholder="Add a note: what was decided, who owns it, what changed"></textarea>
+    <div class="row"><button class="btn sm" type="button" data-addnote="${f.id}">Add note</button></div>
+    <div class="row" style="padding-top:6px;border-top:1px solid var(--line)">
+      ${f.state==='done'||f.state==='decided'?`<button class="btn p sm" type="button" data-state="open">Reopen</button>`:`<button class="btn p sm" type="button" data-state="done">Mark done</button><button class="btn sm" type="button" data-state="fixing">Being fixed</button><button class="btn sm" type="button" data-state="watching">Watch it</button>${f.state!=='open'?'<button class="btn sm" type="button" data-state="open">Back to open</button>':''}`}
+      <button class="btn sm" type="button" data-close="1" style="margin-left:auto">Close</button>
+    </div></div></div></div>`; }
+function toggle(id){ S.sel=S.sel===id?null:id; route(); if(S.sel){ const el=document.querySelector(`[data-sel="${S.sel}"]`); if(el&&el.scrollIntoView) el.scrollIntoView({block:'nearest'}); } }
+async function save(f,patch){ Object.assign(f,patch); S.local[f.id]=Object.assign(S.local[f.id]||{},patch);
+  try{ await fetch(`/api/flags/${f.id}/decision`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({state:f.state,notes:f.notes||[],closed_at:f.closed_at||null})}); }catch(e){} }
+function addNote(f,text,state){ text=(text||'').trim(); if(!text&&!state) return; const n={ts:new Date().toISOString(),text:text||'',state:state||null}; const notes=[...(f.notes||[]),n]; const patch={notes}; if(state){ patch.state=state; patch.closed_at=state==='done'?n.ts:null; } save(f,patch); }
+function toast(t){ const e=$('#toast'); e.textContent=t; e.classList.add('on'); setTimeout(()=>e.classList.remove('on'),1600); }
+
+function bind(){
+  document.querySelectorAll('[data-sel]').forEach(b=>b.onclick=()=>toggle(b.dataset.sel));
+  const d=document.querySelector('[data-detail]'); if(d){ const f=S.snap.flags.find(x=>x.id===d.dataset.detail);
+    d.querySelectorAll('[data-voice]').forEach(b=>b.onclick=()=>{S.voice=b.dataset.voice;route();});
+    d.querySelector('[data-copy]').onclick=()=>{navigator.clipboard?.writeText(voices(f)[S.voice]);toast('Copied');};
+    d.querySelector('[data-addnote]').onclick=()=>{const t=d.querySelector('textarea').value; if(!t.trim()){toast('Write a note first');return;} addNote(f,t,null); toast('Note added'); route();};
+    d.querySelectorAll('[data-state]').forEach(b=>b.onclick=()=>{const st=b.dataset.state; const t=d.querySelector('textarea').value; addNote(f,t,st); toast(st==='done'?'Marked done':st==='fixing'?'Marked as being fixed':st==='watching'?'Watching it':'Reopened'); if(st==='done') S.sel=null; route();});
+    d.querySelector('[data-close]').onclick=()=>{S.sel=null;route();}; }
+  document.querySelectorAll('#sevseg button').forEach(b=>b.onclick=()=>{S.sev=b.dataset.sev;route();});
+  document.querySelectorAll('[data-stage]').forEach(b=>b.onclick=()=>{S.stage=S.stage===b.dataset.stage?'':b.dataset.stage;S.sel=null;route();const l=$('#list');if(l&&S.stage)l.scrollIntoView({block:'start',behavior:'smooth'});});
+  const cs=document.querySelector('[data-clearstage]'); if(cs) cs.onclick=()=>{S.stage='';route();};
+  document.querySelectorAll('[data-view]').forEach(a=>a.onclick=()=>{S.sev=a.dataset.view==='decide'?'client_visible':a.dataset.view==='internal'?'internal':a.dataset.view==='watching'?'warning':'';});
+  const sl=$('#slack'); if(sl) sl.onclick=()=>{const fl=flagsFor('').filter(f=>bucket(f)==='decide');const t=`Data QA, ${S.snap.as_of}: ${plural(fl.length,'flag')} need a decision.\n`+fl.slice(0,12).map(f=>`• ${f.client}: ${f.title}`).join('\n');navigator.clipboard?.writeText(t);toast('Copied for Slack');};
+  const ca=$('#copyagenda'); if(ca) ca.onclick=()=>{const fl=flagsFor('').filter(f=>bucket(f)==='decide');const t=`Media call agenda, ${S.snap.as_of}\n`+fl.map(f=>`• ${f.client} / ${f.campaign||f.layer}: ${f.title}`).join('\n');navigator.clipboard?.writeText(t);toast('Agenda copied');};
+  const rf=$('#refresh'); if(rf) rf.onclick=async()=>{toast('Refreshing from Snowflake…');try{const r=await (await fetch('/api/refresh',{method:'POST'})).json();toast(`Refreshed: ${plural(r.flags,'flag')}`);await load();}catch(e){toast('Refresh needs the local API running');}};
+}
+document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&S.sel){S.sel=null;route();} });
+$('#q').oninput=e=>{S.q=e.target.value; if(location.hash!=='#flags'&&!location.hash.startsWith('#client-')) location.hash='#flags'; else route();};
+const root=document.documentElement,themeBtn=$('#theme');
+function applyTheme(t){root.dataset.theme=t;themeBtn.textContent=t==='dark'?'Light':'Dark';try{localStorage.setItem('qa-theme',t);}catch(e){}}
+try{applyTheme(localStorage.getItem('qa-theme')||'light');}catch(e){applyTheme('light');}
+themeBtn.onclick=()=>applyTheme(root.dataset.theme==='dark'?'light':'dark');
+load();
+</script>
+</body>
+</html>

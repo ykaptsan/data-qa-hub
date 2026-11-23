@@ -1,0 +1,74 @@
+[
+ {
+  "client": "UCSF Health",
+  "sheet": "FY27 tracker",
+  "tab": "Campaign Tracker",
+  "row_num": 6,
+  "severity": "warn",
+  "code": "BAD_MONEY",
+  "detail": "gross_budget: 'NET'"
+ },
+ {
+  "client": "UCSF Health",
+  "sheet": "FY27 tracker",
+  "tab": "Orthopedic Menopause Webinar",
+  "row_num": 8,
+  "severity": "info",
+  "code": "DATE_FROM_TEXT",
+  "detail": "launch_date: 'OG Launch Date: 10/27/2026 Relaunch Date: 11/2' read as 2026-10-27"
+ },
+ {
+  "client": "UCSF Health",
+  "sheet": "FY27 tracker",
+  "tab": "Orthopedic Menopause Webinar",
+  "row_num": 8,
+  "severity": "warn",
+  "code": "END_BEFORE_LAUNCH",
+  "detail": "2026-11-29 -> 2026-11-10"
+ },
+ {
+  "client": "AdventHealth",
+  "sheet": "RMR ER 2026",
+  "tab": "Campaign Tracker",
+  "row_num": 3,
+  "severity": "info",
+  "code": "DATE_CLAMPED",
+  "detail": "end_date: '4/31/27' read as 2027-04-30"
+ },
+ {
+  "client": "AdventHealth",
+  "sheet": "RMR ER 2026",
+  "tab": "Internal Traffic Sheet",
+  "row_num": 41,
+  "severity": "warn",
+  "code": "BAD_DATE",
+  "detail": "created: '100 Health Park Drive, Louisville, CO 80027'"
+ },
+ {
+  "client": "Cottage Health",
+  "sheet": "2026 tracker",
+  "tab": "MTD 1",
+  "row_num": 14,
+  "severity": "info",
+  "code": "AD_NAME_SHAPE",
+  "detail": "Display_COT_CA_SB_NA_Meet_the_Doctor_Dr_Stull_160x600_Learn_More_NA_ENG has 15 parts, expected [11]"
+ },
+ {
+  "client": "Cottage Health",
+  "sheet": "2026 tracker",
+  "tab": "Urgent Care",
+  "row_num": 9,
+  "severity": "info",
+  "code": "NO_AD_NAME",
+  "detail": "naming convention: \"Display_Cot_CA_SB_NA_UrgentCare_Life'sBigEvents_300x250_LearnMore_NA_Eng\\nDisplay\""
+ },
+ {
+  "client": "Cottage Health",
+  "sheet": "2026 tracker",
+  "tab": "Heart",
+  "row_num": 22,
+  "severity": "info",
+  "code": "LIVE_AFTER_END",
+  "detail": "Buyer Status Live, ended 2026-03-31"
+ }
+]

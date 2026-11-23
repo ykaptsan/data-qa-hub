@@ -1,0 +1,85 @@
+# Data QA Hub — source registry. The data team owns this file.
+# Sheet IDs are stable; titles drift, so never look sheets up by title.
+# `loaded: true` means the 12:00 UTC loader already lands this sheet in
+# DB_BPD_P_RAW.TRACKER. Sheets with `loaded: false` still need adding to it.
+
+snowflake:
+  database: DB_BPD_P_RAW
+  tracker_schema: TRACKER             # sheets, loaded daily
+  reporting_schema: REPORTING_LEVEL02 # XFACTS_AD, DIM_ALL
+  semantic_schema: SEMANTIC           # what Sisense reads (V_THIRDBASE_DAILY)
+  ncwa_database: DB_BPD_NCWA          # naming-convention web app (DS_DIM_BPD)
+
+clients:
+  Adventist Health:          # Adventist Health West
+    delivery_client: Adventist Health
+    naming_spec: adventist
+    sheets:
+      - {id: 10U3EBRcpcK8RL6vC6Kqzo-fECiqfVNhKUJGCcLC3MCw, label: Core tracker, kind: INTERNAL, loaded: true}
+      - {id: 1WHcXChwuzUC2kZiShCHAxnn76BrvZqgI7bnCMSOKtMY, label: Cadent external, kind: PARTNER, partner: Cadent, loaded: true}
+      - {id: 1r2lABg_ZGeW-f5MdGStezS17VgSOTi5YW2LO-1EenGE, label: BrkThru external, kind: PARTNER, partner: BrkThru, loaded: true}
+    dashboards:
+      - {id: 68f9228192c5a01c2ef86da2, label: Adventist Core Campaign Trend DB}   # was unlabelled; title read from Sisense 2026-11-11
+
+  AdventHealth:              # Florida / Colorado ER (CFD/EFD, WFD, RMR, GA)
+    delivery_client: AdventHealth
+    naming_spec: adventhealth
+    sheets:
+      - {id: 1NxWXNhnqQEcQK3v0nS2WMDokjIt_egiOF3ujoA3bXYA, label: CFD/EFD ER 2026, kind: INTERNAL, loaded: false}
+      - {id: 1bhKBGefqKVZm3T_ngWDU3JmTx5MbzQXDDWdKiwHDtHg, label: RMR ER 2026, kind: INTERNAL, loaded: true}
+      - {id: 1hcPrMnHxIYb0V90Vk2ezxC8UPne6xkZhqW0DTK2sN6Y, label: RMR BrkThru external, kind: PARTNER, partner: BrkThru, loaded: true}
+      - {id: 1KPOubG0cKLSIGTxjfn4E9vyvvJF3-U-u_XZ6IUYUchM, label: WFD 2026, kind: INTERNAL, loaded: false}
+      - {id: 1r1N2D14v8ArvJdDo4y1d5D3kEyE9miS-AeAlsAFNbO0, label: WFD BrkThru external, kind: PARTNER, partner: BrkThru, loaded: false}
+      - {id: 1UWIcO4AgoZu_qV3CxGuLcUwfztbTu3YeMYVr42KosM8, label: CFD/EFD 2027, kind: INTERNAL, loaded: false}
+      - {id: 1VBg0-DrDm9IMTABEywtjKkSRRDuimGSkbL5WqjZCX-A, label: GA 2027, kind: INTERNAL, loaded: false}
+    dashboards:
+      - {id: 69cabc70a63c04003051b755, label: CFD}
+      - {id: 69cabc9ca63c04003051b7fd, label: WFD}
+      - {id: 69caf37ea63c04003051c165, label: RMR}
+
+  UCSF Health:
+    delivery_client: UCSF Health
+    naming_spec: ucsf
+    sheets:
+      - {id: 1HlVIcpkvUGRyq4THSqmr541NSnS15HsMwIsdXi1FPY0, label: FY27 tracker, kind: INTERNAL, loaded: true}
+      - {id: 13NQtmInrmCKwRq2xs4iwerPFaaL_ie7Q41euszw1S_c, label: FY27 BrkThru external, kind: PARTNER, partner: BrkThru, loaded: true}
+      - {id: 1RxPR4FiACX1O0F8ciFzL4mpRO-fGEJvm7srRDcN8mMs, label: FY27 Cadent external, kind: PARTNER, partner: Cadent, loaded: true}
+    dashboards:
+      - {id: 69de8d14a63c040030521f68, label: UCSF client dashboard}
+
+  UChicago Medicine:
+    delivery_client: University Of Chicago Medicine   # name used in SEMANTIC.V_THIRDBASE_DAILY
+    naming_spec: ucm
+    sheets:
+      - {id: 1mMCa79R7av0AR6t86D_LHzNDiWptW4SOrXeIrKvBIM8, label: 2026 tracker, kind: INTERNAL, loaded: true}
+      - {id: 15G35pQc2y-HqrJZAaM8TwGSrw565jf7Yb2K-euZZ2DM, label: Brkthru external, kind: PARTNER, partner: BrkThru, loaded: true}
+      - {id: 1m2-thmC3mz-WTKVcv4mNbOQdZ5L3702n9ML1SpsGAvs, label: Doximity external, kind: PARTNER, partner: Doximity, loaded: false}
+      - {id: 1crrgIh55n5QPBlOL_5HYUuIE8z21m1HXdXISqmExBhU, label: Medscape external, kind: PARTNER, partner: Medscape, loaded: false}
+      - {id: 1kbqNXIC5knLmtx2EZHnfog_cbcVqDwg6tUcKQUMCX_Y, label: BPD + UCM tracker, kind: INTERNAL, loaded: false}
+    dashboards:
+      - {id: 6a68db0de57060681f276f30, label: UChicago Campaign Trend DB}   # confirmed by Yaniv 2026-11-11
+
+  Cottage Health:
+    delivery_client: Cottage Health
+    naming_spec: cottage
+    sheets:
+      - {id: 1kzPIcxwpuMW7SQXox5Rpn2XXspJw_65dAyDeIN-u-Nw, label: 2026 tracker, kind: INTERNAL, loaded: true}
+      - {id: 1zwg3w3y4TcvXkO_7jt-SUbsYlyQY_GGJcp-gc7K9eMQ, label: Cadent external, kind: PARTNER, partner: Cadent, loaded: true}
+      - {id: 1g7cEFiCvB9SVeNw71AjWZFuLwIK-xI9QarUxNQok96g, label: Audio external, kind: PARTNER, partner: Audacy, loaded: false}
+    dashboards:
+      - {id: 6a2842ace57060681f26632f, label: Cottage Campaign Trend DB}   # was unlabelled; title read from Sisense 2026-11-11
+
+unlabelled_dashboards: []     # both former entries were assigned from their Sisense titles on 2026-11-11 (see Cottage and Adventist above)
+
+sisense:
+  base_url: https://bpdhealthcare.sisense.com
+  secret_name: ""   # or set SISENSE_SECRET_NAME; the token itself is never stored here
+  cube: BPD_MARKETING_MONITORING   # the one ElastiCube every client dashboard reads; rebuilt 15:00 UTC daily
+  cube_max_age_hours: 30           # flag the dashboards as stale when the last successful build is older than this
+  source_overrides:                # cube base table -> Snowflake name, where the cube's own record is wrong or missing
+    V_FACTS_AD: DB_BPD_P_RAW.REPORTING_LEVEL02.V_FACTS_AD   # cube records schema "DB_BPD_P_RAW"; REPORTING_LEVEL02 (88 cols) is the match, SUPERMETRICS_LEVEL_01 (83) is not
+    THIRDBASE_DAILY: DB_MONITORING_D.CAMPAIGN.THIRDBASE_DAILY # separate connection "Competitor_Analysis 1"; no widget reads it
+violet:
+  base_url: https://violet.bpdhealth.com     # LibreChat; email/password login enabled
+  mode: stub        # stub | service  (service = hub signs in with its own account; see hub/violet_client.py)
+  spec: bpd-ai-thirdbase                     # the agent that queries SEMANTIC.V_THIRDBASE_DAILY

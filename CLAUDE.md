@@ -46,12 +46,12 @@ Built to Yaniv's brief as an isolated replacement: `hub2/` package, port 8788 (`
 ## Connections
 - Snowflake: env vars (README). Account jorpyye-pt10457 (locator LX74590, GCP us-central1). Browser SSO does NOT work on this account; password + MFA does (the client caches the MFA approval).
 - Sisense: https://bpdhealthcare.sisense.com. Token in AWS Secrets Manager; find with list-secrets (name contains "isense"), set SISENSE_SECRET_NAME. Dashboards: CFD 69cabc70a63c04003051b755, WFD 69cabc9ca63c04003051b7fd, RMR 69caf37ea63c04003051c165, UCSF client 69de8d14a63c040030521f68. Titles read from Sisense 2026-11-11: 6a68db0de57060681f276f30 is "UChicago Campaign Trend DB" (Yaniv confirmed 2026-11-11; the design notes had it wrong as a UCSF QA duplicate), 6a2842ace57060681f26632f is "Cottage Campaign Trend DB", 68f9228192c5a01c2ef86da2 is "Adventist Core Campaign Trend DB"; config/sources.yaml now lists them under those clients.
-- Violet: https://violet.bpdhealth.com, a LibreChat deployment. Email/password login at POST /api/auth/login; chat at POST /api/agents/chat/bpd with spec bpd-ai-thirdbase; messages at GET /api/messages/<conversationId>. Hub service account credentials are in AWS Secrets Manager as `violet/qa-hub-login` (JSON with email, password). Set VIOLET_MODE=service, VIOLET_SECRET_NAME=violet/qa-hub-login. Verified she queries V_THIRDBASE_DAILY and matched Snowflake to the cent on a test.
+- Violet: since 2026-11-24 the hub uses her Gateway API (wiki: github.com/bpd-dsa/violet/wiki/Gateway-API; private, read it in Chrome). OpenAI-compatible POST {base}/v1/chat/completions, model thirdbase-prod-native, headers x-api-key (shared key in AWS SSM us-east-2: dev /violet/dev/STRATEGIST_API_KEY, prod /strategist/API_KEY; read at run time, never stored), x-user-id (dev: eval_data_qa_hub; prod needs the hub's own Violet user _id, not created yet), x-conversation-id (uuid per ask). Dev https://dev-violet.bpdhealth.com/v1, prod https://violet.bpdhealth.com/v1. hub/violet_client.py; `python -m hub.violet_client probe|ask`. Verified on dev 2026-11-24. The old LibreChat login path and the `violet/qa-hub-login` secret are no longer used.
 - Sheet IDs per client: config/sources.yaml. Seven sheets are `loaded: false` and need adding to the TRACKER loader.
 
 ## Pending with Yaniv
 - Snowflake login for the hub itself: browser SSO is not enabled on the account (error 390190). Until a password or service user is set in .env, pull rows with the Snowflake connector in Claude and run `python -m hub.snapshot --from data/live`.
-- Violet: `violet/qa-hub-login` currently holds Yaniv's own login, not a dedicated hub user.
+- Violet on prod needs a Violet user for the hub (its Mongo _id goes in VIOLET_USER_ID); ask Drew. Dev works with the eval_ test id.
 - Who owns the TRACKER loader; add the seven unloaded sheets.
 
 ## Working style

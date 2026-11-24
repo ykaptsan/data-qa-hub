@@ -50,13 +50,18 @@ Tests: `pytest -q`
    in `config/sources.yaml`). The snapshot flags CUBE_STALE when the cube's
    last successful build is older than `sisense.cube_max_age_hours`.
    The token is read at runtime and never written to disk or chat.
-2. **Violet.** She runs on LibreChat with email/password login, so the hub
-   signs in with its own account: create a user for the hub (e.g.
-   qa-hub@bpdhealth.com) in Violet, put the email and password in AWS Secrets
-   Manager, then set `VIOLET_MODE=service` and `VIOLET_SECRET_NAME=<name>`.
-   `hub/violet_client.py` logs in, sends the prompt to the `bpd-ai-thirdbase`
-   agent, and polls for the answer. Until the account exists she is stubbed
-   and the hub says so.
+2. **Violet.** The hub talks to her Gateway API (OpenAI-compatible,
+   `POST /v1/chat/completions`, model `thirdbase-prod-native`; wiki page
+   "Gateway API" in bpd-dsa/violet). No login: one shared key per environment,
+   read from AWS SSM at run time (`/violet/dev/STRATEGIST_API_KEY` on dev,
+   `/strategist/API_KEY` on prod, region us-east-2) and never written to disk.
+   `.env`: `VIOLET_MODE=gateway`, `VIOLET_GATEWAY_ENV=dev|prod`,
+   `VIOLET_USER_ID` (the Violet user the runs are logged under; on dev the
+   test id `eval_data_qa_hub` gets the internal data policy, on prod it must be
+   the hub's own Violet user `_id`). Check it with
+   `python -m hub.violet_client probe` (no agent run) or
+   `python -m hub.violet_client ask "..."` (one run; runs cost money, keep them
+   few). Build against dev; switch to prod when the hub goes live.
 3. **Sheets not yet loaded.** `config/sources.yaml` marks seven sheets
    `loaded: false` (CFD/EFD 2026, WFD 2026 + BrkThru, 2027 CFD/EFD and GA,
    UCM Doximity/Medscape, BPD+UCM, Cottage Audio). Add them to the TRACKER

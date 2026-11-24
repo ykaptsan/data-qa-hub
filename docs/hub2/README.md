@@ -124,7 +124,7 @@ clients; the fixture set exists for the demo and the tests. Sisense cube freshne
    → `config/hub2.yaml`. **Nextdoor KPI** confirmation.
 6. **Unloaded sheets** (AdventHealth CFD/WFD/GA, UCM Doximity/Medscape/BPD+UCM, Cottage Audio) added to the
    TRACKER loader; until then they show as missing-tracker-row issues and a Sources warning.
-7. A **dedicated Violet account** and the **planned rotation dates** column if rotation timing is wanted.
+7. A **Violet user for the hub on prod** (its `_id` in `VIOLET_USER_ID`; the gateway key is already read from SSM) and the **planned rotation dates** column if rotation timing is wanted.
 
 ## What replaced what
 

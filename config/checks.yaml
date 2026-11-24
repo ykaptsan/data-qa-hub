@@ -514,11 +514,11 @@ checks:
   - id: COV-04
     section: coverage
     title: Violet is reachable
-    criteria: The hub signed in to Violet with the hub account, so client wording can use her context.
+    criteria: The hub reached Violet's Gateway API with the shared key (read from AWS SSM at run time, never stored) and the ThirdBase model is listed, so performance context and client wording can use her answers. Her answers stay context, never the check result.
     direction: snowflake
-    sources: [Violet /api/auth/login]
+    sources: [Violet gateway /v1/models, /v1/about]
     kinds: []
     severity: warning
     cadence: daily
     status: built
-    pass_when: Login succeeded this run.
+    pass_when: The gateway answered /v1/about with the hub's key and lists the ThirdBase model this run.

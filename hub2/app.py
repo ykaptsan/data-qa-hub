@@ -182,7 +182,8 @@ def make_app(mode: str = "live", data_path: str | None = None, store: Store | No
 
     @app.get("/api/health")
     def health():
-        return {"ok": True, "mode": mode, "store": store.path}
+        from .engine import violet_status
+        return {"ok": True, "mode": mode, "store": store.path, "violet": violet_status()}
 
     @app.get("/")
     def index():

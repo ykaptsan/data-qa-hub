@@ -14,7 +14,7 @@ from pathlib import Path
 from . import checks, config, performance
 from .flags import Flag, unchecked
 from .sisense_client import SisenseClient
-from .violet_client import VioletClient
+from . import violet_client
 
 ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / "data"
@@ -187,7 +187,7 @@ def build(fixture: bool = False) -> dict:
                                                "cube_tables": [t["table"] for t in d.get("cube_tables", [])],
                                                "snowflake_sources": d.get("snowflake_sources", [])}
 
-    violet = VioletClient(src["violet"]["base_url"], src["violet"].get("mode", "stub"))
+    violet = violet_client.from_config(src).probe()   # cheap: /models and /about, no agent run
 
     # One flag per problem, not one per row
     flags = checks.group_row_flags(checks.drop_loader_duplicates(flags))
@@ -210,7 +210,8 @@ def build(fixture: bool = False) -> dict:
         "as_of": date.today().isoformat(),
         "mode": "fixture" if fixture else ("live" if ROWS_DIR is None else f"live (rows from {ROWS_DIR.relative_to(ROOT) if ROWS_DIR.is_relative_to(ROOT) else ROWS_DIR})"),
         "table_map_signed_off": tmap.get("signed_off", False),
-        "violet_available": violet.available(),
+        "violet_available": violet["authenticated"] and violet["model_ok"],
+        "violet": violet,
         "sisense_available": sis.available(),
         "sisense": sisense_info,
         "check_context": check_context,

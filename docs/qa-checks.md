@@ -1,6 +1,6 @@
 # Data QA Hub, every check it runs
 
-Generated 2026-11-23 from `config/checks.yaml`. 30 of 42 checks are built; the rest are in the ground rules and listed as **Not built** so the gap is visible.
+Generated 2026-11-24 from `config/checks.yaml`. 30 of 42 checks are built; the rest are in the ground rules and listed as **Not built** so the gap is visible.
 
 Each check is run per client. The hub reports it as Pass, Fail (with the flags it raised), Blocked (the data could not be read), N/A (does not apply to that client) or Not built.
 
@@ -436,10 +436,10 @@ Whether the hub could see everything it is supposed to see. A check that could n
 
 ### COV-04 · Violet is reachable
 
-- **What is compared:** The hub signed in to Violet with the hub account, so client wording can use her context.
+- **What is compared:** The hub reached Violet's Gateway API with the shared key (read from AWS SSM at run time, never stored) and the ThirdBase model is listed, so performance context and client wording can use her answers. Her answers stay context, never the check result.
 - **Direction:** Snowflake
-- **Reads:** `Violet /api/auth/login`
+- **Reads:** `Violet gateway /v1/models`, `/v1/about`
 - **Severity when it fails:** warning
 - **Cadence:** daily
-- **Pass when:** Login succeeded this run.
+- **Pass when:** The gateway answered /v1/about with the hub's key and lists the ThirdBase model this run.
 - **Status:** Built

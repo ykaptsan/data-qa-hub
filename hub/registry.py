@@ -124,7 +124,8 @@ def evaluate(snap: dict, reg: dict | None = None, today: date | None = None) -> 
             elif c["id"] == "COV-04":
                 r["checked"] = 1
                 if not snap.get("violet_available"):
-                    r["status"] = "blocked"; r["note"] = "Violet is not connected."
+                    v = snap.get("violet") or {}
+                    r["status"] = "blocked"; r["note"] = "Violet is not connected: " + (v.get("reason") or "gateway not configured") + "."
             elif c["id"] == "SPEND-01":
                 n = cctx.get("pacing_rows", 0)
                 r["checked"] = n

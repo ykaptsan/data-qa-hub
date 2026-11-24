@@ -79,7 +79,10 @@ sisense:
   source_overrides:                # cube base table -> Snowflake name, where the cube's own record is wrong or missing
     V_FACTS_AD: DB_BPD_P_RAW.REPORTING_LEVEL02.V_FACTS_AD   # cube records schema "DB_BPD_P_RAW"; REPORTING_LEVEL02 (88 cols) is the match, SUPERMETRICS_LEVEL_01 (83) is not
     THIRDBASE_DAILY: DB_MONITORING_D.CAMPAIGN.THIRDBASE_DAILY # separate connection "Competitor_Analysis 1"; no widget reads it
-violet:
-  base_url: https://violet.bpdhealth.com     # LibreChat; email/password login enabled
-  mode: stub        # stub | service  (service = hub signs in with its own account; see hub/violet_client.py)
-  spec: bpd-ai-thirdbase                     # the agent that queries SEMANTIC.V_THIRDBASE_DAILY
+violet:                                      # Gateway API (bpd-dsa/violet wiki, Gateway-API); see hub/violet_client.py
+  mode: gateway     # gateway | stub. Env vars win: VIOLET_MODE, VIOLET_GATEWAY_ENV, VIOLET_USER_ID (README)
+  environment: dev  # build against dev first (every merge to main lands there); prod for real use
+  model: thirdbase-prod-native               # ThirdBase, the main assistant; reads SEMANTIC.V_THIRDBASE_DAILY
+  environments:
+    dev:  {url: https://dev-violet.bpdhealth.com/v1, ssm_param: /violet/dev/STRATEGIST_API_KEY}   # key in SSM us-east-2, read at runtime
+    prod: {url: https://violet.bpdhealth.com/v1,     ssm_param: /strategist/API_KEY}

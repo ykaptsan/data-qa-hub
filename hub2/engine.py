@@ -33,6 +33,16 @@ def sisense_status() -> dict | None:
         return None
 
 
+def violet_status() -> dict:
+    """Is Violet's Gateway API reachable with the hub's key? Cheap probe, no agent run; never raises."""
+    try:
+        from hub.violet_client import from_config
+        return from_config(config.sources()).probe()
+    except Exception as e:  # noqa: BLE001
+        log.warning("violet not probed: %s", e)
+        return {"reachable": False, "authenticated": False, "model_ok": False, "reason": f"probe failed ({type(e).__name__})"}
+
+
 def run_client(store: Store, data: Data, client: str, today: date | None = None, actor: str = "rule", run_id: str | None = None) -> dict:
     today = today or data.as_of
     run_id = run_id or new_run_id(client)

@@ -23,7 +23,7 @@ so those calls stop being data-in-the-weeds.
 - Join keys: campaign ID exists only for search and YouTube. Meta, display, rich media, video, CTV match on naming convention + UTMs.
 - Naming conventions differ per client (Adventist 11; UCSF/Cottage 11; AdventHealth and UCM 16, confirmed by Yaniv 2026-11-11). The data team owns the spec in config/naming_specs.yaml.
 - Data Confirmation is the DS&A-owned sheet column. Blank on a launched row is a flag. Troubleshooting with a note saying it's done is a stale-status flag.
-- Violet's answers are context, never the check result.
+- Violet's answers are context, never the check result. Since 2026-11-24 (Yaniv) hub2 also asks her for a second opinion on each client-visible failing issue, once when it appears and again on regression; her verdict (agrees / disagrees / unanswered) is shown next to the flag and never hides it. config/hub2.yaml `violet`, hub2/violet_check.py, `python -m hub2.jobs violet`.
 - Never print, log, store or commit any token, password, or the Egnyte folder passwords that live in the sheets.
 
 ## Design (decided)

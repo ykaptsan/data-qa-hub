@@ -70,6 +70,8 @@ main { min-width: 0; padding-bottom: 60px; }
 
 /* ---------- navy band (B) ---------- */
 .band { background: var(--band); color: var(--band-ink); padding: 26px var(--pad) 58px; }
+.band .back { color: #fff; text-decoration: none; font-weight: 700; font-size: 13px; display: inline-flex; align-items: center; gap: 4px; margin-bottom: 10px; padding: 4px 10px 4px 6px; border-radius: 999px; background: var(--band-soft); }
+.band .back:hover { background: rgb(255 255 255 / .22); }
 .band .eyebrow { font-size: 12px; letter-spacing: .18em; text-transform: uppercase; color: var(--band-eyebrow); font-weight: 700; }
 .band .eyebrow a { color: inherit; }
 .band h1 { margin-top: 8px; color: #fff; }
@@ -245,6 +247,10 @@ details.panel > summary { font-size: 16px; }
 <div id="toast" popover="manual" role="status"><span id="toast-text"></span><button type="button" id="toast-close" aria-label="Dismiss message">✕</button></div>
 <script>
 const S = { me: null, overview: null, client: '', view: 'overview', drafts: {}, renderToken: 0, lastHash: null };
+const VIOLET = { agrees: ['Violet agrees', 'pass'], disagrees: ['Violet disagrees', 'warn'], unanswered: ['Violet: no answer', 'na'] };
+const vpill = (i) => (i.violet_verdict && VIOLET[i.violet_verdict] ? ` <span class="pill ${VIOLET[i.violet_verdict][1]}">${VIOLET[i.violet_verdict][0]}</span>` : '');
+const family = (code) => (S.me?.checks || {})[String(code || '').split('-')[0]] || String(code || '').split('-')[0];
+const checkLabel = (code) => (S.me?.check_labels || {})[code] || String(code || '').replace(/^[A-Z]+-/, '').replace(/[-_]+/g, ' ').toLowerCase().replace(/^./, (c) => c.toUpperCase());
 const WF = ['Open','Investigating','Waiting on confirmation','Ready for verification','Verified'];
 const SEV = { client_visible:['Client-visible','cv'], internal:['Internal','in'], warning:['Warning','warn'], info:['Info',''] };
 const STATE = { fail:['Failing','fail'], pending:['Pending','pend'], unchecked:['Unchecked','na'], pass:['No longer detected','pass'], unknown:['Not re-evaluated','na'], info:['Info',''] };
@@ -288,8 +294,8 @@ function tbl(caption, cols, rows, opts = {}) {
 }
 const linkRow = (href, firstCell) => ({ cls: 'link', attrs: ` onclick="if(event.target.tagName!=='A')location.hash='${href}'"`, first: `<a href="${href}">${firstCell}</a>` });
 /* ---------- the navy band at the top of every page ---------- */
-function band({ eyebrow = '', title, lede = '', actions = '', extra = '' }) {
-  return `<section class="band"><div class="head"><div>${eyebrow ? `<div class="eyebrow">${eyebrow}</div>` : ''}<h1 tabindex="-1">${title}</h1>${lede ? `<p class="lede">${lede}</p>` : ''}${extra}</div>${actions ? `<div class="actions">${actions}</div>` : ''}</div></section>`;
+function band({ eyebrow = '', title, lede = '', actions = '', extra = '', back = null }) {
+  return `<section class="band"><div class="head"><div>${back ? `<a class="back" href="${back.href}" data-back>‹ ${esc(back.label)}</a>` : ''}${eyebrow ? `<div class="eyebrow">${eyebrow}</div>` : ''}<h1 tabindex="-1">${title}</h1>${lede ? `<p class="lede">${lede}</p>` : ''}${extra}</div>${actions ? `<div class="actions">${actions}</div>` : ''}</div></section>`;
 }
 const stat = (href, n, label, def, color, flat = false) => `<a class="stat${flat ? ' flat' : ''}" href="${href}" style="--c:var(--${color})"><b>${fmt(n)}</b><span>${label}</span><small>${def}</small></a>`;
 /* ---------- routing ---------- */
@@ -302,12 +308,15 @@ function route() {
   else if (parts[0] === 'issue') { S.view = 'issue'; S.arg = parts[1]; }
   else if (parts[0] === 'issues') { S.view = 'issues'; S.client = qs.get('client') || ''; }
   else if (parts[0] === 'runs') { S.view = 'runs'; }
+  else if (parts[0] === 'key') { S.view = 'key'; }
   else { S.view = 'overview'; S.client = ''; }
   try { $('#side').hidePopover(); } catch (e) {}
   render(location.hash !== S.lastHash);
   S.lastHash = location.hash;
 }
-window.addEventListener('hashchange', route);
+/* The hub's own history: a hash that equals the one before the current is a step back (our link or the browser's button). */
+S.stack = [location.hash];
+window.addEventListener('hashchange', () => { const h = location.hash; if (S.stack.length > 1 && S.stack[S.stack.length - 2] === h) S.stack.pop(); else S.stack.push(h); route(); });
 $('#skip').onclick = (e) => { e.preventDefault(); const h = $('#page h1'); (h || $('#page')).focus(); };
 /* The sidebar is a popover drawer only when the layout is narrow; the attribute is kept in step with the layout. */
 const narrow = matchMedia('(width < 900px)');
@@ -323,7 +332,7 @@ function nav() {
   const d = S.me?.data || {};
   $('#side').innerHTML = `<a class="brand" href="#/"><i aria-hidden="true"></i>Data QA Hub</a>
     <div class="label">Clients</div><a class="item" href="#/"${S.view === 'overview' ? ' aria-current="page"' : ''}>All clients</a>${clients}
-    <div class="label">Work</div>${work}<a class="item" href="#/runs"${cur('runs')}>Runs and sources</a>
+    <div class="label">Work</div>${work}<a class="item" href="#/runs"${cur('runs')}>Runs and sources</a><a class="item" href="#/key"${cur('key')}>What the codes mean</a>
     <div class="foot">${d.synthetic ? '<span class="demo">Synthetic demo data</span>' : `<span>Data as of ${esc(d.as_of)}</span>`}
       <button class="btn" id="theme" type="button" aria-pressed="false">Dark mode</button></div>`;
   $('#theme').onclick = toggleTheme; reflectTheme();
@@ -352,7 +361,7 @@ async function overview() {
 /* ---------------- client ---------------- */
 function issueCards(rows, showClient) {
   if (!rows.length) return '<p class="empty">Nothing client-visible is failing.</p>';
-  return `<div class="icards">${rows.map((i) => `<a class="icard ${SEV[i.severity]?.[1] || ''}" href="#/issue/${i.issue_key}"><span class="glyph" aria-hidden="true">${esc(i.check.split('-')[0])}</span><span><b>${esc(i.title)}</b><small>${esc([showClient ? i.client : '', i.platform, i.campaign].filter(Boolean).join(' · '))} · ${esc(i.check)}${i.regressed ? ' · regressed' : ''}${i.needs_team_input ? ' · needs the team' : ''}</small></span><span class="st">${esc(i.status)}</span></a>`).join('')}</div>`;
+  return `<div class="icards">${rows.map((i) => `<a class="icard ${SEV[i.severity]?.[1] || ''}" href="#/issue/${i.issue_key}"><span class="glyph" aria-hidden="true">${esc(i.check.split('-')[0])}</span><span><b>${esc(i.title)}</b><small>${esc([showClient ? i.client : '', i.platform, i.campaign].filter(Boolean).join(' · '))} · ${esc(family(i.check))}${i.regressed ? ' · regressed' : ''}${i.needs_team_input ? ' · needs the team' : ''}${vpill(i)}</small></span><span class="st">${esc(i.status)}</span></a>`).join('')}</div>`;
 }
 async function client() {
   const c = S.client; const cs = slug(c);
@@ -371,7 +380,7 @@ async function client() {
   for (const k of ['launching', 'rotations', 'ending', 'new_tactics']) { const sec = a.sections.find((x) => x.key === k); const line = firstLine(sec?.saved ? sec.text : sec?.prefill); if (line) call.push({ text: line }); }
   if (!call.length) call.push({ text: 'Nothing launching, rotating or ending on the sheet in the window.' });
   call.push({ text: a.issues.length ? `${plural(a.issues.length, 'data flag')} brought in` : 'No data flags brought in yet', warn: !a.issues.length && cnt.client_visible > 0 });
-  return band({ eyebrow: `${esc(c)} · ${esc(nice(s.as_of))}`,
+  return band({ back: { href: '#/', label: 'All clients' }, eyebrow: `${esc(c)} · ${esc(nice(s.as_of))}`,
       title: cnt.client_visible ? `${greet} ${plural(cnt.client_visible, 'thing')} need${cnt.client_visible === 1 ? 's' : ''} a decision on the next call.` : `${greet} Nothing client-visible is failing.`,
       lede: `${cnt.open} open in total; ${cnt.needs_team_input} waiting on the team. Everything else is being fixed, inside the 48-hour lag, or could not be verified yet. Last successful run ${s.runs.last_success ? ago(s.runs.last_success.finished_at) : 'never'}; data as of ${esc(s.as_of)}.${s.synthetic ? ' <b>Synthetic demo data.</b>' : ''}`,
       actions: `<a class="cta" href="#/client/${cs}/agenda">Build this week's agenda</a><a class="cta ghost" href="${link('open_only=true')}">All open issues</a>` })
@@ -422,7 +431,7 @@ function issueTable(rows, showClient, caption) {
     const cells = [...(showClient ? [esc(i.client)] : []),
       `<span class="pill ${SEV[i.severity]?.[1] || ''}">${SEV[i.severity]?.[0] || esc(i.severity)}</span> ${i.regressed ? '<span class="pill reg">regressed</span>' : ''}`,
       `<a href="${href}">${esc(i.title)}</a><br><small style="color:var(--muted)">${esc([i.platform, i.campaign].filter(Boolean).join(' · '))}${i.needs_team_input ? ' · needs team input' : ''} · <span class="pill ${STATE[i.machine_state]?.[1] || ''}">${STATE[i.machine_state]?.[0] || i.machine_state}</span></small>`,
-      `<span class="mono">${esc(i.check)}</span>`, `<span class="pill st">${esc(i.status)}</span>`, esc(i.owner || '—'), d10(i.first_seen), d10(i.last_seen)];
+      `${esc(family(i.check))}<br><small style="color:var(--muted)">${esc(checkLabel(i.check))} · <span class="mono">${esc(i.check)}</span></small>`, `<span class="pill st">${esc(i.status)}</span>${vpill(i)}`, esc(i.owner || '—'), d10(i.first_seen), d10(i.last_seen)];
     return { cls: 'link', attrs: ` onclick="if(event.target.tagName!=='A')location.hash='${href}'"`, cells };
   }), { hideCaption: true });
 }
@@ -430,7 +439,7 @@ async function issues() {
   const q = S.qs; const c = S.client;
   const p = new URLSearchParams();
   if (c) p.set('client', c);
-  for (const k of ['platform','campaign','check','status','state','severity','owner','age','q']) if (q.get(k)) p.set(k, q.get(k));
+  for (const k of ['platform','campaign','check','status','state','severity','owner','age','q','violet']) if (q.get(k)) p.set(k, q.get(k));
   for (const k of ['needs_team_input','regressed','overdue','open_only']) if (q.get(k) === 'true') p.set(k, 'true');
   const [r, all] = await Promise.all([api('/issues?' + p.toString()), api('/issues' + (c ? `?client=${encodeURIComponent(c)}` : ''))]);
   const withSel = (vals, name) => (q.get(name) && !vals.includes(q.get(name)) ? [q.get(name), ...vals] : vals);
@@ -441,12 +450,14 @@ async function issues() {
   const toggle = (name, label) => `<button type="button" class="chip" data-t="${name}" aria-pressed="${q.get(name) === 'true'}">${label}</button>`;
   const base = c ? `#/client/${slug(c)}/issues` : '#/issues';
   const active = [...p.keys()].filter((k) => k !== 'client').length;
-  return band({ eyebrow: c ? `<a href="#/client/${slug(c)}">${esc(c)}</a> · Issue queue` : 'All clients · Issue queue', title: `${plural(r.total, 'issue')}${active ? ' match' : ''}.`,
+  const checkOpt = (name, vals, label) => `<label for="f-${name}">${label}</label><select id="f-${name}" name="${name}" data-f="${name}"><option value="">any</option>${vals.map((v) => `<option value="${esc(v)}" ${q.get(name) === v ? 'selected' : ''}>${esc(family(v))} (${esc(v)})</option>`).join('')}</select>`;
+  const violetOpt = `<label for="f-violet">Violet</label><select id="f-violet" name="violet" data-f="violet"><option value="">any</option>${[['agrees','agrees'],['disagrees','disagrees'],['unanswered','no answer'],['not_asked','not asked']].map(([v, l]) => `<option value="${v}" ${q.get('violet') === v ? 'selected' : ''}>${l}</option>`).join('')}</select>`;
+  return band({ back: { href: c ? `#/client/${slug(c)}` : '#/', label: c || 'All clients' }, eyebrow: c ? `<a href="#/client/${slug(c)}">${esc(c)}</a> · Issue queue` : 'All clients · Issue queue', title: `${plural(r.total, 'issue')}${active ? ' match' : ''}.`,
       lede: 'One row per issue; repeated runs update the row instead of adding another. Owner, notes and status survive reruns.' })
   + `<div class="content" style="padding-top:0"><section class="panel" style="margin-top:-30px;position:relative"><search><form class="toolbar" id="filters" aria-label="Filter issues">
-    ${opts('platform', platforms, 'Platform')} ${opts('campaign', campaigns, 'Campaign')} ${opts('check', checks, 'Check')} ${opts('status', WF, 'Status')} ${opts('state', Object.keys(STATE), 'Detection')} ${opts('severity', Object.keys(SEV), 'Severity')} ${opts('age', ['today','week','older','month'], 'Age')}
+    ${opts('platform', platforms, 'Platform')} ${opts('campaign', campaigns, 'Campaign')} ${checkOpt('check', checks, 'Check')} ${opts('status', WF, 'Status')} ${opts('state', Object.keys(STATE), 'Detection')} ${opts('severity', Object.keys(SEV), 'Severity')} ${violetOpt} ${opts('age', ['today','week','older','month'], 'Age')}
     <label for="q">Search</label><input id="q" name="q" type="search" placeholder="title, campaign, key" autocorrect="off" autocapitalize="none" spellcheck="false" value="${esc(q.get('q') || '')}">
-    <button type="submit" class="btn primary">Apply</button><a class="btn" href="${base}">Clear</a>
+    <button type="submit" class="btn primary">Apply</button><a class="btn" href="${base}">Clear</a><a class="btn" href="#/key">What the codes mean</a>
     <span style="flex-basis:100%"></span>
     ${toggle('open_only', 'Still open')} ${toggle('needs_team_input', 'Needs team input')} ${toggle('overdue', 'Overdue (7+ days)')} ${toggle('regressed', 'Regressed')}
   </form></search></section>
@@ -466,9 +477,11 @@ async function issue() {
   const rows = ev.rows || [];
   const evRows = Object.entries(ev).filter(([k]) => k !== 'rows');
   const refresh = i.refresh || {};
-  return band({ eyebrow: `<a href="#/client/${slug(i.client)}">${esc(i.client)}</a> · ${esc([i.platform, i.campaign].filter(Boolean).join(' · '))} · <span class="mono">${esc(i.check)}</span> · rule v${esc(i.rule_version)}`,
+  const v = i.violet_verdict ? VIOLET[i.violet_verdict] : null;
+  return band({ back: { href: `#/client/${slug(i.client)}/issues?open_only=true`, label: 'Back to the list' },
+      eyebrow: `<a href="#/client/${slug(i.client)}">${esc(i.client)}</a> · ${esc([i.platform, i.campaign].filter(Boolean).join(' · '))} · ${esc(family(i.check))}: ${esc(checkLabel(i.check))} (<span class="mono">${esc(i.check)}</span>, rule v${esc(i.rule_version)})`,
       title: esc(i.title), lede: esc(i.explanation || ''),
-      extra: `<div class="pills"><span class="pill ${SEV[i.severity]?.[1] || ''}">${SEV[i.severity]?.[0]}</span><span class="pill ${STATE[i.machine_state]?.[1] || ''}">${STATE[i.machine_state]?.[0]}</span><span class="pill st">${esc(i.status)}</span></div>` })
+      extra: `<div class="pills"><span class="pill ${SEV[i.severity]?.[1] || ''}">${SEV[i.severity]?.[0]}</span><span class="pill ${STATE[i.machine_state]?.[1] || ''}">${STATE[i.machine_state]?.[0]}</span><span class="pill st">${esc(i.status)}</span>${vpill(i)}</div>` })
   + `<div class="content">
   ${i.regressed ? '<div class="banner fail"><b>Regression.</b> This issue was Verified and the rule detected it again. Ownership and history were kept.</div>' : ''}
   ${i.machine_state === 'pass' && i.status !== 'Verified' ? '<div class="banner pass">The rule no longer detects this issue in the latest complete run. Confirm the fix, then mark it Verified.</div>' : ''}
@@ -479,6 +492,9 @@ async function issue() {
     <div class="panel"><h2>Expected vs observed</h2><dl class="kv" style="margin-top:10px"><dt>Expected</dt><dd>${esc(i.expected)}</dd><dt>Observed</dt><dd>${esc(i.observed)}</dd><dt>First seen</dt><dd>${esc(i.first_seen)}</dd><dt>Last seen</dt><dd>${esc(i.last_seen)} (run <span class="mono">${esc(i.last_run_id)}</span>)</dd><dt>Source read</dt><dd>${esc(i.source)}</dd><dt>Refresh relied on</dt><dd>${refresh.verified === false ? esc(refresh.reason) : refresh.last_date ? `${esc((refresh.sources || []).join(', '))}: data through ${esc(refresh.last_date)}, loaded ${esc(refresh.last_load)}` : '—'}</dd><dt>Identity</dt><dd class="mono">${esc(JSON.stringify(i.grain))} · window ${esc(i.window)}</dd></dl>
       <h2 style="margin-top:16px">Evidence</h2><p class="def">Raw values as read from each source. ${rows.length ? 'Sheet rows: ' + rows.map((r) => `${esc(r.sheet || '')} › ${esc(r.tab || '')} row ${esc(r.row)}`).join('; ') : ''}</p>
       <div class="evidence"><dl class="kv">${evRows.map(([k, v]) => `<dt>${esc(k.replace(/_/g, ' '))}</dt><dd class="mono">${esc(typeof v === 'object' ? JSON.stringify(v, null, 1) : v)}</dd>`).join('') || '<dd>No evidence captured.</dd>'}</dl></div>
+      <h2 style="margin-top:16px">Violet's second opinion</h2>
+      ${v ? `<p class="def"><span class="pill ${v[1]}">${v[0]}</span> asked ${esc(ago(i.violet_at))} (${esc(d10(i.violet_at))}). Her answer is context for the call; it never hides the flag.</p><div class="evidence" style="white-space:pre-wrap;font-size:13.5px">${esc(i.violet_text || '')}</div>`
+          : `<p class="def">Not asked yet. Violet is asked once about each ${esc((S.me?.violet?.severities || ['client-visible']).join(', ').replace(/_/g, '-'))} issue that is failing, and again if it comes back after Verified.</p>`}
       ${i.observations?.length > 1 ? `<details style="margin-top:10px"><summary>${i.observations.length} observations across runs</summary><div class="events" style="margin-top:6px">${i.observations.map((o) => `<div class="ev">${esc(o.state)} · ${esc(o.observed_at)} · run <span class="mono">${esc(o.run_id)}</span><small>${esc(o.observed)}</small></div>`).join('')}</div></details>` : ''}
     </div>
     <div class="panel"><h2 id="wf-h">Workflow</h2>
@@ -489,7 +505,7 @@ async function issue() {
       <p id="wf-msg" class="banner inline fail" hidden></p>
       <div class="row" style="margin-top:8px"><button class="btn lime" type="submit" id="save">Save</button><button class="btn" type="button" id="agenda-add">Bring into this week's agenda</button></div>
       </form>
-      <h3 style="margin-top:16px">History</h3><div class="events" style="margin-top:6px">${(i.events || []).map((e) => `<div class="ev">${esc(e.kind === 'status' ? `${e.from_value} → ${e.to_value}` : e.kind === 'owner' ? `Owner: ${e.from_value || '—'} → ${e.to_value || '—'}` : e.kind === 'regressed' ? 'Regressed: Verified → Open' : e.kind === 'detected' ? 'Detected by the rule' : e.kind === 'evaluation' ? `Rule evaluation: ${e.from_value} → ${e.to_value}` : 'Note')}${e.note ? ': ' + esc(e.note) : ''}<small>${esc(e.actor)} · ${esc(e.ts)}${e.run_id ? ' · run ' + esc(e.run_id) : ''}</small></div>`).join('')}</div>
+      <h3 style="margin-top:16px">History</h3><div class="events" style="margin-top:6px">${(i.events || []).map((e) => `<div class="ev">${esc(e.kind === 'status' ? `${e.from_value} → ${e.to_value}` : e.kind === 'owner' ? `Owner: ${e.from_value || '—'} → ${e.to_value || '—'}` : e.kind === 'regressed' ? 'Regressed: Verified → Open' : e.kind === 'detected' ? 'Detected by the rule' : e.kind === 'evaluation' ? `Rule evaluation: ${e.from_value} → ${e.to_value}` : e.kind === 'violet' ? `Violet ${e.to_value}` : 'Note')}${e.note ? ': ' + esc(e.note) : ''}<small>${esc(e.actor)} · ${esc(e.ts)}${e.run_id ? ' · run ' + esc(e.run_id) : ''}</small></div>`).join('')}</div>
     </div></div></div>`;
 }
 function bindIssue() {
@@ -518,7 +534,7 @@ async function agenda() {
   const iso = (x) => x.toISOString().slice(0, 10);
   const groups = [['What\'s coming up', ['launching','new_tactics','rotations','ending','traffic_sheet']], ['What we\'re seeing', ['market','optimization','trends','flags']], ['Team input, decisions and follow-ups', ['input','decisions']]];
   const sec = (k) => a.sections.find((s) => s.key === k);
-  return band({ eyebrow: `<a href="#/client/${cs}">${esc(c)}</a> · Weekly agenda`, title: `DS&A and Media Sync, ${esc(nice(a.meeting_date))}`,
+  return band({ back: { href: `#/client/${cs}`, label: c }, eyebrow: `<a href="#/client/${cs}">${esc(c)}</a> · Weekly agenda`, title: `DS&A and Media Sync, ${esc(nice(a.meeting_date))}`,
       lede: `Week of ${esc(a.week)} (America/New_York). Pre-filled parts come from the Traffic Sheet; edit anything. Edits are saved on the server for everyone with access. Share: <span class="mono">${esc(location.origin + '/' + a.share_url)}</span>`,
       actions: `<nav class="actions" aria-label="Week"><a class="cta ghost" href="#/client/${cs}/agenda/${iso(prev)}">‹ Previous week</a><a class="cta ghost" href="#/client/${cs}/agenda/${weeks.current}">This week</a><a class="cta ghost" href="#/client/${cs}/agenda/${iso(next)}">Next week ›</a></nav>` })
   + `<div class="content">
@@ -546,10 +562,27 @@ function bindAgenda() {
   $('#copy-md').onclick = () => copyText($('#md').textContent, 'Copied as Markdown');
 }
 
+/* ---------------- key: what the codes mean ---------------- */
+function keyPage() {
+  const fams = S.me?.checks || {}; const labels = S.me?.check_labels || {};
+  const fam = (p) => Object.entries(labels).filter(([k]) => k.startsWith(p + '-')).map(([k, l]) => `<li><span class="mono">${esc(k)}</span> ${esc(l)}</li>`).join('');
+  const famNote = { NK: 'Does every sheet key have a Snowflake match, and does every delivering name have a sheet row? Checked both directions.', DL: 'Is the ad delivering when the sheet says it should, and only then? Judged after the 48-hour lag and a verified refresh.', FR: 'Did each source refresh on time?', NM: 'Are the sheet cells themselves right: naming convention, UTMs, dates, statuses?', CR: 'Do creative names and variants agree between the sheet, Snowflake and the naming convention?', PL: 'Where between the sheet and the dashboards does the data stop, and does Sisense tie out?', SP: 'Is spend pacing to plan, and has the plan moved?', PF: 'Did a weekly KPI break from its own baseline?' };
+  return band({ back: { href: '#/', label: 'All clients' }, eyebrow: 'Key', title: 'What the codes mean.', lede: 'Every issue carries a check code. The two letters are the family; the rest names the rule. The hub keeps the codes because the check register (config/checks.yaml) and the Ground Rules doc use them.' })
+  + `<div class="content"><div class="cols" style="grid-template-columns:repeat(auto-fit,minmax(320px,1fr))">
+    ${Object.entries(fams).map(([p, n]) => `<section class="panel"><h2><span class="mono" style="font-size:14px">${p}</span> ${esc(n)}</h2><p class="def">${esc(famNote[p] || '')}</p><ul class="bullets">${fam(p) || '<li>No rules yet.</li>'}</ul></section>`).join('')}
+  </div>
+  <div class="cols" style="grid-template-columns:repeat(auto-fit,minmax(320px,1fr))">
+    <section class="panel"><h2>Severity</h2><ul class="bullets"><li><span class="pill cv">Client-visible</span> a client could see it on a dashboard or in a report</li><li><span class="pill in">Internal</span> wrong on our side, not visible to the client yet</li><li><span class="pill warn">Warning</span> worth a look, no action required</li><li><span class="pill">Info</span> a fact the hub records, not a problem</li></ul></section>
+    <section class="panel"><h2>Detection</h2><p class="def">What the rule found on its last complete run.</p><ul class="bullets"><li><span class="pill fail">Failing</span> the rule still detects it</li><li><span class="pill pend">Pending</span> inside the 48-hour lag or waiting for the source refresh</li><li><span class="pill na">Unchecked</span> the hub could not verify it (a mapping or approval is missing); never a pass</li><li><span class="pill pass">No longer detected</span> the rule ran with full coverage and did not find it</li><li><span class="pill na">Not re-evaluated</span> the last run could not run this rule</li></ul></section>
+    <section class="panel"><h2>Workflow</h2><p class="def">Set by people, kept across runs.</p><ul class="bullets">${WF.map((w) => `<li><span class="pill st">${w}</span></li>`).join('')}<li><span class="pill reg">regressed</span> was Verified, then detected again</li></ul></section>
+    <section class="panel"><h2>Violet's second opinion</h2><p class="def">Violet is asked once about each ${esc((S.me?.violet?.severities || []).join(', ').replace(/_/g, '-') || 'client-visible')} issue that is failing, and again if it regresses. Her answer is shown, never used to hide a flag.</p><ul class="bullets"><li><span class="pill pass">Violet agrees</span> she found the same thing in V_THIRDBASE_DAILY</li><li><span class="pill warn">Violet disagrees</span> she reads it differently; bring it to the call</li><li><span class="pill na">Violet: no answer</span> she could not say; asked again after a day</li></ul></section>
+  </div></div>`;
+}
+
 /* ---------------- runs ---------------- */
 async function runs() {
   const r = await api('/runs' + (S.client ? `?client=${encodeURIComponent(S.client)}` : ''));
-  return band({ eyebrow: 'Runs and sources', title: `${plural(r.runs.length, 'run')} recorded.`, lede: 'Each run has an id, the data it read, coverage per rule and counts. Rules that could not run show as incomplete, never as passes. No schedule is enabled; runs are started by hand (python -m hub2.jobs run).' })
+  return band({ back: { href: '#/', label: 'All clients' }, eyebrow: 'Runs and sources', title: `${plural(r.runs.length, 'run')} recorded.`, lede: 'Each run has an id, the data it read, coverage per rule and counts. Rules that could not run show as incomplete, never as passes. No schedule is enabled; runs are started by hand (python -m hub2.jobs run).' })
   + `<div class="content"><div class="panel">${tbl('Runs', [{label:'Run'},{label:'Client'},{label:'Mode'},{label:'As of'},{label:'Status'},{label:'Started'},{label:'Finished'},{label:'Counts'},{label:'Coverage'}],
     r.runs.map((x) => ({ cells: [`<span class="mono">${esc(x.run_id)}</span>`, esc(x.client), esc(x.mode), esc(x.as_of), `<span class="pill ${x.status === 'success' ? 'pass' : 'fail'}">${esc(x.status)}</span>${x.error ? '<br><small>' + esc(x.error) + '</small>' : ''}`, esc(x.started_at), esc(x.finished_at || ''),
       `<span class="mono">new ${x.counts.new ?? '—'} · repeat ${x.counts.repeat ?? '—'} · regressed ${x.counts.regressed ?? '—'} · passing ${x.counts.passing ?? '—'}</span>`, `<span class="mono">${Object.entries(x.coverage).map(([k, v]) => `${k}:${v.complete ? 'ok' : 'incomplete'}`).join(' ')}</span>`] })), { hideCaption: true, empty: 'No runs yet.' })}</div></div>`;
@@ -568,9 +601,12 @@ async function render(moveFocus = false) {
     else if (S.view === 'issue') { html = await issue(); bind = () => { bindIssue(); nav(); }; }
     else if (S.view === 'agenda' && S.client) { html = await agenda(); bind = bindAgenda; }
     else if (S.view === 'runs') html = await runs();
+    else if (S.view === 'key') html = keyPage();
     else html = await overview();
     if (token !== S.renderToken) return;
     page.innerHTML = html;
+    const back = page.querySelector('[data-back]');
+    if (back) back.onclick = (e) => { if (S.stack.length > 1) { e.preventDefault(); history.back(); } };   // real history inside the hub when there is some, else the link
     if (bind) bind();
     const h1 = page.querySelector('h1');
     document.title = (h1 ? h1.textContent.trim() + ' · ' : '') + 'Data QA Hub';

@@ -67,6 +67,19 @@ UI sends no header today (only DS&A uses the hub, so everyone acts as the defaul
 rollout the BPD access proxy sets it. An unknown user sees nothing. Agenda edits and issue workflow are
 stored server-side (SQLite, WAL) so everyone with access sees the same thing across browsers.
 
+## Violet's second opinion
+
+Decided with Yaniv 2026-11-24. After each run, hub2 asks Violet (through her Gateway API, see the main
+README) about every issue that is failing, not Verified, in the configured severities (client-visible by
+default), and that she has not been asked about yet; a regressed issue is asked again. The prompt gives
+her the finding, the identity and what the hub observed, and asks for AGREE / DISAGREE / CANNOT ANSWER
+plus three sentences. The verdict, her text and the time are stored on the issue (`violet_*` columns,
+an `issue_events` row of kind `violet`), shown as a pill in lists and on the issue page, and filterable
+(`?violet=agrees|disagrees|unanswered|not_asked`). A disagreement never hides a flag; the call decides.
+Each question is a paid agent run, so `config/hub2.yaml` caps `max_per_run` (40 per client per run) and
+paces them; `python -m hub2.jobs violet --client X --limit N` works the backlog, `--dry-run` counts it.
+Unanswered issues are retried after `retry_unanswered_hours`.
+
 ## The verified real-data slice
 
 **Cottage Health × Meta**, verified 2026-11-23 against live rows:

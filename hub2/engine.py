@@ -43,6 +43,20 @@ def violet_status() -> dict:
         return {"reachable": False, "authenticated": False, "model_ok": False, "reason": f"probe failed ({type(e).__name__})"}
 
 
+def violet_second_opinion(store: Store, client: str, run_id: str, synthetic: bool = False) -> dict:
+    """After reconcile: ask Violet about the issues that still need her verdict (capped; config/hub2.yaml `violet`). Never fails the run."""
+    try:
+        from . import violet_check
+        if synthetic:
+            return {"skipped": "synthetic data: Violet is never asked about fixtures"}
+        if not violet_check.settings()["on_run"]:
+            return {"skipped": "off"}
+        return violet_check.run(store, [client], run_id=run_id)
+    except Exception as e:  # noqa: BLE001
+        log.warning("violet second opinion skipped: %s", e)
+        return {"reason": f"skipped ({type(e).__name__})"}
+
+
 def run_client(store: Store, data: Data, client: str, today: date | None = None, actor: str = "rule", run_id: str | None = None) -> dict:
     today = today or data.as_of
     run_id = run_id or new_run_id(client)
@@ -73,6 +87,7 @@ def run_client(store: Store, data: Data, client: str, today: date | None = None,
         store.record_refresh(run_id, client, refresh_rows)
         counts = store.reconcile(run_id, client, findings, coverage, actor=actor)
         counts["findings"] = len(findings)
+        counts["violet"] = violet_second_opinion(store, client, run_id, synthetic=bool(getattr(data, "synthetic", False)) or data.mode == "fixture")
         counts["by_state"] = {s: sum(1 for f in findings if f.state == s) for s in ("fail", "pending", "unchecked", "pass", "info")}
         store.finish_run(run_id, "success", coverage, counts)
         return {"run_id": run_id, "client": client, "status": "success", "counts": counts, "coverage": coverage}

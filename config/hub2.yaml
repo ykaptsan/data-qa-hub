@@ -96,3 +96,13 @@ kpis:
 # Pacing: no off-pace band is approved yet; pacing is reported, not flagged.
 pacing:
   band_pct: null
+
+# Violet as a second reviewer (Yaniv, 2026-11-24): asked once per issue when it first appears, again if it
+# regresses after Verified. Her verdict (agrees / disagrees / unanswered) is shown next to the flag and never
+# hides it. Every question is a paid agent run, so the batch is capped per client per run.
+violet:
+  on_run: true
+  severities: [client_visible]     # add internal, warning to widen; cost grows with it
+  max_per_run: 40
+  pause_seconds: 2
+  retry_unanswered_hours: 24

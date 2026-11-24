@@ -4,6 +4,7 @@
     python -m hub2.jobs run --mode fixture                                # synthetic demo data, separate store
     python -m hub2.jobs run --mode live --client "Cottage Health"         # query Snowflake (hub login)
     python -m hub2.jobs runs                                              # last runs per client
+    python -m hub2.jobs violet --client "Cottage Health" --limit 20       # ask Violet about issues that lack her verdict (paid runs)
     python -m hub2.jobs serve --port 8788                                 # the review website
 """
 from __future__ import annotations
@@ -29,6 +30,12 @@ def main(argv=None) -> int:
     r.add_argument("--as-of", default=None, help="YYYY-MM-DD; defaults to the pull's as_of")
     r.add_argument("--store", default=None, help="sqlite path; default data/hub2/<live|fixture>.sqlite")
     sub.add_parser("runs")
+    v = sub.add_parser("violet")
+    v.add_argument("--client", action="append", default=None)
+    v.add_argument("--limit", type=int, default=None)
+    v.add_argument("--severity", action="append", default=None, help="client_visible (default), internal, warning")
+    v.add_argument("--dry-run", action="store_true", help="list how many would be asked, ask nothing")
+    v.add_argument("--store", default=None)
     s = sub.add_parser("serve")
     s.add_argument("--port", type=int, default=config.hub2().get("port", 8788))
     s.add_argument("--mode", choices=["live", "fixture"], default="live", help="which store the website reads")
@@ -42,6 +49,11 @@ def main(argv=None) -> int:
             for k, v in (x.get("coverage") or {}).items():
                 print(f"   {k}: complete={v.get('complete')} evaluated={v.get('evaluated')} findings={v.get('findings')} {v.get('reason', '')}")
         return 0 if all(x["status"] == "success" for x in res) else 1
+    if a.cmd == "violet":
+        from . import violet_check
+        res = violet_check.run(Store(a.store, mode="live"), a.client, limit=a.limit, severities=a.severity, dry_run=a.dry_run)
+        print(json.dumps(res))
+        return 0 if not res.get("reason") else 1
     if a.cmd == "runs":
         st = Store(mode="live")
         for c in config.clients():

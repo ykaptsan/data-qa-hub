@@ -57,6 +57,15 @@ CREATE TABLE IF NOT EXISTS source_refresh (
 """
 
 
+# Columns added after the first schema: applied with ALTER TABLE when missing (SQLite has no IF NOT EXISTS for columns).
+MIGRATIONS = [
+    ("issues", "violet_verdict", "TEXT"),      # agrees | disagrees | unanswered | NULL (not asked)
+    ("issues", "violet_text", "TEXT"),
+    ("issues", "violet_at", "TEXT"),
+    ("issues", "violet_run_id", "TEXT"),
+]
+
+
 def now_iso() -> str:
     return datetime.now(timezone.utc).isoformat(timespec="seconds")
 
@@ -72,6 +81,10 @@ class Store:
         c = self._conn()
         try:
             c.executescript(SCHEMA)   # executescript commits on its own; keep it outside tx()
+            for table, col, typ in MIGRATIONS:
+                if col not in {r[1] for r in c.execute(f"PRAGMA table_info({table})").fetchall()}:
+                    c.execute(f"ALTER TABLE {table} ADD COLUMN {col} {typ}")
+            c.commit()
         finally:
             c.close()
 
@@ -215,6 +228,11 @@ class Store:
                 q += f" AND {col}=?"; args.append(f[col])
         if f.get("check"):
             q += " AND \"check\" LIKE ?"; args.append(f["check"] + "%")
+        if f.get("violet"):
+            if f["violet"] == "not_asked":
+                q += " AND violet_verdict IS NULL"
+            else:
+                q += " AND violet_verdict=?"; args.append(f["violet"])
         if f.get("state"):
             q += " AND machine_state=?"; args.append(f["state"])
         if f.get("severity"):
@@ -241,6 +259,43 @@ class Store:
             d["events"] = [dict(e) for e in c.execute("SELECT * FROM issue_events WHERE issue_key=? ORDER BY ts, id", (key,)).fetchall()]
             d["observations"] = [_obs(o) for o in c.execute("SELECT * FROM observations WHERE issue_key=? ORDER BY observed_at DESC LIMIT 10", (key,)).fetchall()]
         return d
+
+    # --------------------------------------------------------------- Violet's second opinion
+    def violet_candidates(self, clients: list[str], severities: list[str], retry_unanswered_hours: int, limit: int) -> list[dict]:
+        """Failing, not Verified, in the wanted severities, and either never asked, unanswered long enough ago,
+        or regressed after the last answer. Client-visible first, then oldest first."""
+        if not clients:
+            return []
+        order = {s: i for i, s in enumerate(["client_visible", "internal", "warning", "info"])}
+        with self.read() as c:
+            rows = c.execute("SELECT * FROM issues WHERE client IN (%s) AND machine_state='fail' AND status!='Verified' AND severity IN (%s)"
+                             % (",".join("?" * len(clients)), ",".join("?" * len(severities))), [*clients, *severities]).fetchall()
+            out = []
+            cutoff = (datetime.now(timezone.utc) - __import__("datetime").timedelta(hours=retry_unanswered_hours)).isoformat(timespec="seconds")
+            for r in rows:
+                d = _issue(r)
+                if d["violet_verdict"] is None:
+                    out.append(d); continue
+                if d["violet_verdict"] == "unanswered" and (d["violet_at"] or "") < cutoff:
+                    out.append(d); continue
+                if d["regressed"]:   # asked again only if the regression came after her last answer (event ids are monotonic)
+                    last_reg = c.execute("SELECT MAX(id) FROM issue_events WHERE issue_key=? AND kind='regressed'", (d["issue_key"],)).fetchone()[0]
+                    last_ans = c.execute("SELECT MAX(id) FROM issue_events WHERE issue_key=? AND kind='violet'", (d["issue_key"],)).fetchone()[0]
+                    if last_reg and (last_ans is None or last_reg > last_ans):
+                        out.append(d)
+        out.sort(key=lambda d: (order.get(d["severity"], 9), d["first_seen"]))
+        return out[:max(0, int(limit))]
+
+    def set_violet(self, key: str, verdict: str, text: str, run_id: str | None = None, actor: str = "violet") -> None:
+        ts = now_iso()
+        with self.tx() as c:
+            cur = c.execute("SELECT violet_verdict FROM issues WHERE issue_key=?", (key,)).fetchone()
+            if cur is None:
+                raise ValueError("no such issue")
+            c.execute("UPDATE issues SET violet_verdict=?, violet_text=?, violet_at=?, violet_run_id=?, updated_at=?, version=version+1 WHERE issue_key=?",
+                      (verdict, text, ts, run_id, ts, key))
+            c.execute("INSERT INTO issue_events(issue_key, ts, actor, kind, from_value, to_value, note, run_id) VALUES (?,?,?,?,?,?,?,?)",
+                      (key, ts, actor, "violet", cur["violet_verdict"], verdict, (text or "")[:600], run_id))
 
     def update_issue(self, key: str, actor: str, status: str | None = None, owner: str | None = None, note: str | None = None,
                      expected_version: int | None = None) -> dict:

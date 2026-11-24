@@ -18,6 +18,30 @@ from .store import WORKFLOW, Store
 
 ROOT = Path(__file__).resolve().parent.parent
 WEB = ROOT / "web2"
+# Plain words for every rule id, for the Key page and the lists (the id stays visible for the register).
+CHECK_LABELS = {
+    "NK-SHEET-DUP": "Same naming key on more than one sheet row", "NK-NO-MAPPING": "Sheet key has no Snowflake mapping",
+    "NK-AMBIGUOUS": "Sheet key maps to more than one Snowflake key", "NK-CROSS-CLIENT": "Sheet key is filed under another client in Snowflake",
+    "NK-NO-DELIVERY": "Live and mapped, but no delivery record", "NK-MISSING-TRACKER": "Delivering in Snowflake, on no traffic sheet",
+    "DL-ZERO": "Delivery rows exist but every one has zero impressions", "DL-STOPPED": "Live on the sheet, delivery stopped",
+    "DL-WHILE-PAUSED": "Paused or cancelled on the sheet, still delivering", "DL-AFTER-END": "Delivering after the sheet end date",
+    "DL-DC-MISSING": "Launched, Data Confirmation is blank",
+    "FR-SOURCE-STALE": "Delivery source is stale or has no refresh evidence", "FR-SHEET-LOAD": "Sheet loader run failed or a sheet did not load",
+    "FR-SHEET-EDIT": "How long since the sheet was last edited",
+    "NM-UTM-MISMATCH": "UTM does not match the approved mapping", "NM-UTM-MAPPING": "UTM-to-dimension mapping not approved yet",
+    "NM-SHEET-BAD_DATE": "A date cell on the sheet could not be read", "NM-SHEET-LIVE_AFTER_END": "Buyer Status is Live past the end date",
+    "NM-SHEET-AD_NAME_SHAPE": "Ad name does not fit the naming convention", "NM-SHEET-DATE_CLAMPED": "A date fell outside the campaign window",
+    "NM-SHEET-UNKNOWN_STATUS": "Unknown status value on the sheet", "NM-SHEET-NO_AD_NAME": "Ad name is blank on the sheet",
+    "NM-SHEET-DATE_FROM_TEXT": "A date was read from free text", "NM-SHEET-BAD_MONEY": "A budget cell is not a number",
+    "NM-SHEET-END_BEFORE_LAUNCH": "End date is before the launch date",
+    "CR-NAME": "Creative name differs between sheet, Snowflake and the naming convention", "CR-VARIANT": "Variant differs or cannot be read",
+    "CR-ROTATION": "Rotation timing cannot be checked (no planned dates on the sheet)",
+    "PL-STOP-DIM_ALL": "Data stops before Dimensions (DIM_ALL)", "PL-STOP-V_FACTS_AD": "Data stops before the Sisense data (V_FACTS_AD)",
+    "PL-STOP-DIM_PLACEMENT": "Data stops before Placements (DIM_PLACEMENT)", "PL-STOP-V_THIRDBASE_DAILY": "Data stops before Violet's view (V_THIRDBASE_DAILY)",
+    "PL-SISENSE-TIEOUT": "Sisense UCM Investment tie-out to Snowflake Ad Cost", "PL-SISENSE-CUBE": "Sisense cube build freshness",
+    "SP-PACING": "Spend pacing against plan", "SP-PLAN-CHANGED": "Tracker plan changed since first captured", "SP-LIST-SPEND": "UCSF list spending (tracked separately)",
+    "PF-KPI-BREAK": "Weekly KPI broke from its baseline", "PF-NEXTDOOR": "Nextdoor performance (off until the KPI is confirmed)", "PF-REACH": "Reach is not in the data",
+}
 CHECK_NAMES = {
     "NK": "Naming keys, both directions", "DL": "Delivery and status", "FR": "Freshness", "NM": "Naming and UTMs on the sheet",
     "CR": "Creative names and variants", "PL": "Pipeline and Sisense", "SP": "Spend and pacing", "PF": "Performance",
@@ -46,7 +70,8 @@ def make_app(mode: str = "live", data_path: str | None = None, store: Store | No
     @app.get("/api/me")
     def me(sc: dict = Depends(scope)):
         return {**sc, "mode": mode, "data": {"label": data().label, "as_of": data().as_of.isoformat(), "synthetic": data().synthetic, "missing": data().missing},
-                "workflow": WORKFLOW, "checks": CHECK_NAMES}
+                "workflow": WORKFLOW, "checks": CHECK_NAMES, "check_labels": CHECK_LABELS,
+                "violet": {k: v for k, v in __import__("hub2.violet_check", fromlist=["settings"]).settings().items() if k in ("on_run", "severities", "max_per_run")}}
 
     @app.get("/api/overview")
     def overview(sc: dict = Depends(scope)):
@@ -82,13 +107,13 @@ def make_app(mode: str = "live", data_path: str | None = None, store: Store | No
     def issues(sc: dict = Depends(scope), client: str | None = None, platform: str | None = None, campaign: str | None = None,
                check: str | None = None, status: str | None = None, state: str | None = None, severity: str | None = None,
                owner: str | None = None, age: str | None = None, needs_team_input: bool = False, regressed: bool = False,
-               overdue: bool = False, open_only: bool = False, q: str | None = None):
+               overdue: bool = False, open_only: bool = False, q: str | None = None, violet: str | None = None):
         clients = [client] if client else sc["clients"]
         if client and client not in sc["clients"]:
             raise HTTPException(404, "Unknown client or no access")
         rows = store.issues(clients, {"platform": platform, "campaign": campaign, "check": check, "status": status, "state": state,
                                       "severity": severity, "owner": owner, "needs_team_input": needs_team_input, "regressed": regressed,
-                                      "open_only": open_only, "q": q})
+                                      "open_only": open_only, "q": q, "violet": violet})
         today = date.today()
         if age:
             lo, hi = {"today": (0, 1), "week": (0, 7), "older": (7, 10_000), "month": (30, 10_000)}.get(age, (0, 10_000))

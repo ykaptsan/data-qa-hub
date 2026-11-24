@@ -144,6 +144,13 @@ main { min-width: 0; padding-bottom: 60px; }
 .flow a small { font-size: 12px; color: var(--brand-text); }
 .flow li.stop a { background: var(--warn-bg); } .flow li.stop a .lab, .flow li.stop a small { color: var(--warn); }
 .flow a:hover { box-shadow: 0 0 0 2px var(--brand); }
+/* key page: panels flow top-to-bottom in columns (no ragged rows); codes in a fixed column that never wraps */
+.keycols { columns: 2 360px; column-gap: 18px; }
+.keycols .panel { break-inside: avoid; margin: 0 0 18px; display: inline-block; width: 100%; }
+.codes { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 8px 14px; margin: 0; font-size: 14px; align-items: baseline; }
+.codes dt { font: 12.5px/1.5 var(--f-mono); white-space: nowrap; color: var(--accent); font-weight: 700; }
+.codes dd { margin: 0; }
+.codes dd .pill { margin-right: 4px; }
 /* client cards on the overview */
 .ccards { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
 .ccard { text-decoration: none; color: inherit; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); padding: 18px 20px; box-shadow: var(--shadow); display: grid; gap: 10px; min-width: 0; }
@@ -565,17 +572,16 @@ function bindAgenda() {
 /* ---------------- key: what the codes mean ---------------- */
 function keyPage() {
   const fams = S.me?.checks || {}; const labels = S.me?.check_labels || {};
-  const fam = (p) => Object.entries(labels).filter(([k]) => k.startsWith(p + '-')).map(([k, l]) => `<li><span class="mono">${esc(k)}</span> ${esc(l)}</li>`).join('');
+  const fam = (p) => Object.entries(labels).filter(([k]) => k.startsWith(p + '-')).map(([k, l]) => `<dt>${esc(k)}</dt><dd>${esc(l)}</dd>`).join('');
+  const pills = (rows) => `<dl class="codes" style="grid-template-columns:max-content minmax(0,1fr)">${rows.map(([pill, text]) => `<dt style="font:inherit">${pill}</dt><dd>${esc(text)}</dd>`).join('')}</dl>`;
   const famNote = { NK: 'Does every sheet key have a Snowflake match, and does every delivering name have a sheet row? Checked both directions.', DL: 'Is the ad delivering when the sheet says it should, and only then? Judged after the 48-hour lag and a verified refresh.', FR: 'Did each source refresh on time?', NM: 'Are the sheet cells themselves right: naming convention, UTMs, dates, statuses?', CR: 'Do creative names and variants agree between the sheet, Snowflake and the naming convention?', PL: 'Where between the sheet and the dashboards does the data stop, and does Sisense tie out?', SP: 'Is spend pacing to plan, and has the plan moved?', PF: 'Did a weekly KPI break from its own baseline?' };
   return band({ back: { href: '#/', label: 'All clients' }, eyebrow: 'Key', title: 'What the codes mean.', lede: 'Every issue carries a check code. The two letters are the family; the rest names the rule. The hub keeps the codes because the check register (config/checks.yaml) and the Ground Rules doc use them.' })
-  + `<div class="content"><div class="cols" style="grid-template-columns:repeat(auto-fit,minmax(320px,1fr))">
-    ${Object.entries(fams).map(([p, n]) => `<section class="panel"><h2><span class="mono" style="font-size:14px">${p}</span> ${esc(n)}</h2><p class="def">${esc(famNote[p] || '')}</p><ul class="bullets">${fam(p) || '<li>No rules yet.</li>'}</ul></section>`).join('')}
-  </div>
-  <div class="cols" style="grid-template-columns:repeat(auto-fit,minmax(320px,1fr))">
-    <section class="panel"><h2>Severity</h2><ul class="bullets"><li><span class="pill cv">Client-visible</span> a client could see it on a dashboard or in a report</li><li><span class="pill in">Internal</span> wrong on our side, not visible to the client yet</li><li><span class="pill warn">Warning</span> worth a look, no action required</li><li><span class="pill">Info</span> a fact the hub records, not a problem</li></ul></section>
-    <section class="panel"><h2>Detection</h2><p class="def">What the rule found on its last complete run.</p><ul class="bullets"><li><span class="pill fail">Failing</span> the rule still detects it</li><li><span class="pill pend">Pending</span> inside the 48-hour lag or waiting for the source refresh</li><li><span class="pill na">Unchecked</span> the hub could not verify it (a mapping or approval is missing); never a pass</li><li><span class="pill pass">No longer detected</span> the rule ran with full coverage and did not find it</li><li><span class="pill na">Not re-evaluated</span> the last run could not run this rule</li></ul></section>
-    <section class="panel"><h2>Workflow</h2><p class="def">Set by people, kept across runs.</p><ul class="bullets">${WF.map((w) => `<li><span class="pill st">${w}</span></li>`).join('')}<li><span class="pill reg">regressed</span> was Verified, then detected again</li></ul></section>
-    <section class="panel"><h2>Violet's second opinion</h2><p class="def">Violet is asked once about each ${esc((S.me?.violet?.severities || []).join(', ').replace(/_/g, '-') || 'client-visible')} issue that is failing, and again if it regresses. Her answer is shown, never used to hide a flag.</p><ul class="bullets"><li><span class="pill pass">Violet agrees</span> she found the same thing in V_THIRDBASE_DAILY</li><li><span class="pill warn">Violet disagrees</span> she reads it differently; bring it to the call</li><li><span class="pill na">Violet: no answer</span> she could not say; asked again after a day</li></ul></section>
+  + `<div class="content"><div class="keycols">
+    <section class="panel"><h2>Severity</h2><p class="def">Who could notice.</p>${pills([['<span class="pill cv">Client-visible</span>', 'a client could see it on a dashboard or in a report'], ['<span class="pill in">Internal</span>', 'wrong on our side, not visible to the client yet'], ['<span class="pill warn">Warning</span>', 'worth a look, no action required'], ['<span class="pill">Info</span>', 'a fact the hub records, not a problem']])}</section>
+    <section class="panel"><h2>Detection</h2><p class="def">What the rule found on its last complete run.</p>${pills([['<span class="pill fail">Failing</span>', 'the rule still detects it'], ['<span class="pill pend">Pending</span>', 'inside the 48-hour lag or waiting for the source refresh'], ['<span class="pill na">Unchecked</span>', 'the hub could not verify it (a mapping or approval is missing); never a pass'], ['<span class="pill pass">No longer detected</span>', 'the rule ran with full coverage and did not find it'], ['<span class="pill na">Not re-evaluated</span>', 'the last run could not run this rule']])}</section>
+    <section class="panel"><h2>Workflow</h2><p class="def">Set by people, kept across runs.</p>${pills([...WF.map((w, n) => [`<span class="pill st">${w}</span>`, ['new, nobody has looked yet', 'someone is on it', 'waiting on a client or partner answer', 'fixed, needs a second pair of eyes', 'confirmed fixed'][n]]), ['<span class="pill reg">regressed</span>', 'was Verified, then detected again']])}</section>
+    <section class="panel"><h2>Violet's second opinion</h2><p class="def">Asked once about each ${esc((S.me?.violet?.severities || []).join(', ').replace(/_/g, '-') || 'client-visible')} issue that is failing, and again if it regresses. Shown, never used to hide a flag.</p>${pills([['<span class="pill pass">Violet agrees</span>', 'she found the same thing in V_THIRDBASE_DAILY'], ['<span class="pill warn">Violet disagrees</span>', 'she reads it differently; bring it to the call'], ['<span class="pill na">Violet: no answer</span>', 'she could not say; asked again after a day']])}</section>
+    ${Object.entries(fams).map(([p, n]) => `<section class="panel"><h2><span class="mono" style="font-size:13px;color:var(--accent)">${p}</span> ${esc(n)}</h2><p class="def">${esc(famNote[p] || '')}</p><dl class="codes">${fam(p) || '<dd>No rules yet.</dd>'}</dl></section>`).join('')}
   </div></div>`;
 }
 

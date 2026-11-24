@@ -45,3 +45,15 @@ def test_never_raises_on_thin_data():
     for code in ["NK-NO-DELIVERY", "DL-AFTER-END", "NM-SHEET-BAD_DATE", "PL-STOP-DIM_ALL", "SP-PACING", "ZZ-UNKNOWN", ""]:
         d = plain.describe({"check": code, "title": "", "evidence": {}, "grain": {}})
         assert isinstance(d["fix"], list) and isinstance(d["facts"], list) and isinstance(d["title"], str)
+
+
+def test_violet_answer_in_plain_words():
+    raw = "**DISAGREE** In DB_BPD_P_RAW.SEMANTIC.V_THIRDBASE_DAILY, I found 67 rows under CLIENT = 'Cottage Health' (OTT, DATASOURCE = BRKTHRU) from 2026-09-17; the tracker (V_TRACKER_TRAFFIC_ADS) says live."
+    d = plain.describe(issue("NK-NO-DELIVERY", violet_verdict="disagrees", violet_text=raw, violet_at="2026-11-24T18:00:00+00:00"))
+    v = d["violet"]
+    assert v["verdict"] == "disagrees" and v["lead"].startswith("Violet looked at the same data and reads it differently")
+    assert "DISAGREE" not in v["text"] and "V_THIRDBASE" not in v["text"] and "DB_BPD" not in v["text"] and "**" not in v["text"]
+    assert v["text"].startswith("In the delivery data, I found 67 rows under client \"Cottage Health\" (OTT, source BrkThru)")
+    assert "the loaded traffic sheet" in v["text"]
+    assert plain.describe(issue("NK-NO-DELIVERY"))["violet"] is None
+    assert plain.violet_plain("AGREE\nI found 0 rows too.") == "I found 0 rows too."

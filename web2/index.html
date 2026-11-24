@@ -172,6 +172,8 @@ tr.link { cursor: pointer; } tr.link:hover td { background: var(--sunken); }
 tr.link a { color: inherit; text-decoration: none; font-weight: 700; } tr.link a:hover { text-decoration: underline; }
 td.num { text-align: right; font-variant-numeric: tabular-nums; }
 td:has(> a), td:has(> small) { white-space: normal; }
+tbody td:first-child { white-space: nowrap; }
+tbody td:first-child a { white-space: normal; display: inline-block; max-width: 22ch; }
 @container (width < 440px) {
   table, thead, tbody, tr, th, td { display: block; }
   thead { display: none; }
@@ -269,6 +271,8 @@ const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({'&':'&amp;','<':'
 const slug = (s) => String(s).toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
 const fmt = (n) => (n == null ? '—' : Number(n).toLocaleString('en-US'));
 const d10 = (s) => (s ? String(s).slice(0,10) : '—');
+const dshort = (s) => { if (!s) return '—'; const d = new Date(String(s).slice(0,10) + 'T12:00:00'); return isNaN(d) ? String(s) : d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) + (d.getFullYear() !== new Date().getFullYear() ? `, ${d.getFullYear()}` : ''); };
+const dtime = (s) => { if (!s) return '—'; const d = new Date(s); return isNaN(d) ? String(s) : d.toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }); };
 const ago = (s) => { if (!s) return '—'; const d = (Date.now() - new Date(s).getTime()) / 864e5; return d < 1 ? 'today' : d < 2 ? 'yesterday' : `${Math.floor(d)} days ago`; };
 const nice = (iso) => { if (!iso) return ''; const d = new Date(String(iso).slice(0,10) + 'T12:00:00'); return d.toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' }); };
 const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
@@ -317,7 +321,7 @@ function route() {
   if (parts[0] === 'client' && clientBySlug(parts[1])) { S.client = clientBySlug(parts[1]); S.view = parts[2] || 'client'; S.arg = parts[3] || ''; }
   else if (parts[0] === 'issue') { S.view = 'issue'; S.arg = parts[1]; }
   else if (parts[0] === 'issues') { S.view = 'issues'; S.client = qs.get('client') || ''; }
-  else if (parts[0] === 'runs') { S.view = 'runs'; }
+  else if (parts[0] === 'runs') { S.view = 'runs'; S.client = ''; }
   else if (parts[0] === 'key') { S.view = 'key'; }
   else { S.view = 'overview'; S.client = ''; }
   try { $('#side').hidePopover(); } catch (e) {}
@@ -353,7 +357,7 @@ async function overview() {
   const o = S.overview || await api('/overview');
   const all = o.clients;
   const attention = [];
-  for (const c of all) { const r = await api(`/issues?client=${encodeURIComponent(c.client)}&severity=client_visible&state=fail&open_only=true`); attention.push(...r.issues.slice(0, 3)); }
+  for (const c of all) { const r = await api(`/issues?client=${encodeURIComponent(c.client)}&severity=client_visible&state=fail&open_only=true`); attention.push(...r.issues.slice(0, 2)); }
   const n = sum(all, 'client_visible');
   const link = (q) => `#/issues?${q}`;
   return band({ eyebrow: `All clients · ${esc(nice(o.as_of))}`, title: n ? `${plural(n, 'client-visible issue')} need a decision.` : 'Nothing client-visible is failing.',
@@ -364,7 +368,7 @@ async function overview() {
     <div class="ccards">${all.map((c) => `<a class="ccard" href="#/client/${slug(c.client)}"><h2>${esc(c.client)}</h2>
       <div class="nums"><div style="--c:var(--fail)"><b>${c.client_visible}</b><span>client-visible</span></div><div><b>${c.open}</b><span>open</span></div><div style="--c:var(--pend)"><b>${c.pending}</b><span>pending</span></div><div style="--c:var(--na)"><b>${c.unchecked}</b><span>unchecked</span></div></div>
       <div class="meta">${c.needs_team_input} need the team · ${c.regressed} regressed · last run ${c.runs.last_success ? ago(c.runs.last_success.finished_at) : 'never'}${c.runs.last_attempt && c.runs.last_attempt.status !== 'success' ? ` · <span class="pill fail">last attempt ${esc(c.runs.last_attempt.status)}</span>` : ''}</div></a>`).join('')}</div>
-    <div class="panel"><div class="ph"><h2>Start here</h2><a href="${link('severity=client_visible&state=fail&open_only=true')}">See all ${n} →</a></div><p class="def">Client-visible and failing now, three per client. Open one for the evidence.</p>${issueCards(attention, true)}</div>
+    <div class="panel"><div class="ph"><h2>Start here</h2><a href="${link('severity=client_visible&state=fail&open_only=true')}">See all ${n} →</a></div><p class="def">Client-visible and failing now, two per client. Open one for the evidence and the next step.</p>${issueCards(attention, true)}</div>
   </div>`;
 }
 
@@ -400,14 +404,14 @@ async function client() {
     <section class="panel"><div class="ph"><h2>Where the data is right now</h2><span class="def" style="margin:0">${pipe[0] ? `${plural(pipe[0].reached, 'live name')} on the sheets · open a stage to see who stops there` : ''}</span></div>
       ${pipe.length ? `<ol class="flow" style="margin-top:14px">${pipe.map((p) => `<li${p.stops ? ' class="stop"' : ''}><a href="${p.check ? link('check=' + encodeURIComponent(p.check)) : link('check=NK')}"><span class="lab">${esc(p.label)}</span><b>${fmt(p.reached)}</b><small>${p.key === 'sheet' ? 'marked live' : p.stops ? `${p.stops} stop${p.stops === 1 ? 's' : ''} here` : 'all through'}</small></a></li>`).join('')}</ol>` : '<p class="empty">No stage rows in the last run.</p>'}</section>
     <div class="cols">
-      <section class="panel"><div class="ph"><h2>Start here</h2><a href="${link('severity=client_visible&state=fail&open_only=true')}">See all ${cnt.client_visible} →</a></div><p class="def">Client-visible and failing now. Open one for the evidence and the next step.</p>${issueCards(s.attention, false)}</section>
+      <section class="panel"><div class="ph"><h2>Start here</h2><a href="${link('severity=client_visible&state=fail&open_only=true')}">See all ${cnt.client_visible} →</a></div><p class="def">Client-visible and failing now${cnt.client_visible > 6 ? ', the first six' : ''}. Open one for the evidence and the next step.</p>${issueCards(s.attention.slice(0, 6), false)}</section>
       <div class="stack">
         <section class="panel"><h2>By check</h2><p class="def">Open issues per check. Grey bars are unchecked: a mapping or an approval is still missing.</p>
           <div class="bars">${s.by_check.map((r) => `<a class="bar-row" href="${link('check=' + r.prefix)}" style="--w:${Math.round(100 * (r.failing || r.unchecked) / maxFail)}%;--c:var(--${r.failing ? barColor(r.prefix) : 'na-dot'})"><span>${esc(r.name)} <small>${r.prefix}</small></span><b>${r.failing ? r.failing : r.unchecked ? `${r.unchecked} unchecked` : r.pending ? `${r.pending} pending` : `<small>${r.verified} verified</small>`}</b><span class="track" aria-hidden="true"><span class="fill" style="display:block"></span></span></a>`).join('') || '<p class="empty">No issues recorded.</p>'}</div></section>
         <section class="panel"><h2>Freshness</h2><p class="def">When each source last loaded. Delivery checks only judge dates the source covers.</p>
           <div class="chips">${fresh.map((r) => `<span class="fchip${r.status === 'ok' ? '' : ' warn'}"><i aria-hidden="true"></i>${esc(r.source)} · ${r.kind === 'sheet' ? 'edited ' : ''}${esc(ago(r.last_load))}${r.status === 'ok' ? '' : ` (${esc(r.status)})`}</span>`).join('') || '<span class="empty">No run recorded yet.</span>'}</div>
           <details style="margin-top:12px"><summary>Details</summary><div style="margin-top:8px">${tbl('Freshness by source', [{label:'Source'},{label:'Kind'},{label:'Last load'},{label:'Data through / last edit'},{label:'Status'}],
-            fresh.map((r) => ({ cells: [esc(r.source), esc(r.kind), d10(r.last_load), d10(r.last_date), `<span class="pill ${r.status === 'ok' ? 'pass' : 'warn'}">${esc(r.status)}</span>`] })), { hideCaption: true, empty: 'No run recorded yet.' })}</div></details></section>
+            fresh.map((r) => ({ cells: [esc(r.source), esc(r.kind), dshort(r.last_load), dshort(r.last_date), `<span class="pill ${r.status === 'ok' ? 'pass' : 'warn'}">${esc(r.status)}</span>`] })), { hideCaption: true, empty: 'No run recorded yet.' })}</div></details></section>
       </div>
     </div>
     <div class="cols" style="grid-template-columns:minmax(0,8fr) minmax(0,4fr)">
@@ -429,7 +433,7 @@ async function client() {
         s.sheets.map((x) => ({ cells: [esc(x.label), esc(x.kind) + (x.partner ? ', ' + esc(x.partner) : ''), x.loaded ? '<span class="pill pass">daily</span>' : '<span class="pill warn">not loaded, invisible to every check</span>'] })), { hideCaption: true })}</div>
       <h3 style="margin-top:14px">First and last delivery per live creative</h3><p class="def">Rotation timing needs planned rotation dates, which the sheet does not carry; this is the delivery side of that comparison.</p>
       ${tbl('First and last delivery per live creative', [{label:'Campaign'},{label:'Platform'},{label:'Creative'},{label:'Launch'},{label:'First delivery'},{label:'Last delivery'},{label:'Impressions',cls:'num'}],
-        s.creatives.map((r) => ({ cells: [esc(r.campaign), esc(r.platform), esc(r.creative), d10(r.launch), d10(r.first_delivery), d10(r.last_delivery), fmt(r.impressions)] })), { hideCaption: true })}</details>
+        s.creatives.map((r) => ({ cells: [esc(r.campaign), esc(r.platform), esc(r.creative), dshort(r.launch), dshort(r.first_delivery), dshort(r.last_delivery), fmt(r.impressions)] })), { hideCaption: true })}</details>
   </div>`;
 }
 
@@ -441,7 +445,7 @@ function issueTable(rows, showClient, caption) {
     const cells = [...(showClient ? [esc(i.client)] : []),
       `<span class="pill ${SEV[i.severity]?.[1] || ''}">${SEV[i.severity]?.[0] || esc(i.severity)}</span> ${i.regressed ? '<span class="pill reg">regressed</span>' : ''}`,
       `<a href="${href}">${esc(ptitle(i))}</a><br><small style="color:var(--muted)">${esc([i.platform, i.campaign].filter(Boolean).join(' · '))}${i.needs_team_input ? ' · needs team input' : ''} · <span class="pill ${STATE[i.machine_state]?.[1] || ''}">${STATE[i.machine_state]?.[0] || i.machine_state}</span></small>`,
-      `${esc(family(i.check))}<br><small style="color:var(--muted)">${esc(checkLabel(i.check))} · <span class="mono">${esc(i.check)}</span></small>`, `<span class="pill st">${esc(i.status)}</span>${vpill(i)}`, esc(i.owner || '—'), d10(i.first_seen), d10(i.last_seen)];
+      `<span title="${esc(i.check)}">${esc(family(i.check))}</span><br><small style="color:var(--muted)">${esc(checkLabel(i.check))}</small>`, `<span class="pill st">${esc(i.status)}</span>${vpill(i)}`, esc(i.owner || '—'), dshort(i.first_seen), dshort(i.last_seen)];
     return { cls: 'link', attrs: ` onclick="if(event.target.tagName!=='A')location.hash='${href}'"`, cells };
   }), { hideCaption: true });
 }
@@ -505,10 +509,10 @@ async function issue() {
       <h2 style="margin-top:18px">How to fix it</h2>
       ${P.fix && P.fix.length ? `<ol class="steps">${P.fix.map((f) => `<li>${esc(f)}</li>`).join('')}</ol>` : '<p class="def">No fix needed; this is recorded for information.</p>'}
       ${P.where && P.where.length ? `<p class="def" style="margin-top:10px"><b>Where to look:</b> ${esc(P.where.join('; '))}.</p>` : ''}
-      <details style="margin-top:14px"><summary>Technical details</summary><dl class="kv" style="margin-top:10px"><dt>Rule</dt><dd>${esc(family(i.check))}: ${esc(checkLabel(i.check))} (<span class="mono">${esc(i.check)}</span> v${esc(i.rule_version)})</dd><dt>Rule expects</dt><dd>${esc(i.expected)}</dd><dt>Rule observed</dt><dd>${esc(i.observed)}</dd><dt>First seen</dt><dd>${esc(d10(i.first_seen))}</dd><dt>Last seen</dt><dd>${esc(d10(i.last_seen))} (run <span class="mono">${esc(i.last_run_id)}</span>)</dd><dt>Source read</dt><dd>${esc(i.source)}</dd><dt>Refresh relied on</dt><dd>${refresh.verified === false ? esc(refresh.reason) : refresh.last_date ? `${esc((refresh.sources || []).join(', '))}: data through ${esc(refresh.last_date)}, loaded ${esc(refresh.last_load)}` : '—'}</dd><dt>Identity</dt><dd class="mono">${esc(JSON.stringify(i.grain))} · window ${esc(i.window)}</dd></dl>
+      <details style="margin-top:14px"><summary>Technical details</summary><dl class="kv" style="margin-top:10px"><dt>Rule</dt><dd>${esc(family(i.check))}: ${esc(checkLabel(i.check))} (<span class="mono">${esc(i.check)}</span> v${esc(i.rule_version)})</dd><dt>Rule expects</dt><dd>${esc(i.expected)}</dd><dt>Rule observed</dt><dd>${esc(i.observed)}</dd><dt>First seen</dt><dd>${esc(dtime(i.first_seen))}</dd><dt>Last seen</dt><dd>${esc(dtime(i.last_seen))} (run <span class="mono">${esc(i.last_run_id)}</span>)</dd><dt>Source read</dt><dd>${esc(i.source)}</dd><dt>Refresh relied on</dt><dd>${refresh.verified === false ? esc(refresh.reason) : refresh.last_date ? `${esc((refresh.sources || []).join(', '))}: data through ${esc(refresh.last_date)}, loaded ${esc(refresh.last_load)}` : '—'}</dd><dt>Identity</dt><dd class="mono">${esc(JSON.stringify(i.grain))} · window ${esc(i.window)}</dd></dl>
       <p class="def" style="margin-top:10px">Raw values as read from each source.</p><div class="evidence"><dl class="kv">${evRows.map(([k, v]) => `<dt>${esc(k.replace(/_/g, ' '))}</dt><dd class="mono">${esc(typeof v === 'object' ? JSON.stringify(v, null, 1) : v)}</dd>`).join('') || '<dd>No evidence captured.</dd>'}</dl></div></details>
       <h2 style="margin-top:16px">Violet's second opinion</h2>
-      ${v ? `<p class="def"><span class="pill ${v[1]}">${v[0]}</span> asked ${esc(ago(i.violet_at))} (${esc(d10(i.violet_at))}). Her answer is context for the call; it never hides the flag.</p><div class="evidence" style="white-space:pre-wrap;font-size:13.5px">${esc(i.violet_text || '')}</div>`
+      ${v ? `<p style="margin:8px 0 0"><span class="pill ${v[1]}">${v[0]}</span> ${esc((P.violet && P.violet.lead) || '')}</p><p style="margin:8px 0 0;white-space:pre-wrap">${esc((P.violet && P.violet.text) || i.violet_text || '')}</p><p class="def" style="margin-top:8px">Asked ${esc(ago(i.violet_at))}. Her answer is context for the call; it never hides the flag. <a href="#" data-raw="violet">Show her exact words</a></p><pre class="copy" id="violet-raw" hidden>${esc(i.violet_text || '')}</pre>`
           : `<p class="def">Not asked yet. Violet is asked once about each ${esc((S.me?.violet?.severities || ['client-visible']).join(', ').replace(/_/g, '-'))} issue that is failing, and again if it comes back after Verified.</p>`}
       ${i.observations?.length > 1 ? `<details style="margin-top:10px"><summary>${i.observations.length} observations across runs</summary><div class="events" style="margin-top:6px">${i.observations.map((o) => `<div class="ev">${esc(o.state)} · ${esc(o.observed_at)} · run <span class="mono">${esc(o.run_id)}</span><small>${esc(o.observed)}</small></div>`).join('')}</div></details>` : ''}
     </div>
@@ -520,7 +524,7 @@ async function issue() {
       <p id="wf-msg" class="banner inline fail" hidden></p>
       <div class="row" style="margin-top:8px"><button class="btn lime" type="submit" id="save">Save</button><button class="btn" type="button" id="agenda-add">Bring into this week's agenda</button></div>
       </form>
-      <h3 style="margin-top:16px">History</h3><div class="events" style="margin-top:6px">${(i.events || []).map((e) => `<div class="ev">${esc(e.kind === 'status' ? `${e.from_value} → ${e.to_value}` : e.kind === 'owner' ? `Owner: ${e.from_value || '—'} → ${e.to_value || '—'}` : e.kind === 'regressed' ? 'Regressed: Verified → Open' : e.kind === 'detected' ? 'Detected by the rule' : e.kind === 'evaluation' ? `Rule evaluation: ${e.from_value} → ${e.to_value}` : e.kind === 'violet' ? `Violet ${e.to_value}` : 'Note')}${e.note ? ': ' + esc(e.note) : ''}<small>${esc(e.actor)} · ${esc(e.ts)}${e.run_id ? ' · run ' + esc(e.run_id) : ''}</small></div>`).join('')}</div>
+      <h3 style="margin-top:16px">History</h3><div class="events" style="margin-top:6px">${(i.events || []).map((e) => `<div class="ev">${esc(e.kind === 'status' ? `${e.from_value} → ${e.to_value}` : e.kind === 'owner' ? `Owner: ${e.from_value || '—'} → ${e.to_value || '—'}` : e.kind === 'regressed' ? 'Regressed: Verified → Open' : e.kind === 'detected' ? 'Detected by the rule' : e.kind === 'evaluation' ? `Rule evaluation: ${e.from_value} → ${e.to_value}` : e.kind === 'violet' ? `Violet ${e.to_value === 'unanswered' ? 'could not answer' : e.to_value}` : 'Note')}${e.note && e.kind !== 'violet' ? ': ' + esc(e.note) : ''}<small>${esc(e.actor)} · ${esc(dtime(e.ts))}</small></div>`).join('')}</div>
     </div></div></div>`;
 }
 function bindIssue() {
@@ -532,6 +536,7 @@ function bindIssue() {
     try { await api(`/issues/${key}`, { method: 'POST', body: JSON.stringify({ status: $('#st').value, owner: $('#owner').value, note: $('#note').value, version: S.issueVersion }) }); toast('Saved'); render(false); }
     catch (err) { btn.disabled = false; inlineMsg(msg, err.message === 'stale' ? 'Someone else changed this issue since you opened it. Copy your note, reload the page, then save again.' : 'Not saved: ' + err.message); msg.setAttribute('role', 'alert'); }
   };
+  const raw = $('[data-raw="violet"]'); if (raw) raw.onclick = (e) => { e.preventDefault(); const p = $('#violet-raw'); p.hidden = !p.hidden; raw.textContent = p.hidden ? 'Show her exact words' : 'Hide her exact words'; };
   $('#agenda-add').onclick = async () => {
     const msg = $('#wf-msg'); inlineMsg(msg, '');
     try { const wk = (await api(`/clients/${encodeURIComponent(S.client)}/agenda`)).current; await api(`/clients/${encodeURIComponent(S.client)}/agenda/${wk}/items`, { method: 'POST', body: JSON.stringify({ issue_key: key }) }); toast('Added to the agenda'); location.hash = `#/client/${slug(S.client)}/agenda/${wk}`; }
@@ -554,7 +559,7 @@ async function agenda() {
       actions: `<nav class="actions" aria-label="Week"><a class="cta ghost" href="#/client/${cs}/agenda/${iso(prev)}">‹ Previous week</a><a class="cta ghost" href="#/client/${cs}/agenda/${weeks.current}">This week</a><a class="cta ghost" href="#/client/${cs}/agenda/${iso(next)}">Next week ›</a></nav>` })
   + `<div class="content">
   ${groups.map(([g, keys]) => `<div class="panel"><h2>${esc(g)}</h2>${keys.map((k) => { const s = sec(k); return `<div class="sec"><header><h3 id="sec-h-${k}">${esc(s.heading)}${s.owner ? ` <span class="owner">${esc(s.owner)}</span>` : ''}</h3><small style="color:var(--muted)">${s.updated_at ? `edited by ${esc(s.updated_by)} ${ago(s.updated_at)}` : s.prefill ? 'pre-filled from the sheet' : ''}</small></header><p class="prompt" id="sec-p-${k}">${esc(s.prompt)}</p>
-      ${k === 'flags' ? `<div class="events" style="margin-bottom:8px">${a.issues.length ? a.issues.map((i) => `<div class="ev"><a href="#/issue/${i.issue_key}"><b>${esc(ptitle(i))}</b></a> <span class="pill st">${esc(i.status)}</span> <span class="pill ${SEV[i.severity]?.[1] || ''}">${SEV[i.severity]?.[0]}</span><small>${esc(i.check)} · ${esc([i.platform, i.campaign].filter(Boolean).join(' · '))} · owner ${esc(i.owner || 'unassigned')} · first seen ${d10(i.first_seen)} <button type="button" class="btn small" data-rm="${i.issue_key}" aria-label="Remove ${esc(i.title)} from the agenda">remove</button></small></div>`).join('') : '<div class="ev" style="color:var(--muted)">No issues brought in yet. Open an issue and use "Bring into this week\'s agenda", or pick from <a href="#/client/' + cs + '/issues?open_only=true">open issues</a>.</div>'}</div>` : ''}
+      ${k === 'flags' ? `<div class="events" style="margin-bottom:8px">${a.issues.length ? a.issues.map((i) => `<div class="ev"><a href="#/issue/${i.issue_key}"><b>${esc(ptitle(i))}</b></a> <span class="pill st">${esc(i.status)}</span> <span class="pill ${SEV[i.severity]?.[1] || ''}">${SEV[i.severity]?.[0]}</span><small>${esc(i.check)} · ${esc([i.platform, i.campaign].filter(Boolean).join(' · '))} · owner ${esc(i.owner || 'unassigned')} · first seen ${dshort(i.first_seen)} <button type="button" class="btn small" data-rm="${i.issue_key}" aria-label="Remove ${esc(i.title)} from the agenda">remove</button></small></div>`).join('') : '<div class="ev" style="color:var(--muted)">No issues brought in yet. Open an issue and use "Bring into this week\'s agenda", or pick from <a href="#/client/' + cs + '/issues?open_only=true">open issues</a>.</div>'}</div>` : ''}
       <textarea id="sec-t-${k}" data-sec="${k}" aria-labelledby="sec-h-${k}" aria-describedby="sec-p-${k}">${esc(S.drafts[`${c}|${a.week}|${k}`] ?? (s.saved ? s.text : s.prefill))}</textarea>
       <p class="banner inline fail" data-msg="${k}" hidden></p>
       <div class="row" style="margin-top:6px"><button type="button" class="btn" data-save="${k}" aria-label="Save section: ${esc(s.heading)}">Save section</button></div></div>`; }).join('')}</div>`).join('')}
@@ -596,10 +601,10 @@ function keyPage() {
 /* ---------------- runs ---------------- */
 async function runs() {
   const r = await api('/runs' + (S.client ? `?client=${encodeURIComponent(S.client)}` : ''));
-  return band({ back: { href: '#/', label: 'All clients' }, eyebrow: 'Runs and sources', title: `${plural(r.runs.length, 'run')} recorded.`, lede: 'Each run has an id, the data it read, coverage per rule and counts. Rules that could not run show as incomplete, never as passes. No schedule is enabled; runs are started by hand (python -m hub2.jobs run).' })
+  return band({ back: { href: '#/', label: 'All clients' }, eyebrow: 'Runs and sources', title: `${plural(r.runs.length, 'run')} recorded.`, lede: 'One row per run of the checks for one client: when it ran, which data it read, and whether every rule could run. A rule that could not run is reported as incomplete, never as a pass. Runs are started by hand for now.' })
   + `<div class="content"><div class="panel">${tbl('Runs', [{label:'Run'},{label:'Client'},{label:'Mode'},{label:'As of'},{label:'Status'},{label:'Started'},{label:'Finished'},{label:'Counts'},{label:'Coverage'}],
-    r.runs.map((x) => ({ cells: [`<span class="mono">${esc(x.run_id)}</span>`, esc(x.client), esc(x.mode), esc(x.as_of), `<span class="pill ${x.status === 'success' ? 'pass' : 'fail'}">${esc(x.status)}</span>${x.error ? '<br><small>' + esc(x.error) + '</small>' : ''}`, esc(x.started_at), esc(x.finished_at || ''),
-      `<span class="mono">new ${x.counts.new ?? '—'} · repeat ${x.counts.repeat ?? '—'} · regressed ${x.counts.regressed ?? '—'} · passing ${x.counts.passing ?? '—'}</span>`, `<span class="mono">${Object.entries(x.coverage).map(([k, v]) => `${k}:${v.complete ? 'ok' : 'incomplete'}`).join(' ')}</span>`] })), { hideCaption: true, empty: 'No runs yet.' })}</div></div>`;
+    r.runs.map((x) => ({ cells: [`<span class="mono">${esc(x.run_id)}</span>`, esc(x.client), esc(x.mode === 'from_dir' ? 'saved rows' : x.mode), dshort(x.as_of), `<span class="pill ${x.status === 'success' ? 'pass' : 'fail'}">${esc(x.status)}</span>${x.error ? '<br><small>' + esc(x.error) + '</small>' : ''}`, dtime(x.started_at), dtime(x.finished_at),
+      `${fmt(x.counts.new ?? 0)} new, ${fmt(x.counts.repeat ?? 0)} repeat, ${fmt(x.counts.regressed ?? 0)} regressed, ${fmt(x.counts.passing ?? 0)} cleared`, (() => { const bad = Object.entries(x.coverage).filter(([, v]) => !v.complete); return bad.length ? `<span class="pill warn">${bad.length} incomplete</span> ${esc(bad.map(([k, v]) => `${family(k)}: ${v.reason || 'not run'}`).join('; '))}` : '<span class="pill pass">every rule ran</span>'; })()] })), { hideCaption: true, empty: 'No runs yet.' })}</div></div>`;
 }
 
 /* ---------------- render ---------------- */

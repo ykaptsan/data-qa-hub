@@ -46,7 +46,9 @@ def prompt_for(issue: dict) -> str:
         lines.append(f"The hub's delivery data runs through {refresh.get('last_date')}.")
     lines += [
         "Reply with exactly one of AGREE, DISAGREE or CANNOT ANSWER on the first line.",
-        "Then at most three sentences: the figures you found, the table you read and the data-as-of date. Do not restate the question.",
+        "Then at most three sentences for a non-technical reader: what you found, with the figures and the date your data runs through.",
+        "Plain English only: no table, view or column names and no SQL. Say 'the delivery data' for V_THIRDBASE_DAILY and 'the traffic sheet' for the tracker. Write dates like Nov 22, 2026. No markdown.",
+        "Do not restate the question.",
     ]
     return "\n".join(lines)
 

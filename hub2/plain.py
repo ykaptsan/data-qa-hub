@@ -270,6 +270,40 @@ def _pf(i, ev):
     return dict(title=i.get("title") or code, summary=i.get("observed") or "", why=i.get("explanation") or "", fix=["No action yet; waiting on a confirmation."])
 
 
+# Violet writes for analysts; readers of the hub are not. Table names become plain phrases, markdown goes.
+_VIOLET_SWAPS = [
+    (r"DB_BPD_P_RAW\.SEMANTIC\.V_THIRDBASE_DAILY|SEMANTIC\.V_THIRDBASE_DAILY|V_THIRDBASE_DAILY", "the delivery data"),
+    (r"DB_BPD_P_RAW\.TRACKER\.V_TRACKER_TRAFFIC_ADS|TRACKER\.V_TRACKER_TRAFFIC_ADS|V_TRACKER_TRAFFIC_ADS", "the loaded traffic sheet"),
+    (r"V_TRACKER_AD_DELIVERY", "the tracker's delivery view"), (r"V_TRACKER_AD_GAPS", "the tracker's gap view"), (r"V_TRACKER_CAMPAIGN_PACING", "the tracker's pacing view"),
+    (r"REPORTING_LEVEL02\.V_FACTS_AD|V_FACTS_AD", "the Sisense data"), (r"REPORTING_LEVEL02\.DIM_ALL|\bDIM_ALL\b", "the naming app records"),
+    (r"SEMANTIC\.DIM_PLACEMENT|\bDIM_PLACEMENT\b", "the placement records"), (r"DB_BPD_P_RAW\.(TRACKER|SEMANTIC|REPORTING_LEVEL02)\.?", ""), (r"DB_BPD_P_RAW\.?", ""),
+    (r"\bCLIENT = '([^']+)'", r'client "\1"'), (r'\bCLIENT = "([^"]+)"', r'client "\1"'), (r"\bDATASOURCE = ", "source "), (r"\bCHANNEL = ", "channel "),
+    (r"\(1P\)", "(first-party feed)"), (r"\b1P_Video\b", "the first-party video feed"), (r"\bBRKTHRU\b", "BrkThru"),
+    (r"\*{1,3}|`", ""),                                   # markdown bold and code marks; underscores stay (ad names use them)
+]
+_VERDICT_HEAD = re.compile(r"^\s*[*#_>\-\s]*(AGREE|DISAGREE|CANNOT ANSWER|CAN'T ANSWER|CANNOT)\b[\s:.,;—–-]*", re.I)
+VIOLET_LEAD = {"agrees": "Violet looked at the same data and agrees.", "disagrees": "Violet looked at the same data and reads it differently. Bring this one to the call.",
+               "unanswered": "Violet could not answer this one; the hub will ask her again."}
+
+
+def violet_plain(text: str | None) -> str:
+    """Her answer without the verdict word, table names or markdown."""
+    t = (text or "").strip()
+    t = _VERDICT_HEAD.sub("", t, count=1)
+    for pat, rep in _VIOLET_SWAPS:
+        t = re.sub(pat, rep, t)
+    t = re.sub(r"[ \t]+", " ", t)
+    t = re.sub(r"\n{3,}", "\n\n", t).strip()
+    return t[:1].upper() + t[1:] if t else ""
+
+
+def violet(i: dict) -> dict | None:
+    v = i.get("violet_verdict")
+    if not v:
+        return None
+    return {"verdict": v, "lead": VIOLET_LEAD.get(v, ""), "text": violet_plain(i.get("violet_text")), "asked_at": i.get("violet_at")}
+
+
 HANDLERS = {
     "NK-NO-DELIVERY": _nk_no_delivery, "NK-NO-MAPPING": _nk_no_mapping, "NK-AMBIGUOUS": _nk_ambiguous, "NK-CROSS-CLIENT": _nk_cross_client,
     "NK-MISSING-TRACKER": _nk_missing_tracker, "NK-SHEET-DUP": _nk_sheet_dup,
@@ -297,5 +331,6 @@ def describe(i: dict) -> dict:
         d["why"] = (d.get("why") or "") + " This had been marked Verified and the rule found it again."
     d["where"] = _rows(ev)
     d["facts"] = _facts(i)
+    d["violet"] = violet(i)
     d["fix"] = [f for f in (d.get("fix") or []) if f]
     return d

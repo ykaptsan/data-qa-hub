@@ -55,7 +55,7 @@ platforms:
   Native:               {data_sources: [1P, BRKTHRU], prefixes: [NativeDisp, Display],                     match: name}
   Native Display:       {data_sources: [1P, BRKTHRU], prefixes: [NativeDisp, Display],                     match: name}
   Programmatic Video:   {data_sources: [1P_Video, 1P, BRKTHRU], prefixes: [PVid],                          match: name}
-  CTV/OTT:              {data_sources: [1P, 1P_Video], prefixes: [OTT, OTTPA, PauseAd],                    match: name}
+  CTV/OTT:              {data_sources: [1P, 1P_Video, BRKTHRU], prefixes: [OTT, OTTPA, PauseAd],           match: name}   # BRKTHRU added 2026-11-24: UCSF OTT runs through BrkThru (Violet found the rows the hub was not reading)
   Programmatic Audio:   {data_sources: [],       prefixes: [Audio],                                        match: name, note: "No delivery data source identified for audio yet."}
   Google YouTube:       {data_sources: [],       prefixes: [YTVid],                                        match: id}
   Paid Search:          {data_sources: [],       prefixes: [],                                             match: id}

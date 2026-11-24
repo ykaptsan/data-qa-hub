@@ -49,6 +49,9 @@ clients:
 
   UChicago Medicine:
     delivery_client: University Of Chicago Medicine   # name used in SEMANTIC.V_THIRDBASE_DAILY
+    sub_clients:                                      # Snowflake files these as their own clients; they belong to UChicago (Violet + Yaniv, 2026-11-24)
+      - University Of Chicago Ingalls                 # naming code ucmci
+      - University Of Chicago Ascension St Joseph     # naming code ucmcasj
     naming_spec: ucm
     sheets:
       - {id: 1mMCa79R7av0AR6t86D_LHzNDiWptW4SOrXeIrKvBIM8, label: 2026 tracker, kind: INTERNAL, loaded: true}

@@ -55,6 +55,12 @@ def delivery_client(client: str) -> str:
     return (sources()["clients"].get(client) or {}).get("delivery_client", client)
 
 
+def delivery_clients(client: str) -> list[str]:
+    """Every Snowflake CLIENT value that belongs to this hub client: the delivery name plus any sub-clients."""
+    src = sources()["clients"].get(client) or {}
+    return [src.get("delivery_client", client), *(src.get("sub_clients") or [])]
+
+
 def platform_for(channel: str) -> dict | None:
     return (hub2().get("platforms") or {}).get(channel or "")
 

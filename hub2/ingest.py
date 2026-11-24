@@ -39,16 +39,16 @@ class Data:
     synthetic: bool = False
 
     def for_client(self, client: str) -> "Data":
-        dc = config.delivery_client(client)
+        dcs = config.delivery_clients(client)
         d = Data(mode=self.mode, as_of=self.as_of, label=self.label, facts_refresh=self.facts_refresh,
                  sheet_refresh={**self.sheet_refresh, "sheets": [s for s in self.sheet_refresh.get("sheets", []) if s.get("client") == client]},
                  sisense=self.sisense, missing=list(self.missing), synthetic=self.synthetic)
         d.ads = [a for a in self.ads if a.get("client") == client]
         d.facts_keys = [f for f in self.facts_keys if f.get("client") == client]
-        d.unsheeted = [u for u in self.unsheeted if u.get("client") in (client, dc)]
+        d.unsheeted = [u for u in self.unsheeted if u.get("client") in (client, *dcs)]
         d.stages = [s for s in self.stages if s.get("client") == client]
         d.pacing = [p for p in self.pacing if p.get("client") == client]
-        d.weekly_kpi = [{**k, "client": client} for k in self.weekly_kpi if k.get("client") in (client, dc)]
+        d.weekly_kpi = [{**k, "client": client} for k in self.weekly_kpi if k.get("client") in (client, *dcs)]
         d.loader_issues = [i for i in self.loader_issues if i.get("client") == client]
         d.lead_utms = [u for u in self.lead_utms if u.get("client") == client]
         return d

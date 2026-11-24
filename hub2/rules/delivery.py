@@ -30,6 +30,13 @@ def run(data, client: str, today: date) -> tuple[list[Finding], dict]:
     for f in data.facts_keys:
         if f.get("dim_bpd_key"):
             facts_by_key[norm_key(f.get("naming_key"))].append(f)
+    # A naming key can be on several sheet rows (flights). End-date judgements use the latest end across them,
+    # and a key with a flight that should be live now is not 'after end' (Yaniv, 2026-11-24).
+    flights: dict[tuple, list] = defaultdict(list)
+    for r in data.ads:
+        kk = norm_key(r.get("naming_key") or r.get("naming_convention"))
+        if kk:
+            flights[(r.get("channel") or "", kk)].append(r)
     evaluated = 0
     seen: set[str] = set()
     for r in data.ads:
@@ -44,6 +51,10 @@ def run(data, client: str, today: date) -> tuple[list[Finding], dict]:
         evaluated += 1
         state = r.get("expected_state") or ""
         launch, end = parse_date(r.get("launch_date")), parse_date(r.get("end_date"))
+        rows_k = flights.get((platform, k), [r])
+        ends = [parse_date(x.get("end_date")) for x in rows_k if parse_date(x.get("end_date"))]
+        latest_end = max(ends) if ends else None
+        live_flight = any((x.get("expected_state") or "") == "SHOULD_BE_LIVE" for x in rows_k)
         fk = [f for f in facts_by_key.get(k, []) if in_scope(f.get("namingconvention"), f.get("data_source"), scope) or not f.get("fact_rows")]
         delivered = [f for f in fk if (f.get("fact_rows") or 0) > 0]
         srcs = sorted({f.get("data_source") for f in delivered if f.get("data_source")}) or (scope.get("data_sources") or [])
@@ -87,12 +98,14 @@ def run(data, client: str, today: date) -> tuple[list[Finding], dict]:
                                    title="Paused or cancelled on the sheet, still delivering",
                                    expected="No impressions in the last 7 days.", observed=f"{imp7:,} impressions in the last 7 days, latest {last.isoformat()}.",
                                    evidence=ev, explanation="Either the platform was not paused, or the sheet status is out of date.", **base))
-            if end and last > end + timedelta(days=src_window) and state in ("ENDED", "SHOULD_BE_LIVE"):
+            after_end = latest_end and last > latest_end + timedelta(days=src_window) and not (live_flight and state != "SHOULD_BE_LIVE")
+            if after_end and state in ("ENDED", "SHOULD_BE_LIVE"):
                 out.append(Finding(check="DL-AFTER-END", grain={"platform": platform, "naming_key": k}, window="flight", state="fail",
                                    severity="client_visible" if imp7 >= 100 else "warning",
                                    title="Delivering after the sheet end date",
-                                   expected=f"No delivery after {end.isoformat()}.", observed=f"Last delivery {last.isoformat()}, {imp7:,} impressions in the last 7 days.",
-                                   evidence=ev, explanation="Spend past the end date is the client's money; small trickles are stragglers.", **base))
+                                   expected=f"No delivery after {latest_end.isoformat()}" + (f" (latest of {len(rows_k)} flights on the sheet)." if len(rows_k) > 1 else "."),
+                                   observed=f"Last delivery {last.isoformat()}, {imp7:,} impressions in the last 7 days.",
+                                   evidence={**ev, "flights": len(rows_k), "latest_end_date": latest_end.isoformat()}, explanation="Spend past the end date is the client's money; small trickles are stragglers.", **base))
         # Data Confirmation (DS&A owned) on launched rows
         if state in ("SHOULD_BE_LIVE", "PAUSED") and launch and launch <= today - timedelta(days=max(1, round(lag / 24))) and not (r.get("data_confirmation_raw") or "").strip():
             out.append(Finding(check="DL-DC-MISSING", grain={"platform": platform, "naming_key": k}, window="flight", state="fail", severity="internal",

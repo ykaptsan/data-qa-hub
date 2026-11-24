@@ -97,7 +97,8 @@ def run(data, client: str, today: date) -> tuple[list[Finding], dict]:
                                    evidence={"naming_convention_raw": r0.get("naming_convention"), "dim_bpd_keys": dim_keys,
                                              "data_sources": sorted({f.get("data_source") for f in fk if f.get("data_source")}), "rows": [sheet_ref(x) for x in rs]},
                                    explanation="The same name exists twice in Snowflake with different spelling or case, so delivery may be split.", **base))
-            other = sorted({f.get("dim_client") for f in fk if f.get("dim_client") and f.get("dim_client") != config.delivery_client(client)})
+            mine = set(config.delivery_clients(client))
+            other = sorted({f.get("dim_client") for f in fk if f.get("dim_client") and f.get("dim_client") not in mine})
             if other:
                 for oc in other:
                     cross.setdefault((platform, oc), []).append((k, r0, rs))
@@ -126,7 +127,7 @@ def run(data, client: str, today: date) -> tuple[list[Finding], dict]:
             out.append(Finding(client=client, check="NK-CROSS-CLIENT", platform=platform, grain={"platform": platform, "dim_client": oc, "group": True}, window="flight",
                                state="fail", severity="internal", needs_team_input=True,
                                title=f"{len(items)} {platform} sheet ads are filed under '{oc}' in Snowflake",
-                               expected=f"DIM_ALL.CLIENT = {config.delivery_client(client)} for ads on this client's sheets.",
+                               expected=f"DIM_ALL.CLIENT in {config.delivery_clients(client)} for ads on this client's sheets.",
                                observed=f"DIM_ALL.CLIENT = {oc} on {len(items)} naming keys, e.g. {items[0][1].get('naming_convention')}.",
                                evidence={"dim_client": oc, "naming_conventions_raw": [it[1].get("naming_convention") for it in items[:50]], "count": len(items)},
                                source=SRC, rule_version=RULE_VERSION,
@@ -136,7 +137,7 @@ def run(data, client: str, today: date) -> tuple[list[Finding], dict]:
                 out.append(Finding(client=client, check="NK-CROSS-CLIENT", platform=platform, campaign=r0.get("campaign_name") or "",
                                    grain={"platform": platform, "naming_key": k, "dim_client": oc}, window="flight", state="fail", severity="client_visible",
                                    title="Naming key is filed under another client in Snowflake",
-                                   expected=f"DIM_ALL.CLIENT = {config.delivery_client(client)}", observed=f"DIM_ALL.CLIENT = {oc}",
+                                   expected=f"DIM_ALL.CLIENT in {config.delivery_clients(client)}", observed=f"DIM_ALL.CLIENT = {oc}",
                                    evidence={"naming_convention_raw": r0.get("naming_convention"), "dim_clients": [oc], "rows": [sheet_ref(x) for x in rs]},
                                    source=SRC, rule_version=RULE_VERSION, explanation="Delivery for this ad would show on another client's dashboard."))
 

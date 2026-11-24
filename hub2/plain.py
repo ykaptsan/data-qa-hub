@@ -1,0 +1,301 @@
+"""Plain English for every flag: what is going on, why it matters, how to fix it, where to look.
+
+Rules keep their precise `expected` / `observed` strings for the register and the evidence. This module turns an
+issue row into words a person can read in one go (Yaniv, 2026-11-24: everything in the hub in plain English, and
+every flag says how it should be fixed). Nothing here changes the check result.
+"""
+from __future__ import annotations
+
+import re
+from datetime import date
+
+
+def _d(s) -> str:
+    """'2026-11-02' -> 'Nov 2, 2026'; anything else unchanged."""
+    if not s:
+        return ""
+    try:
+        dt = date.fromisoformat(str(s)[:10])
+        return f"{dt.strftime('%b')} {dt.day}, {dt.year}"
+    except ValueError:
+        return str(s)
+
+
+def _n(x) -> str:
+    try:
+        return f"{int(round(float(x))):,}"
+    except (TypeError, ValueError):
+        return str(x or "")
+
+
+def _rows(ev: dict) -> list[str]:
+    out = []
+    for r in ev.get("rows") or []:
+        if not isinstance(r, dict):
+            continue
+        bits = [r.get("sheet") or "", (r.get("tab") or "") + (" tab" if r.get("tab") else ""), f"row {r.get('row')}" if r.get("row") else ""]
+        s = ", ".join(b for b in bits if b)
+        if s and s not in out:
+            out.append(s)
+    return out
+
+
+def _name(i: dict) -> str:
+    ev = i.get("evidence") or {}
+    return ev.get("naming_convention_raw") or ev.get("naming_convention") or ev.get("observed_key_raw") or (i.get("grain") or {}).get("naming_key") or "this ad"
+
+
+def _ad(i: dict) -> str:
+    """'the Meta ad in Virtual Care' style handle, without the long name."""
+    p, c = i.get("platform") or "", i.get("campaign") or ""
+    if p and c:
+        return f"the {p} ad in {c}"
+    if p:
+        return f"the {p} ad"
+    if c:
+        return f"the ad in {c}"
+    return "this ad"
+
+
+def _facts(i: dict) -> list[list[str]]:
+    ev = i.get("evidence") or {}
+    f = []
+    if _name(i) != "this ad":
+        f.append(["Ad name", _name(i)])
+    for key, label, fn in (("launch_date", "Launch date", _d), ("end_date", "End date", _d), ("first_delivery", "First delivery", _d),
+                           ("last_delivery", "Last delivery", _d), ("impressions", "Impressions in flight", _n),
+                           ("impressions_last_7d", "Impressions, last 7 days", _n), ("buyer_status", "Buyer Status on the sheet", str),
+                           ("traffic_direction", "Traffic Direction on the sheet", str), ("data_confirmation", "Data Confirmation on the sheet", str),
+                           ("cost", "Cost", _n)):
+        v = ev.get(key)
+        if v not in (None, "", []):
+            f.append([label, fn(v)])
+    src = ev.get("data_sources") or ev.get("sources")
+    if src:
+        f.append(["Delivery source", ", ".join(map(str, src))])
+    r = i.get("refresh") or {}
+    if r.get("last_date"):
+        f.append(["Delivery data runs through", _d(r["last_date"])])
+    return f
+
+
+# ----------------------------------------------------------------------------------------- per check
+def _nk_no_delivery(i, ev):
+    launch = _d(ev.get("launch_date"))
+    thru = _d((i.get("refresh") or {}).get("last_date"))
+    return dict(
+        title="Live on the sheet, but no delivery in Snowflake",
+        summary=f"The sheet says {_ad(i)} launched on {launch or 'an unknown date'} and is live, but Snowflake has no delivery for its name"
+                + (f". Delivery data runs through {thru}, so the usual lag has passed." if thru else "."),
+        why="The client's dashboard shows nothing for this ad while the sheet says it is running.",
+        fix=["Check the platform: is this ad actually live and spending?",
+             "Compare the ad's name on the platform with the Naming Convention cell on the sheet, character by character. A different name is the usual cause. Fix whichever side is wrong.",
+             "If the ad is not running, set Buyer Status on the sheet to match.",
+             "If the name matches and it is spending, tell DS&A: the feed may be missing it."])
+
+
+def _nk_no_mapping(i, ev):
+    state = (ev.get("expected_state") or "").replace("_", " ").lower()
+    return dict(
+        title="On the sheet, but not in the naming app",
+        summary=f"{_ad(i).capitalize()} is on the sheet (status: {state or 'unknown'}) but the naming app has no record of its name, so Snowflake cannot label its data.",
+        why="Until the name is in the naming app, any delivery for it cannot be tied to this client and campaign.",
+        fix=["Submit the naming convention to the naming app (DS_DIM_BPD), or check that an earlier submission went through.",
+             "If the row is cancelled or never ran, nothing to do beyond marking the sheet row clearly."])
+
+
+def _nk_ambiguous(i, ev):
+    return dict(title="One sheet name matches several Snowflake records",
+                summary=f"The name on the sheet for {_ad(i)} resolves to more than one record in Snowflake.",
+                why="Delivery could be counted under the wrong record, or twice.",
+                fix=["Open the naming app and find the duplicate records for this name.", "Keep the right one and retire the others."])
+
+
+def _nk_cross_client(i, ev):
+    other = ", ".join(ev.get("dim_clients") or [ev.get("dim_client") or "another client"])
+    return dict(title="Filed under a different client in Snowflake",
+                summary=f"{_ad(i).capitalize()} is on this client's sheet, but Snowflake files its delivery under {other}.",
+                why="Its numbers would show on the wrong client's dashboard.",
+                fix=["Open the naming app entry for this name and check the client field.", "Correct the client, then confirm the dashboard picks it up after the next rebuild."])
+
+
+def _nk_missing_tracker(i, ev):
+    return dict(title="Delivering in Snowflake, but on no traffic sheet",
+                summary=f"Snowflake has delivery for {_name(i)} ({_n(ev.get('impressions'))} impressions, {_d(ev.get('first_delivery'))} to {_d(ev.get('last_delivery'))}), but no traffic sheet lists that name.",
+                why="An ad that is spending with no sheet row is invisible to every other check.",
+                fix=["Search the client's sheets for a similar name: a small spelling difference is the usual cause. Fix the sheet or the platform name.",
+                     "If the ad belongs on a sheet that is not loaded into Snowflake yet, tell DS&A which sheet.",
+                     "If the ad should not be running, pause it on the platform."])
+
+
+def _nk_sheet_dup(i, ev):
+    return dict(title="Same ad name on more than one sheet row",
+                summary=f"The name for {_ad(i)} appears on several sheet rows: {'; '.join(_rows(ev)) or 'see the sheet'}.",
+                why="Delivery for one ad would be counted against every row.",
+                fix=["If these are separate flights of the same ad, keep both but make sure the dates do not overlap.",
+                     "Otherwise delete the duplicate row."])
+
+
+def _dl_zero(i, ev):
+    return dict(title="Delivery rows exist, but with zero impressions",
+                summary=f"Snowflake has rows for {_ad(i)} but every one shows zero impressions.",
+                why="The platform is reporting the ad without serving it.",
+                fix=["Check the ad on the platform: is it approved, funded and not paused?", "If it is serving there, ask the vendor why the feed shows zero."])
+
+
+def _dl_stopped(i, ev):
+    return dict(title=f"Live on the sheet, but delivery stopped on {_d(ev.get('last_delivery'))}",
+                summary=f"The sheet still has {_ad(i)} live, but nothing has delivered since {_d(ev.get('last_delivery'))}"
+                        + (f" ({_n(ev.get('impressions'))} impressions in flight before that)." if ev.get("impressions") else "."),
+                why="The client is expecting delivery that is not happening.",
+                fix=["Check the platform: paused, budget exhausted, ended early, or disapproved?",
+                     "If it ended, update Buyer Status and the end date on the sheet.",
+                     "If it should be live, ask the buyer or vendor to restart it."])
+
+
+def _dl_while_paused(i, ev):
+    return dict(title="Paused on the sheet, but still delivering",
+                summary=f"The sheet says {_ad(i)} is paused or cancelled, but it delivered {_n(ev.get('impressions_last_7d'))} impressions in the last 7 days.",
+                why="Spend is going out that the plan says should have stopped.",
+                fix=["Confirm with the buyer whether the ad should be running.", "Pause it on the platform, or update Buyer Status on the sheet if the pause was lifted."])
+
+
+def _dl_after_end(i, ev):
+    end = _d(ev.get("latest_end_date") or ev.get("end_date"))
+    return dict(title="Still delivering after the sheet's end date",
+                summary=f"The sheet ends {_ad(i)} on {end}, but it delivered {_n(ev.get('impressions_last_7d'))} impressions in the last 7 days (last on {_d(ev.get('last_delivery'))}).",
+                why="Spend past the end date is the client's money.",
+                fix=["Confirm with the buyer whether the flight was extended.",
+                     "If it was, update the end date on the sheet, or add a row for the new flight.",
+                     "If it was not, stop the ad on the platform."])
+
+
+def _dl_dc_missing(i, ev):
+    return dict(title="Launched, but Data Confirmation is empty",
+                summary=f"{_ad(i).capitalize()} launched on {_d(ev.get('launch_date'))} and the Data Confirmation cell is still blank.",
+                why="Nobody has confirmed that data is flowing for this ad.",
+                fix=["Check that delivery is arriving for this ad.", "Set Data Confirmation on the sheet to Data Flowing, or Troubleshooting with a note."])
+
+
+def _fr_source(i, ev):
+    return dict(title=i.get("title") or "A delivery feed has not refreshed",
+                summary=i.get("observed") or i.get("title") or "",
+                why="Delivery checks against this feed are paused until it refreshes; they are reported as unchecked, not as passes.",
+                fix=["Tell DS&A which feed is stale.", "No sheet changes needed."])
+
+
+def _fr_sheet(i, ev):
+    return dict(title=i.get("title") or "A sheet did not load", summary=i.get("observed") or i.get("title") or "",
+                why="A sheet that did not load is invisible to every check.",
+                fix=["Check that the sheet is shared with the loader account and its tabs are named as expected.", "Tell DS&A if it keeps failing."])
+
+
+def _fr_edit(i, ev):
+    return dict(title=i.get("title") or "Sheet last edited a while ago", summary=i.get("observed") or "",
+                why="Not a problem by itself.", fix=["No action unless campaigns have changed since."])
+
+
+def _nm_generic(i, ev):
+    code = i.get("check", "")
+    where = _rows(ev)
+    fixes = {
+        "NM-NC_MISSING": ["Fill in the Naming Convention cell for this row."],
+        "NM-NC_POSITION_COUNT": ["Rename the ad so it has the right number of underscore-separated parts for this client's naming spec."],
+        "NM-NC_EMPTY_POSITION": ["Put NA in the empty position; every slot needs a value."],
+        "NM-AD_TYPE_MISMATCH": ["Make the Ad Type column and the name's prefix agree; one of them is wrong."],
+        "NM-END_BEFORE_LAUNCH": ["Fix the end date (usually a year typo)."],
+        "NM-STATUS_CONFLICT": ["Set Buyer Status and Data Confirmation so they agree: either the ad is still running or it has ended."],
+        "NM-UTM_MEDIUM_OFF_PATTERN": ["Set utm_medium to the client's standard value for this utm_source."],
+        "NM-UTM-MISMATCH": ["Set the UTM to the approved mapping value."],
+        "NM-UTM-MAPPING": ["Nothing to fix on the sheet; the UTM mapping rules are not written down yet."],
+        "NM-SHEET-BAD_DATE": ["Retype the date cell as a real date."],
+        "NM-SHEET-DATE_CLAMPED": ["Correct the date; it did not exist (for example April 31)."],
+        "NM-SHEET-DATE_FROM_TEXT": ["Keep only the date in the cell; move notes to a comment."],
+        "NM-SHEET-LIVE_AFTER_END": ["Set Buyer Status to Ended, or extend the end date if it is still running."],
+        "NM-SHEET-UNKNOWN_STATUS": ["Use one of the standard status values."],
+        "NM-SHEET-NO_AD_NAME": ["Fill in the ad name."],
+        "NM-SHEET-AD_NAME_SHAPE": ["Rename the ad to fit the naming convention."],
+        "NM-SHEET-BAD_MONEY": ["Retype the budget cell as a number."],
+        "NM-SHEET-END_BEFORE_LAUNCH": ["Fix the end date (usually a year typo)."],
+    }
+    return dict(title=i.get("title") or "Sheet cell needs fixing",
+                summary=(i.get("observed") or i.get("explanation") or i.get("title") or "").split(". ")[0].rstrip(".") + ".",
+                why=(i.get("explanation") or "") if (i.get("explanation") or "") != (i.get("observed") or "") else "The dashboards read this cell as written.",
+                fix=fixes.get(code, ["Open the sheet row and correct the cell."]) + ([f"Where: {'; '.join(where)}."] if where else []))
+
+
+def _cr(i, ev):
+    code = i.get("check", "")
+    fixes = {"CR-NAME": ["Make the Creative Name on the sheet, the creative in Snowflake and the naming convention say the same thing."],
+             "CR-VARIANT": ["Put the variant (V1, V2, a letter, or NA) in the variant position of the name, on the sheet and on the platform."],
+             "CR-ROTATION": ["If rotation timing should be checked, add planned rotation dates to the sheet."]}
+    return dict(title=i.get("title") or "Creative name needs attention", summary=(i.get("observed") or i.get("title") or ""),
+                why=i.get("explanation") or "", fix=fixes.get(code, ["Align the creative name across the sheet and the platform."]))
+
+
+def _pl(i, ev):
+    code = i.get("check", "")
+    if code.startswith("PL-STOP-"):
+        stage = {"DIM_ALL": "the naming app records (DIM_ALL)", "V_FACTS_AD": "the Sisense data (V_FACTS_AD)", "DIM_PLACEMENT": "the placement records (DIM_PLACEMENT)",
+                 "V_THIRDBASE_DAILY": "the view Violet reads (V_THIRDBASE_DAILY)"}.get(code[len("PL-STOP-"):], code)
+        reached = re.search(r"Reached: (.+?)\.?$", i.get("observed") or "")
+        return dict(title=f"Data stops before {stage.split(' (')[0]}",
+                    summary=f"{_name(i)} reached {reached.group(1).lower() if reached else 'an earlier stage'} but is missing from {stage}.",
+                    why="Everything downstream of that stage, dashboards included, is blind to this ad.",
+                    fix=["Tell DS&A which ad and which stage; this is a pipeline or mapping fix, not a sheet fix.",
+                         "If the name was changed recently, check the naming app entry matches the delivering name."])
+    return dict(title=i.get("title") or code, summary=i.get("observed") or "", why=i.get("explanation") or "", fix=["No action; recorded for the pipeline check."])
+
+
+def _sp(i, ev):
+    code = i.get("check", "")
+    if code == "SP-PACING":
+        return dict(title=i.get("title") or "Spend pacing", summary=i.get("observed") or i.get("title") or "",
+                    why="Pacing tells the team whether the budget will land on plan.",
+                    fix=["If pacing is unchecked, add a plan-to-date (or monthly plan) to the tracker so the hub can pace against it.",
+                         "If it is off pace, raise it on the call; the threshold is not set yet."])
+    if code == "SP-PLAN-CHANGED":
+        return dict(title=i.get("title") or "Tracker plan changed", summary=i.get("observed") or "",
+                    why="A changed budget or flight changes what pacing means.", fix=["Confirm the change was intended and note it on the call."])
+    return dict(title=i.get("title") or code, summary=i.get("observed") or "", why=i.get("explanation") or "", fix=["Left open on purpose until the source is confirmed."])
+
+
+def _pf(i, ev):
+    code = i.get("check", "")
+    if code == "PF-KPI-BREAK":
+        return dict(title=i.get("title", "").replace("Needs verification: ", ""), summary=i.get("observed") or "",
+                    why="The dashboard trend for this campaign changed; a person confirms before it goes to the client.",
+                    fix=["Split impressions versus clicks for that week.", "Check whether spend, targeting or creatives changed.",
+                         "If it is real, note it for the call; if it is a data gap, tell DS&A."])
+    return dict(title=i.get("title") or code, summary=i.get("observed") or "", why=i.get("explanation") or "", fix=["No action yet; waiting on a confirmation."])
+
+
+HANDLERS = {
+    "NK-NO-DELIVERY": _nk_no_delivery, "NK-NO-MAPPING": _nk_no_mapping, "NK-AMBIGUOUS": _nk_ambiguous, "NK-CROSS-CLIENT": _nk_cross_client,
+    "NK-MISSING-TRACKER": _nk_missing_tracker, "NK-SHEET-DUP": _nk_sheet_dup,
+    "DL-ZERO": _dl_zero, "DL-STOPPED": _dl_stopped, "DL-WHILE-PAUSED": _dl_while_paused, "DL-AFTER-END": _dl_after_end, "DL-DC-MISSING": _dl_dc_missing,
+    "FR-SOURCE-STALE": _fr_source, "FR-SHEET-LOAD": _fr_sheet, "FR-SHEET-EDIT": _fr_edit,
+}
+PREFIX_HANDLERS = {"NM": _nm_generic, "CR": _cr, "PL": _pl, "SP": _sp, "PF": _pf}
+
+
+def describe(i: dict) -> dict:
+    """{'title', 'summary', 'why', 'fix': [...], 'where': [...], 'facts': [[label, value], ...]}. Never raises."""
+    ev = i.get("evidence") or {}
+    code = i.get("check") or ""
+    h = HANDLERS.get(code) or PREFIX_HANDLERS.get(code.split("-")[0])
+    try:
+        d = h(i, ev) if h else dict(title=i.get("title") or code, summary=i.get("observed") or "", why=i.get("explanation") or "", fix=[])
+    except Exception:  # noqa: BLE001  wording must never break a page
+        d = dict(title=i.get("title") or code, summary=i.get("observed") or "", why=i.get("explanation") or "", fix=[])
+    if i.get("machine_state") == "unchecked":
+        d["title"] = i.get("title") or d["title"]
+        d["summary"] = (i.get("observed") or d.get("summary") or "")
+        d["why"] = "The hub could not verify this; it is not a pass."
+        d["fix"] = [i.get("explanation")] if i.get("explanation") else d.get("fix", [])
+    if i.get("regressed"):
+        d["why"] = (d.get("why") or "") + " This had been marked Verified and the rule found it again."
+    d["where"] = _rows(ev)
+    d["facts"] = _facts(i)
+    d["fix"] = [f for f in (d.get("fix") or []) if f]
+    return d

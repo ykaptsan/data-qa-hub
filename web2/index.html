@@ -200,6 +200,8 @@ select, input:not([type="checkbox"]) { border: 1px solid var(--line); border-rad
 .btn[aria-pressed="true"] { background: var(--ink); color: var(--paper); border-color: var(--ink); }
 .btn:disabled { opacity: .5; cursor: not-allowed; }
 .btn.small { font-size: 12px; padding: 2px 8px; min-block-size: 24px; min-inline-size: 24px; }
+.steps { margin: 8px 0 0; padding-left: 22px; display: grid; gap: 6px; font-size: 14.5px; }
+.steps li::marker { color: var(--brand); font-weight: 900; }
 .kv { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 5px 14px; font-size: 14px; }
 .kv dt { color: var(--muted); } .kv dd { margin: 0; min-width: 0; }
 .mono { font: 12.5px/1.5 var(--f-mono); }
@@ -256,6 +258,7 @@ details.panel > summary { font-size: 16px; }
 const S = { me: null, overview: null, client: '', view: 'overview', drafts: {}, renderToken: 0, lastHash: null };
 const VIOLET = { agrees: ['Violet agrees', 'pass'], disagrees: ['Violet disagrees', 'warn'], unanswered: ['Violet: no answer', 'na'] };
 const vpill = (i) => (i.violet_verdict && VIOLET[i.violet_verdict] ? ` <span class="pill ${VIOLET[i.violet_verdict][1]}">${VIOLET[i.violet_verdict][0]}</span>` : '');
+const ptitle = (i) => (i.plain && i.plain.title) || i.title;
 const family = (code) => (S.me?.checks || {})[String(code || '').split('-')[0]] || String(code || '').split('-')[0];
 const checkLabel = (code) => (S.me?.check_labels || {})[code] || String(code || '').replace(/^[A-Z]+-/, '').replace(/[-_]+/g, ' ').toLowerCase().replace(/^./, (c) => c.toUpperCase());
 const WF = ['Open','Investigating','Waiting on confirmation','Ready for verification','Verified'];
@@ -368,7 +371,7 @@ async function overview() {
 /* ---------------- client ---------------- */
 function issueCards(rows, showClient) {
   if (!rows.length) return '<p class="empty">Nothing client-visible is failing.</p>';
-  return `<div class="icards">${rows.map((i) => `<a class="icard ${SEV[i.severity]?.[1] || ''}" href="#/issue/${i.issue_key}"><span class="glyph" aria-hidden="true">${esc(i.check.split('-')[0])}</span><span><b>${esc(i.title)}</b><small>${esc([showClient ? i.client : '', i.platform, i.campaign].filter(Boolean).join(' · '))} · ${esc(family(i.check))}${i.regressed ? ' · regressed' : ''}${i.needs_team_input ? ' · needs the team' : ''}${vpill(i)}</small></span><span class="st">${esc(i.status)}</span></a>`).join('')}</div>`;
+  return `<div class="icards">${rows.map((i) => `<a class="icard ${SEV[i.severity]?.[1] || ''}" href="#/issue/${i.issue_key}"><span class="glyph" aria-hidden="true">${esc(i.check.split('-')[0])}</span><span><b>${esc(ptitle(i))}</b><small>${esc([showClient ? i.client : '', i.platform, i.campaign].filter(Boolean).join(' · '))} · ${esc(family(i.check))}${i.regressed ? ' · regressed' : ''}${i.needs_team_input ? ' · needs the team' : ''}${vpill(i)}</small></span><span class="st">${esc(i.status)}</span></a>`).join('')}</div>`;
 }
 async function client() {
   const c = S.client; const cs = slug(c);
@@ -437,7 +440,7 @@ function issueTable(rows, showClient, caption) {
     const href = `#/issue/${i.issue_key}`;
     const cells = [...(showClient ? [esc(i.client)] : []),
       `<span class="pill ${SEV[i.severity]?.[1] || ''}">${SEV[i.severity]?.[0] || esc(i.severity)}</span> ${i.regressed ? '<span class="pill reg">regressed</span>' : ''}`,
-      `<a href="${href}">${esc(i.title)}</a><br><small style="color:var(--muted)">${esc([i.platform, i.campaign].filter(Boolean).join(' · '))}${i.needs_team_input ? ' · needs team input' : ''} · <span class="pill ${STATE[i.machine_state]?.[1] || ''}">${STATE[i.machine_state]?.[0] || i.machine_state}</span></small>`,
+      `<a href="${href}">${esc(ptitle(i))}</a><br><small style="color:var(--muted)">${esc([i.platform, i.campaign].filter(Boolean).join(' · '))}${i.needs_team_input ? ' · needs team input' : ''} · <span class="pill ${STATE[i.machine_state]?.[1] || ''}">${STATE[i.machine_state]?.[0] || i.machine_state}</span></small>`,
       `${esc(family(i.check))}<br><small style="color:var(--muted)">${esc(checkLabel(i.check))} · <span class="mono">${esc(i.check)}</span></small>`, `<span class="pill st">${esc(i.status)}</span>${vpill(i)}`, esc(i.owner || '—'), d10(i.first_seen), d10(i.last_seen)];
     return { cls: 'link', attrs: ` onclick="if(event.target.tagName!=='A')location.hash='${href}'"`, cells };
   }), { hideCaption: true });
@@ -485,9 +488,10 @@ async function issue() {
   const evRows = Object.entries(ev).filter(([k]) => k !== 'rows');
   const refresh = i.refresh || {};
   const v = i.violet_verdict ? VIOLET[i.violet_verdict] : null;
+  const P = i.plain || {};
   return band({ back: { href: `#/client/${slug(i.client)}/issues?open_only=true`, label: 'Back to the list' },
-      eyebrow: `<a href="#/client/${slug(i.client)}">${esc(i.client)}</a> · ${esc([i.platform, i.campaign].filter(Boolean).join(' · '))} · ${esc(family(i.check))}: ${esc(checkLabel(i.check))} (<span class="mono">${esc(i.check)}</span>, rule v${esc(i.rule_version)})`,
-      title: esc(i.title), lede: esc(i.explanation || ''),
+      eyebrow: `<a href="#/client/${slug(i.client)}">${esc(i.client)}</a> · ${esc([i.platform, i.campaign].filter(Boolean).join(' · '))} · ${esc(family(i.check))}`,
+      title: esc(ptitle(i)), lede: esc((i.plain && i.plain.summary) || i.explanation || ''),
       extra: `<div class="pills"><span class="pill ${SEV[i.severity]?.[1] || ''}">${SEV[i.severity]?.[0]}</span><span class="pill ${STATE[i.machine_state]?.[1] || ''}">${STATE[i.machine_state]?.[0]}</span><span class="pill st">${esc(i.status)}</span>${vpill(i)}</div>` })
   + `<div class="content">
   ${i.regressed ? '<div class="banner fail"><b>Regression.</b> This issue was Verified and the rule detected it again. Ownership and history were kept.</div>' : ''}
@@ -496,9 +500,13 @@ async function issue() {
   ${i.machine_state === 'pending' ? '<div class="banner info">Pending: inside the 48-hour lag or waiting for the source refresh. No action yet.</div>' : ''}
   ${i.machine_state === 'unchecked' ? '<div class="banner warn">Unchecked: the hub could not verify this. It is not a pass. ' + esc(i.observed) + '</div>' : ''}
   <div class="cols" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)">
-    <div class="panel"><h2>Expected vs observed</h2><dl class="kv" style="margin-top:10px"><dt>Expected</dt><dd>${esc(i.expected)}</dd><dt>Observed</dt><dd>${esc(i.observed)}</dd><dt>First seen</dt><dd>${esc(i.first_seen)}</dd><dt>Last seen</dt><dd>${esc(i.last_seen)} (run <span class="mono">${esc(i.last_run_id)}</span>)</dd><dt>Source read</dt><dd>${esc(i.source)}</dd><dt>Refresh relied on</dt><dd>${refresh.verified === false ? esc(refresh.reason) : refresh.last_date ? `${esc((refresh.sources || []).join(', '))}: data through ${esc(refresh.last_date)}, loaded ${esc(refresh.last_load)}` : '—'}</dd><dt>Identity</dt><dd class="mono">${esc(JSON.stringify(i.grain))} · window ${esc(i.window)}</dd></dl>
-      <h2 style="margin-top:16px">Evidence</h2><p class="def">Raw values as read from each source. ${rows.length ? 'Sheet rows: ' + rows.map((r) => `${esc(r.sheet || '')} › ${esc(r.tab || '')} row ${esc(r.row)}`).join('; ') : ''}</p>
-      <div class="evidence"><dl class="kv">${evRows.map(([k, v]) => `<dt>${esc(k.replace(/_/g, ' '))}</dt><dd class="mono">${esc(typeof v === 'object' ? JSON.stringify(v, null, 1) : v)}</dd>`).join('') || '<dd>No evidence captured.</dd>'}</dl></div>
+    <div class="panel"><h2>What's going on</h2><p style="margin:8px 0 0">${esc(P.summary || i.observed || '')}</p>${P.why ? `<p class="def" style="margin:8px 0 0">${esc(P.why)}</p>` : ''}
+      ${P.facts && P.facts.length ? `<dl class="kv" style="margin-top:14px">${P.facts.map(([k, v]) => `<dt>${esc(k)}</dt><dd${k === 'Ad name' ? ' class="mono"' : ''}>${esc(v)}</dd>`).join('')}</dl>` : ''}
+      <h2 style="margin-top:18px">How to fix it</h2>
+      ${P.fix && P.fix.length ? `<ol class="steps">${P.fix.map((f) => `<li>${esc(f)}</li>`).join('')}</ol>` : '<p class="def">No fix needed; this is recorded for information.</p>'}
+      ${P.where && P.where.length ? `<p class="def" style="margin-top:10px"><b>Where to look:</b> ${esc(P.where.join('; '))}.</p>` : ''}
+      <details style="margin-top:14px"><summary>Technical details</summary><dl class="kv" style="margin-top:10px"><dt>Rule</dt><dd>${esc(family(i.check))}: ${esc(checkLabel(i.check))} (<span class="mono">${esc(i.check)}</span> v${esc(i.rule_version)})</dd><dt>Rule expects</dt><dd>${esc(i.expected)}</dd><dt>Rule observed</dt><dd>${esc(i.observed)}</dd><dt>First seen</dt><dd>${esc(d10(i.first_seen))}</dd><dt>Last seen</dt><dd>${esc(d10(i.last_seen))} (run <span class="mono">${esc(i.last_run_id)}</span>)</dd><dt>Source read</dt><dd>${esc(i.source)}</dd><dt>Refresh relied on</dt><dd>${refresh.verified === false ? esc(refresh.reason) : refresh.last_date ? `${esc((refresh.sources || []).join(', '))}: data through ${esc(refresh.last_date)}, loaded ${esc(refresh.last_load)}` : '—'}</dd><dt>Identity</dt><dd class="mono">${esc(JSON.stringify(i.grain))} · window ${esc(i.window)}</dd></dl>
+      <p class="def" style="margin-top:10px">Raw values as read from each source.</p><div class="evidence"><dl class="kv">${evRows.map(([k, v]) => `<dt>${esc(k.replace(/_/g, ' '))}</dt><dd class="mono">${esc(typeof v === 'object' ? JSON.stringify(v, null, 1) : v)}</dd>`).join('') || '<dd>No evidence captured.</dd>'}</dl></div></details>
       <h2 style="margin-top:16px">Violet's second opinion</h2>
       ${v ? `<p class="def"><span class="pill ${v[1]}">${v[0]}</span> asked ${esc(ago(i.violet_at))} (${esc(d10(i.violet_at))}). Her answer is context for the call; it never hides the flag.</p><div class="evidence" style="white-space:pre-wrap;font-size:13.5px">${esc(i.violet_text || '')}</div>`
           : `<p class="def">Not asked yet. Violet is asked once about each ${esc((S.me?.violet?.severities || ['client-visible']).join(', ').replace(/_/g, '-'))} issue that is failing, and again if it comes back after Verified.</p>`}
@@ -546,7 +554,7 @@ async function agenda() {
       actions: `<nav class="actions" aria-label="Week"><a class="cta ghost" href="#/client/${cs}/agenda/${iso(prev)}">‹ Previous week</a><a class="cta ghost" href="#/client/${cs}/agenda/${weeks.current}">This week</a><a class="cta ghost" href="#/client/${cs}/agenda/${iso(next)}">Next week ›</a></nav>` })
   + `<div class="content">
   ${groups.map(([g, keys]) => `<div class="panel"><h2>${esc(g)}</h2>${keys.map((k) => { const s = sec(k); return `<div class="sec"><header><h3 id="sec-h-${k}">${esc(s.heading)}${s.owner ? ` <span class="owner">${esc(s.owner)}</span>` : ''}</h3><small style="color:var(--muted)">${s.updated_at ? `edited by ${esc(s.updated_by)} ${ago(s.updated_at)}` : s.prefill ? 'pre-filled from the sheet' : ''}</small></header><p class="prompt" id="sec-p-${k}">${esc(s.prompt)}</p>
-      ${k === 'flags' ? `<div class="events" style="margin-bottom:8px">${a.issues.length ? a.issues.map((i) => `<div class="ev"><a href="#/issue/${i.issue_key}"><b>${esc(i.title)}</b></a> <span class="pill st">${esc(i.status)}</span> <span class="pill ${SEV[i.severity]?.[1] || ''}">${SEV[i.severity]?.[0]}</span><small>${esc(i.check)} · ${esc([i.platform, i.campaign].filter(Boolean).join(' · '))} · owner ${esc(i.owner || 'unassigned')} · first seen ${d10(i.first_seen)} <button type="button" class="btn small" data-rm="${i.issue_key}" aria-label="Remove ${esc(i.title)} from the agenda">remove</button></small></div>`).join('') : '<div class="ev" style="color:var(--muted)">No issues brought in yet. Open an issue and use "Bring into this week\'s agenda", or pick from <a href="#/client/' + cs + '/issues?open_only=true">open issues</a>.</div>'}</div>` : ''}
+      ${k === 'flags' ? `<div class="events" style="margin-bottom:8px">${a.issues.length ? a.issues.map((i) => `<div class="ev"><a href="#/issue/${i.issue_key}"><b>${esc(ptitle(i))}</b></a> <span class="pill st">${esc(i.status)}</span> <span class="pill ${SEV[i.severity]?.[1] || ''}">${SEV[i.severity]?.[0]}</span><small>${esc(i.check)} · ${esc([i.platform, i.campaign].filter(Boolean).join(' · '))} · owner ${esc(i.owner || 'unassigned')} · first seen ${d10(i.first_seen)} <button type="button" class="btn small" data-rm="${i.issue_key}" aria-label="Remove ${esc(i.title)} from the agenda">remove</button></small></div>`).join('') : '<div class="ev" style="color:var(--muted)">No issues brought in yet. Open an issue and use "Bring into this week\'s agenda", or pick from <a href="#/client/' + cs + '/issues?open_only=true">open issues</a>.</div>'}</div>` : ''}
       <textarea id="sec-t-${k}" data-sec="${k}" aria-labelledby="sec-h-${k}" aria-describedby="sec-p-${k}">${esc(S.drafts[`${c}|${a.week}|${k}`] ?? (s.saved ? s.text : s.prefill))}</textarea>
       <p class="banner inline fail" data-msg="${k}" hidden></p>
       <div class="row" style="margin-top:6px"><button type="button" class="btn" data-save="${k}" aria-label="Save section: ${esc(s.heading)}">Save section</button></div></div>`; }).join('')}</div>`).join('')}

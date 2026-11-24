@@ -11,7 +11,7 @@ from fastapi import Depends, FastAPI, Header, HTTPException, Query
 from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse
 
 from . import agenda as ag
-from . import config
+from . import config, plain
 from .ingest import load
 from .rules import naming_keys
 from .store import WORKFLOW, Store
@@ -98,7 +98,7 @@ def make_app(mode: str = "live", data_path: str | None = None, store: Store | No
             "sheets": src.get("sheets", []), "dashboards": src.get("dashboards", []),
             "verified_live": client in [config.hub2()["verified_slice"]["client"]] or not d.synthetic,
             "verified_slice": config.hub2()["verified_slice"],
-            "attention": [i for i in issues if i["status"] != "Verified" and i["machine_state"] == "fail" and i["severity"] == "client_visible"][:8],
+            "attention": [{**i, "plain": plain.describe(i)} for i in issues if i["status"] != "Verified" and i["machine_state"] == "fail" and i["severity"] == "client_visible"][:8],
             "creatives": _creatives(d),
             "pipeline": _pipeline(d),
         }
@@ -120,6 +120,8 @@ def make_app(mode: str = "live", data_path: str | None = None, store: Store | No
             rows = [r for r in rows if lo <= (today - date.fromisoformat(r["first_seen"][:10])).days < hi]
         if overdue:
             rows = [r for r in rows if r["status"] != "Verified" and (today - date.fromisoformat(r["first_seen"][:10])).days >= 7 and r["machine_state"] in ("fail", "unknown")]
+        for r in rows:
+            r["plain"] = plain.describe(r)
         return {"issues": rows, "total": len(rows)}
 
     @app.get("/api/issues/{key}")
@@ -127,6 +129,7 @@ def make_app(mode: str = "live", data_path: str | None = None, store: Store | No
         i = store.issue(key)
         if not i or i["client"] not in sc["clients"]:
             raise HTTPException(404, "No such issue")
+        i["plain"] = plain.describe(i)
         return i
 
     @app.post("/api/issues/{key}")
@@ -153,7 +156,7 @@ def make_app(mode: str = "live", data_path: str | None = None, store: Store | No
         d = data().for_client(client)
         pre = ag.prefill(d, client, wk)
         issues = [store.issue(it["issue_key"]) for it in a["items"]]
-        issues = [i for i in issues if i]
+        issues = [{**i, "plain": plain.describe(i)} for i in issues if i]
         secs = []
         for key, head, who, prompt in ag.SECTIONS:
             s = a["sections"].get(key)

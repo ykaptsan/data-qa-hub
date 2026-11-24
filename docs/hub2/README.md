@@ -62,9 +62,9 @@ relied on, rule version, history, status/owner/note, bring into the agenda), wee
 client and week (America/New_York; pre-filled from the sheet; editable sections per team; issues by
 reference; copy for Slack or a Doc; shareable URL), runs.
 
-Client scope is enforced server-side from the `X-Hub-User` header (config/hub2.yaml `users`). For
-local review the UI's "Viewing as" selector sets that header; in a rollout the BPD access proxy sets
-it and the selector goes away. An unknown user sees nothing. Agenda edits and issue workflow are
+Client scope is enforced server-side from the `X-Hub-User` header (config/hub2.yaml `users`). The
+UI sends no header today (only DS&A uses the hub, so everyone acts as the default user); in a
+rollout the BPD access proxy sets it. An unknown user sees nothing. Agenda edits and issue workflow are
 stored server-side (SQLite, WAL) so everyone with access sees the same thing across browsers.
 
 ## The verified real-data slice

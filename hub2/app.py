@@ -185,7 +185,8 @@ def make_app(mode: str = "live", data_path: str | None = None, store: Store | No
 
     @app.get("/")
     def index():
-        return FileResponse(WEB / "index.html")
+        # Always revalidate the page itself, so a new build is picked up on the next load.
+        return FileResponse(WEB / "index.html", headers={"Cache-Control": "no-cache"})
 
     @app.get("/web2/{name}")
     def static(name: str):

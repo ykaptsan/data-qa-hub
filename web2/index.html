@@ -9,84 +9,161 @@
 try { document.querySelector('meta[name="color-scheme"]').content = localStorage.getItem('hub2-color-scheme') || 'light dark'; } catch (e) {}
 </script>
 <title>Data QA Hub</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lato:wght@400;700&family=Source+Serif+4:wght@600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lato:wght@400;700;900&display=swap">
 <style>
 :root {
   color-scheme: light dark;
   &:has(> head > meta[name="color-scheme"][content="dark"]) { color-scheme: dark; }
   &:has(> head > meta[name="color-scheme"][content="light"]) { color-scheme: light; }
-  --paper: light-dark(#f3f5f8, #0f1721); --surface: light-dark(#fff, #172230); --sunken: light-dark(#e9edf2, #121b27);
-  --ink: light-dark(#0f1f33, #e8edf3); --muted: light-dark(#4f5b6d, #a8b3c3); --line: light-dark(#d9dfe7, #2a3747);
-  --accent: light-dark(#07284C, #9fc2ea); --accent-ink: light-dark(#fff, #0b1a2c); --accent-soft: light-dark(#dde6ef, #1e3147); --brand: light-dark(#78BF26, #9ad44f);
-  --pass: light-dark(#1b7849, #5fc992); --pass-bg: light-dark(#e1f1e8, #14301f); --fail: light-dark(#b3291f, #f28b80); --fail-ink: light-dark(#fff, #1a0e0c); --fail-bg: light-dark(#f9e3e0, #3a1a17);
-  --warn: light-dark(#8f560a, #e8b45c); --warn-bg: light-dark(#f8edd8, #33260e); --na: light-dark(#5b6072, #9b9db0); --na-bg: light-dark(#e8e8ef, #252738);
-  --pend: light-dark(#1c5fa8, #8fbdf0); --pend-bg: light-dark(#e0ecf9, #172a40);
-  --f-display: "Source Serif 4", Georgia, serif; --f-body: Lato, system-ui, -apple-system, "Segoe UI", sans-serif; --f-mono: ui-monospace, Menlo, Consolas, monospace;
-  --r: 10px; --target: 24px; --header-h: 60px;
+  /* BPD tokens: midnight #07284c, keylime #78bf26, anchor #4c576e, light grey #dce7ec */
+  --paper: light-dark(#f3f5f8, #0d1520); --surface: light-dark(#fff, #16212f); --sunken: light-dark(#eef1f5, #111a26);
+  --ink: light-dark(#07284c, #e8edf3); --muted: light-dark(#5b6778, #9fb0c4); --line: light-dark(#dce7ec, #273548);
+  --band: light-dark(#07284c, #0a1a2e); --band-ink: #fff; --band-muted: #c2cfdc; --band-eyebrow: #a4d962; --band-soft: rgb(255 255 255 / .14);
+  --accent: light-dark(#07284c, #9fc2ea); --accent-ink: light-dark(#fff, #0b1a2c); --accent-soft: light-dark(#e6ecf2, #1e3147);
+  --brand: #78bf26; --brand-ink: #07284c; --brand-soft: light-dark(#e2f3cb, #23401a); --brand-text: light-dark(#34580e, #b8e58a);
+  --pass: light-dark(#3d7a10, #8fd44a); --pass-bg: light-dark(#e2f3cb, #1d3314);
+  --fail: light-dark(#b33a2b, #f28b80); --fail-ink: light-dark(#fff, #1a0e0c); --fail-bg: light-dark(#fdecea, #3a1a17); --fail-dot: light-dark(#e34935, #f28b80);
+  --warn: light-dark(#8f560a, #e8b45c); --warn-bg: light-dark(#fff4e0, #33260e); --warn-dot: light-dark(#f5a623, #e8b45c);
+  --na: light-dark(#5b6472, #9b9db0); --na-bg: light-dark(#e9ecf0, #252b38); --na-dot: light-dark(#9bb1bc, #9b9db0);
+  --pend: light-dark(#1c5fa8, #8fbdf0); --pend-bg: light-dark(#e0ecf9, #172a40); --pend-dot: light-dark(#3b82f6, #8fbdf0);
+  --shadow: 0 2px 6px rgb(15 23 42 / .08); --shadow-lg: 0 8px 24px rgb(15 23 42 / .12);
+  --f-body: Lato, system-ui, -apple-system, "Segoe UI", sans-serif; --f-mono: ui-monospace, Menlo, Consolas, monospace;
+  --r: 12px; --r-lg: 16px; --target: 24px; --side-w: 236px; --pad: 40px;
 }
 @media (pointer: coarse) { :root { --target: 44px; } }
 * { box-sizing: border-box; }
-html { scroll-padding-top: calc(var(--header-h) + 20px); }
+html { scroll-padding-top: 20px; }
 body { margin: 0; background: var(--paper); color: var(--ink); font: 15px/1.55 var(--f-body); -webkit-font-smoothing: antialiased; overflow-wrap: break-word; }
 a { color: var(--accent); }
 :where(a, code, .mono) { overflow-wrap: anywhere; }
 button, select, input, textarea { font: inherit; color: inherit; font-size: max(1rem, 1em); }
-:where(button, select, textarea, input:not([type="checkbox"], [type="radio"]), nav a, .btn, .chip) { min-block-size: var(--target); min-inline-size: var(--target); }
-:where(nav a, .btn, .chip) { display: inline-flex; align-items: center; }
+:where(button, select, textarea, input:not([type="checkbox"], [type="radio"]), nav a, .btn, .chip, .cta) { min-block-size: var(--target); min-inline-size: var(--target); }
+:where(nav a, .btn, .chip, .cta) { display: inline-flex; align-items: center; }
 button:focus-visible, a:focus-visible, select:focus-visible, input:focus-visible, textarea:focus-visible, [tabindex]:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.band :is(a, button):focus-visible { outline-color: #fff; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .skip { position: absolute; left: 8px; top: -100px; z-index: 50; background: var(--accent); color: var(--accent-ink); padding: 8px 12px; border-radius: 8px; font-weight: 700; }
 .skip:focus { top: 8px; }
-.wrap { max-width: 1200px; margin: 0 auto; padding: 0 max(16px, env(safe-area-inset-left)) 0 max(16px, env(safe-area-inset-right)); }
 h1, h2, h3, h4 { margin: 0; text-wrap: balance; }
 p, li { text-wrap: pretty; }
-h1 { font: 700 clamp(24px, 3.4vw, 34px)/1.15 var(--f-display); }
-h1:focus { outline: none; }
-h2 { font: 600 20px/1.2 var(--f-display); }
+h1 { font: 900 clamp(26px, 3.2vw, 40px)/1.1 var(--f-body); letter-spacing: -0.02em; }
+h1[tabindex]:focus, h1[tabindex]:focus-visible { outline: none; }
+h2 { font: 900 18px/1.25 var(--f-body); }
 h3 { font: 700 15px/1.3 var(--f-body); }
-.top { position: sticky; top: 0; z-index: 10; background: var(--surface); border-bottom: 1px solid var(--line); padding-top: env(safe-area-inset-top, 0px); }
-.top .wrap { display: flex; align-items: center; gap: 12px; min-height: var(--header-h); flex-wrap: wrap; padding-block: 6px; }
-.brand { display: flex; align-items: center; gap: 8px; font-weight: 700; text-decoration: none; color: inherit; white-space: nowrap; }
-.brand i { width: 10px; height: 10px; border-radius: 50%; background: var(--brand); display: inline-block; }
-select, input:not([type="checkbox"]) { border: 1px solid var(--line); border-radius: 8px; padding: 6px 9px; background: var(--surface); color: var(--ink); max-inline-size: 100%; }
-.top select { max-width: 240px; }
-nav.menu { display: flex; gap: 2px; flex-wrap: wrap; }
-nav.menu a { text-decoration: none; color: var(--muted); padding: 7px 11px; border-radius: 8px; font-size: 14px; white-space: nowrap; }
-nav.menu a.on { background: var(--accent-soft); color: var(--ink); font-weight: 700; }
-nav.menu a:hover { color: var(--ink); }
-.spacer { flex: 1; min-inline-size: 0; }
-.who { font-size: 12.5px; color: var(--muted); display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
-.who label { display: inline-flex; gap: 6px; align-items: center; }
-.demo { background: var(--warn-bg); color: var(--warn); font-weight: 700; padding: 2px 8px; border-radius: 999px; font-size: 12px; }
-main { padding: 22px 0 60px; }
-.page-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap; margin-bottom: 14px; }
-.lede { color: var(--muted); margin: 6px 0 0; max-width: 70ch; }
-.grid { display: grid; gap: 12px; }
-.g2 { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
-.g3 { grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
-.panel { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 14px 16px; min-width: 0; }
-.panel h2 { margin-bottom: 8px; }
-.panel .def { font-size: 12.5px; color: var(--muted); margin: 0 0 8px; }
-.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; }
-.tile { border: 0; text-align: left; background: var(--sunken); border-radius: 8px; padding: 10px 12px; cursor: pointer; display: grid; gap: 2px; text-decoration: none; color: inherit; }
-.tile b { font: 700 24px/1.1 var(--f-display); font-variant-numeric: tabular-nums; }
-.tile span { font-size: 12px; color: var(--muted); }
-.tile.fail { background: var(--fail-bg); } .tile.fail b { color: var(--fail); }
-.tile.pend { background: var(--pend-bg); } .tile.pend b { color: var(--pend); }
-.tile.warn { background: var(--warn-bg); } .tile.warn b { color: var(--warn); }
-.tile.na { background: var(--na-bg); } .tile.na b { color: var(--na); }
-.tile.pass { background: var(--pass-bg); } .tile.pass b { color: var(--pass); }
-.tile:hover { outline: 2px solid var(--accent); }
-/* Tables: a keyboard-scrollable region on wide screens, stacked cards when the container is narrow. */
+
+/* ---------- shell: sidebar (D) + main ---------- */
+.shell { display: grid; grid-template-columns: var(--side-w) minmax(0, 1fr); min-height: 100dvh; }
+.bar { display: none; }
+.side { background: var(--surface); border-right: 1px solid var(--line); padding: 18px 12px calc(14px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 2px; position: sticky; top: 0; height: 100dvh; overflow: auto; }
+.brand { display: flex; align-items: center; gap: 10px; font-weight: 900; font-size: 15px; text-decoration: none; color: inherit; padding: 6px 10px 16px; white-space: nowrap; }
+.brand i { width: 10px; height: 10px; border-radius: 50%; background: var(--brand); display: inline-block; flex: none; }
+.side .label { font-size: 11px; letter-spacing: .18em; text-transform: uppercase; color: var(--muted); font-weight: 700; padding: 14px 10px 6px; }
+.side a.item { text-decoration: none; color: var(--muted); padding: 9px 12px; border-radius: 10px; font-size: 14px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.side a.item:hover { background: var(--sunken); color: var(--ink); }
+.side a.item[aria-current="page"] { background: var(--accent-soft); color: var(--ink); font-weight: 700; box-shadow: inset 3px 0 0 var(--brand); }
+.side a.item .n { font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: var(--fail-bg); color: var(--fail); }
+.side a.item[aria-current="page"] .n { background: var(--fail); color: var(--fail-ink); }
+.side a.item .n.zero { background: var(--pass-bg); color: var(--pass); }
+.side .foot { margin-top: auto; padding: 12px 10px 0; font-size: 12.5px; color: var(--muted); display: grid; gap: 8px; }
+.side .foot label { display: grid; gap: 4px; }
+.demo { background: var(--warn-bg); color: var(--warn); font-weight: 700; padding: 2px 8px; border-radius: 999px; font-size: 12px; justify-self: start; }
+main { min-width: 0; padding-bottom: 60px; }
+
+/* ---------- navy band (B) ---------- */
+.band { background: var(--band); color: var(--band-ink); padding: 26px var(--pad) 58px; }
+.band .eyebrow { font-size: 12px; letter-spacing: .18em; text-transform: uppercase; color: var(--band-eyebrow); font-weight: 700; }
+.band .eyebrow a { color: inherit; }
+.band h1 { margin-top: 8px; color: #fff; }
+.band .lede { margin: 10px 0 0; color: var(--band-muted); max-width: 66ch; font-size: 15.5px; }
+.band .lede b, .band .lede .mono { color: #fff; }
+.band .lede a { color: #fff; }
+.band .head { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 24px; align-items: end; }
+.band .actions { display: flex; gap: 10px; flex-wrap: wrap; }
+.cta { text-decoration: none; background: var(--brand); color: var(--brand-ink); font-weight: 900; padding: 10px 20px; border-radius: 999px; font-size: 14.5px; border: 0; cursor: pointer; white-space: nowrap; }
+.cta:hover { filter: brightness(1.06); }
+.cta.ghost { background: var(--band-soft); color: #fff; font-weight: 700; }
+.cta.ghost:hover { background: rgb(255 255 255 / .22); filter: none; }
+.band .pills { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 12px; }
+.stats { margin: -34px var(--pad) 0; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; position: relative; }
+@media (width < 1180px) { .stats { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (width < 560px) { .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.stat { text-decoration: none; color: inherit; background: var(--surface); border-radius: var(--r-lg); padding: 16px 16px 14px; box-shadow: var(--shadow-lg); border-top: 6px solid var(--c, var(--accent)); display: grid; gap: 2px; min-width: 0; }
+.stat b { font-size: clamp(26px, 2.6vw, 34px); font-weight: 900; line-height: 1; font-variant-numeric: tabular-nums; }
+.stat span { font-size: 13px; font-weight: 700; margin-top: 6px; }
+.stat small { font-size: 12px; color: var(--muted); }
+.stat:hover { box-shadow: var(--shadow-lg), 0 0 0 2px var(--brand); }
+.stat.flat { box-shadow: var(--shadow); border-top-width: 4px; }
+.stat.flat b { font-size: 26px; }
+.content { padding: 22px var(--pad) 0; display: grid; gap: 18px; }
+.cols { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 18px; align-items: start; }
+.cols > * { min-width: 0; }
+.stack { display: grid; gap: 18px; }
+
+/* ---------- panels and cards ---------- */
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); padding: 20px 22px; min-width: 0; box-shadow: var(--shadow); }
+.panel > h2:first-child, .panel > .ph:first-child { margin-bottom: 4px; }
+.ph { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.ph a { font-size: 13px; font-weight: 700; }
+.panel .def { font-size: 13px; color: var(--muted); margin: 0 0 14px; }
+.panel.navy { background: var(--band); color: #fff; border: 0; position: sticky; top: 18px; }
+.panel.navy .def { color: var(--band-muted); }
+.panel.navy a { color: #fff; }
+.bullets { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; font-size: 13.5px; }
+.bullets li { display: flex; gap: 10px; align-items: baseline; }
+.bullets li::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--brand); flex: none; position: relative; top: -2px; }
+.bullets li.warn::before { background: var(--warn-dot); }
+/* issue cards (B) */
+.icards { display: grid; gap: 10px; }
+.icard { text-decoration: none; color: inherit; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 14px; align-items: center; padding: 12px 14px; border-radius: var(--r); background: var(--accent-soft); min-height: 64px; }
+.icard.cv { background: var(--fail-bg); } .icard.in { background: var(--warn-bg); }
+.icard .glyph { width: 40px; height: 40px; border-radius: 12px; background: var(--accent); color: var(--accent-ink); display: inline-flex; align-items: center; justify-content: center; font: 900 12px/1 var(--f-mono); letter-spacing: .02em; flex: none; }
+.icard.cv .glyph { background: var(--fail); color: var(--fail-ink); } .icard.in .glyph { background: var(--warn-dot); color: #07284c; }
+.icard b { font-size: 15px; line-height: 1.3; display: block; }
+.icard small { font-size: 12.5px; color: var(--muted); display: block; margin-top: 2px; }
+.icard .st { font-size: 12px; font-weight: 700; background: var(--surface); padding: 6px 12px; border-radius: 999px; white-space: nowrap; }
+.icard:hover { box-shadow: 0 0 0 2px var(--brand); }
+/* by check bars (B) */
+.bars { display: grid; gap: 10px; }
+.bar-row { text-decoration: none; color: inherit; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 10px; align-items: center; font-size: 14px; border-radius: 8px; }
+.bar-row b { font-variant-numeric: tabular-nums; }
+.bar-row small { color: var(--muted); font-size: 12px; }
+.bar-row .track { grid-column: 1 / -1; height: 8px; border-radius: 4px; background: var(--sunken); overflow: hidden; }
+.bar-row .fill { height: 100%; width: var(--w, 0%); background: var(--c, var(--accent)); border-radius: 4px; }
+.bar-row:hover span:first-child { text-decoration: underline; }
+/* freshness chips (B) */
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.fchip { display: inline-flex; align-items: center; gap: 8px; padding: 7px 12px; border-radius: 999px; background: var(--brand-soft); color: var(--brand-text); font-size: 13px; font-weight: 700; }
+.fchip i { width: 8px; height: 8px; border-radius: 50%; background: var(--pass); flex: none; }
+.fchip.warn { background: var(--warn-bg); color: var(--warn); } .fchip.warn i { background: var(--warn-dot); }
+/* pipeline strip (D) */
+.flow { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; margin: 0; padding: 0; list-style: none; counter-reset: stage; }
+.flow a { text-decoration: none; color: inherit; display: block; padding: 12px 14px; border-radius: var(--r); background: var(--brand-soft); min-height: 100%; }
+.flow a .lab { font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: var(--brand-text); font-weight: 700; }
+.flow a b { display: block; font-size: 28px; font-weight: 900; line-height: 1.1; }
+.flow a small { font-size: 12px; color: var(--brand-text); }
+.flow li.stop a { background: var(--warn-bg); } .flow li.stop a .lab, .flow li.stop a small { color: var(--warn); }
+.flow a:hover { box-shadow: 0 0 0 2px var(--brand); }
+/* client cards on the overview */
+.ccards { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
+.ccard { text-decoration: none; color: inherit; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); padding: 18px 20px; box-shadow: var(--shadow); display: grid; gap: 10px; min-width: 0; }
+.ccard:hover { box-shadow: var(--shadow), 0 0 0 2px var(--brand); }
+.ccard .nums { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.ccard .nums div { display: grid; gap: 0; }
+.ccard .nums b { font-size: 22px; font-weight: 900; line-height: 1.1; font-variant-numeric: tabular-nums; color: var(--c, var(--ink)); }
+.ccard .nums span { font-size: 11.5px; color: var(--muted); }
+.ccard .meta { font-size: 12.5px; color: var(--muted); }
+
+/* ---------- tables: keyboard-scrollable region on wide screens, stacked cards when narrow ---------- */
 .scroll { overflow: auto; max-inline-size: 100%; container-type: inline-size; border-radius: 6px; }
 table { border-collapse: separate; border-spacing: 0; width: 100%; font-size: 14px; }
 caption { text-align: left; font-size: 12.5px; color: var(--muted); padding: 0 0 6px; }
-th, td { text-align: left; padding: 7px 9px; border-top: 1px solid var(--line); vertical-align: top; }
+th, td { text-align: left; padding: 8px 10px; white-space: nowrap; border-top: 1px solid var(--line); vertical-align: top; }
 thead { position: sticky; inset-block-start: 0; z-index: 1; background: var(--surface); }
-thead th { font-weight: 700; color: var(--muted); font-size: 12px; letter-spacing: .03em; text-transform: uppercase; border-top: 0; white-space: nowrap; }
+thead th { font-weight: 700; color: var(--muted); font-size: 11.5px; letter-spacing: .06em; text-transform: uppercase; border-top: 0; white-space: nowrap; }
 tr.link { cursor: pointer; } tr.link:hover td { background: var(--sunken); }
 tr.link a { color: inherit; text-decoration: none; font-weight: 700; } tr.link a:hover { text-decoration: underline; }
-td.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+td.num { text-align: right; font-variant-numeric: tabular-nums; }
+td:has(> a), td:has(> small) { white-space: normal; }
 @container (width < 440px) {
   table, thead, tbody, tr, th, td { display: block; }
   thead { display: none; }
@@ -99,15 +176,19 @@ td.num { text-align: right; font-variant-numeric: tabular-nums; white-space: now
 .pill.fail { background: var(--fail); color: var(--fail-ink); } .pill.cv { background: var(--fail-bg); color: var(--fail); } .pill.in { background: var(--warn-bg); color: var(--warn); }
 .pill.pend { background: var(--pend-bg); color: var(--pend); } .pill.pass { background: var(--pass-bg); color: var(--pass); } .pill.warn { background: var(--warn-bg); color: var(--warn); }
 .pill.st { background: var(--accent-soft); color: var(--ink); } .pill.reg { background: var(--fail); color: var(--fail-ink); }
-.toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 14px 0; }
+.band .pill.st { background: var(--band-soft); color: #fff; }
+.toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .toolbar label { display: inline-flex; gap: 6px; align-items: center; font-size: 14px; }
 :where(.toolbar > :not(button, input, select, textarea, a, label)) { min-inline-size: 0; }
+select, input:not([type="checkbox"]) { border: 1px solid var(--line); border-radius: 10px; padding: 6px 10px; background: var(--surface); color: var(--ink); max-inline-size: 100%; }
 .chip { border: 1px solid var(--line); background: var(--surface); border-radius: 999px; padding: 4px 12px; font-size: 13px; cursor: pointer; }
 .chip[aria-pressed="true"] { background: var(--ink); color: var(--paper); border-color: var(--ink); }
-.btn { border: 1px solid var(--line); background: var(--surface); border-radius: 8px; padding: 6px 12px; font-size: 13px; cursor: pointer; text-decoration: none; color: inherit; }
+.btn { border: 1px solid var(--line); background: var(--surface); border-radius: 10px; padding: 6px 14px; font-size: 13.5px; cursor: pointer; text-decoration: none; color: inherit; font-weight: 700; }
 .btn:hover { border-color: var(--accent); color: var(--accent); }
-.btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 700; }
+.btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
 .btn.primary:hover { color: var(--accent-ink); opacity: .92; }
+.btn.lime { background: var(--brand); color: var(--brand-ink); border-color: var(--brand); font-weight: 900; }
+.btn.lime:hover { color: var(--brand-ink); filter: brightness(1.06); }
 .btn[aria-pressed="true"] { background: var(--ink); color: var(--paper); border-color: var(--ink); }
 .btn:disabled { opacity: .5; cursor: not-allowed; }
 .btn.small { font-size: 12px; padding: 2px 8px; min-block-size: 24px; min-inline-size: 24px; }
@@ -118,41 +199,53 @@ td.num { text-align: right; font-variant-numeric: tabular-nums; white-space: now
 .banner { padding: 10px 14px; border-radius: var(--r); margin-bottom: 12px; font-size: 14px; }
 .banner.fail { background: var(--fail-bg); color: var(--fail); } .banner.pass { background: var(--pass-bg); color: var(--pass); } .banner.warn { background: var(--warn-bg); color: var(--warn); } .banner.info { background: var(--accent-soft); }
 .banner.inline { margin: 8px 0 0; }
-.events { display: grid; gap: 6px; } .ev { background: var(--sunken); border-radius: 6px; padding: 6px 10px; font-size: 13.5px; } .ev small { display: block; color: var(--muted); font-size: 12px; }
-textarea { width: 100%; height: auto; field-sizing: content; min-block-size: 3lh; max-block-size: 14lh; resize: vertical; border: 1px solid var(--line); border-radius: 8px; padding: 7px 9px; background: var(--surface); }
+.events { display: grid; gap: 6px; } .ev { background: var(--sunken); border-radius: 8px; padding: 7px 10px; font-size: 13.5px; } .ev small { display: block; color: var(--muted); font-size: 12px; }
+textarea { width: 100%; height: auto; field-sizing: content; min-block-size: 3lh; max-block-size: 14lh; resize: vertical; border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; background: var(--surface); }
 .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 .empty { color: var(--muted); padding: 16px; text-align: center; }
 .sec { border-top: 1px solid var(--line); padding: 12px 0; }
 .sec header { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; flex-wrap: wrap; }
 .sec .prompt { font-size: 13px; color: var(--muted); margin: 2px 0 8px; }
 .owner { font-size: 11.5px; font-weight: 700; padding: 1px 7px; border-radius: 4px; background: var(--accent-soft); }
-pre.copy { background: var(--sunken); border: 1px solid var(--line); border-radius: 8px; padding: 10px; font: 12.5px/1.45 var(--f-mono); white-space: pre-wrap; max-height: 380px; overflow: auto; }
+pre.copy { background: var(--sunken); border: 1px solid var(--line); border-radius: 10px; padding: 10px; font: 12.5px/1.45 var(--f-mono); white-space: pre-wrap; max-height: 380px; overflow: auto; }
 details summary { cursor: pointer; color: var(--accent); font-weight: 700; }
+details.panel > summary { font-size: 16px; }
 /* Toast: a manual popover with its own close button; success messages also auto-dismiss. */
-#toast { inset: auto auto 22px 50%; translate: -50% 0; margin: 0; border: 0; background: var(--ink); color: var(--paper); padding: 8px 8px 8px 14px; border-radius: 8px; font-size: 13px; display: none; align-items: center; gap: 10px; max-inline-size: min(92vw, 480px); }
+#toast { inset: auto auto 22px 50%; translate: -50% 0; margin: 0; border: 0; background: var(--ink); color: var(--paper); padding: 8px 8px 8px 14px; border-radius: 10px; font-size: 13px; display: none; align-items: center; gap: 10px; max-inline-size: min(92vw, 480px); }
 #toast:popover-open { display: flex; }
 #toast.fallback-open { display: flex; position: fixed; z-index: 30; }
 #toast button { background: transparent; border: 0; color: inherit; cursor: pointer; border-radius: 6px; font-size: 13px; }
 #toast button:hover { background: rgb(255 255 255 / .15); }
 @media (prefers-reduced-motion: no-preference) { #toast { transition: opacity .2s; } }
-@media (max-width: 720px) { .page-head { flex-direction: column; align-items: stretch; } .top .wrap { gap: 8px; } nav.menu a { padding: 6px 8px; } }
+
+/* ---------- narrow: sidebar becomes a popover drawer behind a Menu button ---------- */
+@media (width < 900px) {
+  :root { --pad: 16px; }
+  html { scroll-padding-top: 72px; }
+  .shell { grid-template-columns: minmax(0, 1fr); }
+  .bar { display: flex; align-items: center; gap: 10px; position: sticky; top: 0; z-index: 10; background: var(--surface); border-bottom: 1px solid var(--line); padding: 6px 12px; padding-top: calc(6px + env(safe-area-inset-top, 0px)); }
+  .bar .brand { padding: 4px 0; flex: 1; }
+  .side { position: fixed; inset: 0 auto 0 0; height: 100dvh; width: min(300px, 85vw); max-height: none; margin: 0; border: 0; border-right: 1px solid var(--line); box-shadow: var(--shadow-lg); display: none; }
+  .side:popover-open { display: flex; }
+  .side::backdrop { background: rgb(7 40 76 / .35); }
+  .band { padding-top: 20px; padding-bottom: 52px; }
+  .band .head { grid-template-columns: 1fr; }
+  .stats { margin-top: -30px; }
+  .cols { grid-template-columns: 1fr; }
+  .ccard .nums { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
 </style>
 </head>
 <body>
 <a class="skip" href="#page" id="skip">Skip to content</a>
-<header class="top"><div class="wrap">
-  <a class="brand" href="#/"><i aria-hidden="true"></i>Data QA Hub</a>
-  <label class="sr" for="client-select">Client</label>
-  <select id="client-select"></select>
-  <nav class="menu" id="menu" aria-label="Sections"></nav>
-  <span class="spacer"></span>
-  <div class="who" id="who"></div>
-  <button class="btn" id="theme" type="button" aria-pressed="false">Dark mode</button>
-</div></header>
-<main class="wrap" id="page" tabindex="-1"><div class="empty">Loading…</div></main>
+<div class="shell">
+  <header class="bar"><a class="brand" href="#/"><i aria-hidden="true"></i>Data QA Hub</a><button class="btn" type="button" popovertarget="side" popovertargetaction="toggle" aria-controls="side">Menu</button></header>
+  <nav class="side" id="side" aria-label="Clients and sections"></nav>
+  <main id="page" tabindex="-1"><div class="empty">Loading…</div></main>
+</div>
 <div id="toast" popover="manual" role="status"><span id="toast-text"></span><button type="button" id="toast-close" aria-label="Dismiss message">✕</button></div>
 <script>
-const S = { me: null, client: '', view: 'overview', drafts: {}, renderToken: 0, lastHash: null };
+const S = { me: null, overview: null, client: '', view: 'overview', drafts: {}, renderToken: 0, lastHash: null };
 const WF = ['Open','Investigating','Waiting on confirmation','Ready for verification','Verified'];
 const SEV = { client_visible:['Client-visible','cv'], internal:['Internal','in'], warning:['Warning','warn'], info:['Info',''] };
 const STATE = { fail:['Failing','fail'], pending:['Pending','pend'], unchecked:['Unchecked','na'], pass:['No longer detected','pass'], unknown:['Not re-evaluated','na'], info:['Info',''] };
@@ -162,6 +255,9 @@ const slug = (s) => String(s).toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/
 const fmt = (n) => (n == null ? '—' : Number(n).toLocaleString('en-US'));
 const d10 = (s) => (s ? String(s).slice(0,10) : '—');
 const ago = (s) => { if (!s) return '—'; const d = (Date.now() - new Date(s).getTime()) / 864e5; return d < 1 ? 'today' : d < 2 ? 'yesterday' : `${Math.floor(d)} days ago`; };
+const nice = (iso) => { if (!iso) return ''; const d = new Date(String(iso).slice(0,10) + 'T12:00:00'); return d.toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' }); };
+const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
+const sum = (xs, k) => xs.reduce((a, x) => a + (x[k] || 0), 0);
 let uid = 0; const nextId = (p) => `${p}-${++uid}`;
 function hdrs() { const u = localStorage.getItem('hub2-user'); return u ? { 'X-Hub-User': u } : {}; }
 async function api(path, opts = {}) {
@@ -191,6 +287,11 @@ function tbl(caption, cols, rows, opts = {}) {
   return `<div class="scroll" tabindex="0" role="region" aria-labelledby="${id}"><table><caption id="${id}"${opts.hideCaption ? ' class="sr"' : ''}>${esc(caption)}</caption><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table></div>`;
 }
 const linkRow = (href, firstCell) => ({ cls: 'link', attrs: ` onclick="if(event.target.tagName!=='A')location.hash='${href}'"`, first: `<a href="${href}">${firstCell}</a>` });
+/* ---------- the navy band at the top of every page ---------- */
+function band({ eyebrow = '', title, lede = '', actions = '', extra = '' }) {
+  return `<section class="band"><div class="head"><div>${eyebrow ? `<div class="eyebrow">${eyebrow}</div>` : ''}<h1 tabindex="-1">${title}</h1>${lede ? `<p class="lede">${lede}</p>` : ''}${extra}</div>${actions ? `<div class="actions">${actions}</div>` : ''}</div></section>`;
+}
+const stat = (href, n, label, def, color, flat = false) => `<a class="stat${flat ? ' flat' : ''}" href="${href}" style="--c:var(--${color})"><b>${fmt(n)}</b><span>${label}</span><small>${def}</small></a>`;
 /* ---------- routing ---------- */
 function route() {
   const h = location.hash.replace(/^#\/?/, '');
@@ -199,92 +300,121 @@ function route() {
   S.qs = qs;
   if (parts[0] === 'client' && clientBySlug(parts[1])) { S.client = clientBySlug(parts[1]); S.view = parts[2] || 'client'; S.arg = parts[3] || ''; }
   else if (parts[0] === 'issue') { S.view = 'issue'; S.arg = parts[1]; }
-  else if (parts[0] === 'issues') { S.view = 'issues'; if (qs.get('client')) S.client = qs.get('client'); }
+  else if (parts[0] === 'issues') { S.view = 'issues'; S.client = qs.get('client') || ''; }
   else if (parts[0] === 'runs') { S.view = 'runs'; }
-  else { S.view = 'overview'; }
+  else { S.view = 'overview'; S.client = ''; }
+  try { $('#side').hidePopover(); } catch (e) {}
   render(location.hash !== S.lastHash);
   S.lastHash = location.hash;
 }
 window.addEventListener('hashchange', route);
 $('#skip').onclick = (e) => { e.preventDefault(); const h = $('#page h1'); (h || $('#page')).focus(); };
+/* The sidebar is a popover drawer only when the layout is narrow; the attribute is kept in step with the layout. */
+const narrow = matchMedia('(width < 900px)');
+function syncSide() { const el = $('#side'); if (narrow.matches) el.setAttribute('popover', 'auto'); else el.removeAttribute('popover'); }
+narrow.addEventListener('change', syncSide); syncSide();
 function nav() {
   const c = S.client ? slug(S.client) : '';
-  const items = [['#/', 'Overview', 'overview'], ...(c ? [[`#/client/${c}`, 'Client', 'client'], [`#/client/${c}/issues`, 'Issues', 'issues'], [`#/client/${c}/agenda`, 'Agenda', 'agenda']] : [['#/issues', 'Issues', 'issues']]), ['#/runs', 'Runs', 'runs']];
-  $('#menu').innerHTML = items.map(([h, l, v]) => `<a href="${h}" class="${S.view === v ? 'on' : ''}"${S.view === v ? ' aria-current="page"' : ''}>${l}</a>`).join('');
-  const sel = $('#client-select');
-  const want = '<option value="">All clients</option>' + (S.me?.clients || []).map((x) => `<option value="${esc(x)}">${esc(x)}</option>`).join('');
-  if (sel.innerHTML !== want) sel.innerHTML = want;
-  sel.value = S.client || '';
+  const cur = (v) => (S.view === v ? ' aria-current="page"' : '');
+  const counts = Object.fromEntries((S.overview?.clients || []).map((x) => [x.client, x.client_visible]));
+  const clients = (S.me?.clients || []).map((x) => `<a class="item" href="#/client/${slug(x)}"${S.client === x && ['client','agenda','issues','issue'].includes(S.view) ? ' aria-current="page"' : ''}>${esc(x)}${counts[x] != null ? `<span class="n${counts[x] ? '' : ' zero'}" title="client-visible issues failing now">${counts[x]}</span>` : ''}</a>`).join('');
+  const work = c ? `<a class="item" href="#/client/${c}/issues"${cur('issues')}>Issue queue</a><a class="item" href="#/client/${c}/agenda"${cur('agenda')}>Weekly agenda</a>`
+                 : `<a class="item" href="#/issues"${cur('issues')}>Issue queue, all clients</a>`;
   const d = S.me?.data || {};
-  const focused = document.activeElement?.id;
-  $('#who').innerHTML = `${d.synthetic ? '<span class="demo">Synthetic demo data</span>' : `<span>Data as of ${esc(d.as_of)}</span>`}<label for="user-select">Viewing as</label><select id="user-select">${['review','dsa','media','am'].map((u) => `<option value="${u}" ${(localStorage.getItem('hub2-user') || 'review') === u ? 'selected' : ''}>${{review:'Review (local)',dsa:'DS&A',media:'Media',am:'Account Management'}[u]}</option>`).join('')}</select>`;
+  const user = localStorage.getItem('hub2-user') || 'review';
+  $('#side').innerHTML = `<a class="brand" href="#/"><i aria-hidden="true"></i>Data QA Hub</a>
+    <div class="label">Clients</div><a class="item" href="#/"${S.view === 'overview' ? ' aria-current="page"' : ''}>All clients</a>${clients}
+    <div class="label">Work</div>${work}<a class="item" href="#/runs"${cur('runs')}>Runs and sources</a>
+    <div class="foot">${d.synthetic ? '<span class="demo">Synthetic demo data</span>' : `<span>Data as of ${esc(d.as_of)}</span>`}
+      <label>Viewing as<select id="user-select">${['review','dsa','media','am'].map((u) => `<option value="${u}" ${user === u ? 'selected' : ''}>${{review:'Review (local)',dsa:'DS&A',media:'Media',am:'Account Management'}[u]}</option>`).join('')}</select></label>
+      <button class="btn" id="theme" type="button" aria-pressed="false">Dark mode</button></div>`;
   $('#user-select').onchange = (e) => { localStorage.setItem('hub2-user', e.target.value); boot('user-select'); };
-  if (focused === 'user-select') $('#user-select').focus();
+  $('#theme').onclick = toggleTheme; reflectTheme();
 }
-$('#client-select').onchange = (e) => { S.client = e.target.value; location.hash = S.client ? `#/client/${slug(S.client)}` : '#/'; };
 
 /* ---------------- overview ---------------- */
 async function overview() {
-  const o = await api('/overview');
+  const o = S.overview || await api('/overview');
   const all = o.clients;
   const attention = [];
-  for (const c of all) { const r = await api(`/issues?client=${encodeURIComponent(c.client)}&severity=client_visible&state=fail&open_only=true`); attention.push(...r.issues.slice(0, 4)); }
+  for (const c of all) { const r = await api(`/issues?client=${encodeURIComponent(c.client)}&severity=client_visible&state=fail&open_only=true`); attention.push(...r.issues.slice(0, 3)); }
   const n = sum(all, 'client_visible');
-  return `<div class="page-head"><div><h1 tabindex="-1">${n ? `${n} client-visible issue${n === 1 ? '' : 's'} need a decision` : 'Nothing client-visible is failing'}</h1>
-    <p class="lede">Every client, every check, judged against the sheet after the 48-hour lag and a verified refresh. Counts are issues, not rows: one issue per ad (or per campaign when a whole campaign is affected). Data as of ${esc(o.as_of)}.${o.synthetic ? ' <b>Synthetic demo data.</b>' : ''}</p></div></div>
-  <div class="grid g3">${all.map((c) => `<a class="panel" href="#/client/${slug(c.client)}" style="text-decoration:none;color:inherit"><h2>${esc(c.client)}</h2>
-    <div class="tiles"><div class="tile fail"><b>${c.client_visible}</b><span>Client-visible, failing</span></div><div class="tile"><b>${c.open}</b><span>Open issues</span></div><div class="tile pend"><b>${c.pending}</b><span>Pending (inside lag)</span></div><div class="tile na"><b>${c.unchecked}</b><span>Unchecked</span></div></div>
-    <p class="def" style="margin-top:8px">${c.needs_team_input} need team input · ${c.regressed} regressed · last run ${c.runs.last_success ? ago(c.runs.last_success.finished_at) : 'never'}${c.runs.last_attempt && c.runs.last_attempt.status !== 'success' ? ` · <span class="pill fail">last attempt ${esc(c.runs.last_attempt.status)}</span>` : ''}</p></a>`).join('')}</div>
-  <div class="panel" style="margin-top:14px"><h2>Start here</h2><p class="def">Client-visible issues that are failing now and not verified. Open one for the evidence.</p>${issueTable(attention, true, 'Client-visible issues failing now, all clients')}</div>`;
+  const link = (q) => `#/issues?${q}`;
+  return band({ eyebrow: `All clients · ${esc(nice(o.as_of))}`, title: n ? `${plural(n, 'client-visible issue')} need a decision.` : 'Nothing client-visible is failing.',
+      lede: `Every client, every check, judged against the sheet after the 48-hour lag and a verified refresh. Counts are issues, not rows: one per ad, or per campaign when a whole campaign is affected. Data as of ${esc(o.as_of)}.${o.synthetic ? ' <b>Synthetic demo data.</b>' : ''}`,
+      actions: `<a class="cta" href="${link('severity=client_visible&state=fail&open_only=true')}">See what needs a decision</a><a class="cta ghost" href="${link('open_only=true')}">All open issues</a>` })
+  + `<div class="stats">${stat(link('severity=client_visible&state=fail&open_only=true'), n, 'Client-visible', 'failing now', 'fail-dot')}${stat(link('open_only=true'), sum(all, 'open'), 'Open', 'any status but Verified', 'accent')}${stat(link('state=fail&open_only=true'), sum(all, 'failing'), 'Failing', 'rule still detects it', 'warn-dot')}${stat(link('state=pending'), sum(all, 'pending'), 'Pending', 'inside the 48-hour lag', 'pend-dot')}${stat(link('state=unchecked'), sum(all, 'unchecked'), 'Unchecked', 'never counted as a pass', 'na-dot')}${stat(link('needs_team_input=true'), sum(all, 'needs_team_input'), 'Needs the team', 'a decision or a mapping', 'brand')}</div>
+  <div class="content">
+    <div class="ccards">${all.map((c) => `<a class="ccard" href="#/client/${slug(c.client)}"><h2>${esc(c.client)}</h2>
+      <div class="nums"><div style="--c:var(--fail)"><b>${c.client_visible}</b><span>client-visible</span></div><div><b>${c.open}</b><span>open</span></div><div style="--c:var(--pend)"><b>${c.pending}</b><span>pending</span></div><div style="--c:var(--na)"><b>${c.unchecked}</b><span>unchecked</span></div></div>
+      <div class="meta">${c.needs_team_input} need the team · ${c.regressed} regressed · last run ${c.runs.last_success ? ago(c.runs.last_success.finished_at) : 'never'}${c.runs.last_attempt && c.runs.last_attempt.status !== 'success' ? ` · <span class="pill fail">last attempt ${esc(c.runs.last_attempt.status)}</span>` : ''}</div></a>`).join('')}</div>
+    <div class="panel"><div class="ph"><h2>Start here</h2><a href="${link('severity=client_visible&state=fail&open_only=true')}">See all ${n} →</a></div><p class="def">Client-visible and failing now, three per client. Open one for the evidence.</p>${issueCards(attention, true)}</div>
+  </div>`;
 }
-const sum = (xs, k) => xs.reduce((a, x) => a + (x[k] || 0), 0);
 
 /* ---------------- client ---------------- */
+function issueCards(rows, showClient) {
+  if (!rows.length) return '<p class="empty">Nothing client-visible is failing.</p>';
+  return `<div class="icards">${rows.map((i) => `<a class="icard ${SEV[i.severity]?.[1] || ''}" href="#/issue/${i.issue_key}"><span class="glyph" aria-hidden="true">${esc(i.check.split('-')[0])}</span><span><b>${esc(i.title)}</b><small>${esc([showClient ? i.client : '', i.platform, i.campaign].filter(Boolean).join(' · '))} · ${esc(i.check)}${i.regressed ? ' · regressed' : ''}${i.needs_team_input ? ' · needs the team' : ''}</small></span><span class="st">${esc(i.status)}</span></a>`).join('')}</div>`;
+}
 async function client() {
   const c = S.client; const cs = slug(c);
-  const s = await api(`/clients/${encodeURIComponent(c)}/summary`);
+  const [s, weeks] = await Promise.all([api(`/clients/${encodeURIComponent(c)}/summary`), api(`/clients/${encodeURIComponent(c)}/agenda`)]);
+  const a = await api(`/clients/${encodeURIComponent(c)}/agenda/${weeks.current}`);
   const cnt = s.counts;
   const link = (q) => `#/client/${cs}/issues?${q}`;
   const fresh = s.refresh || [];
   const rowLink = (href, first, rest) => { const l = linkRow(href, first); return { cls: l.cls, attrs: l.attrs, cells: [l.first, ...rest] }; };
-  return `<div class="page-head"><div><h1 tabindex="-1">${esc(c)}</h1><p class="lede">${cnt.client_visible ? `${cnt.client_visible} client-visible issue${cnt.client_visible === 1 ? '' : 's'} failing now.` : 'Nothing client-visible is failing.'} ${cnt.open} open in total, ${cnt.needs_team_input} waiting on the team. Last successful run ${s.runs.last_success ? ago(s.runs.last_success.finished_at) : 'never'}; data as of ${esc(s.as_of)}.${s.synthetic ? ' <b>Synthetic demo data.</b>' : ''}</p></div>
-    <div class="row"><a class="btn primary" href="#/client/${cs}/agenda">This week's agenda</a><a class="btn" href="${link('open_only=true')}">All open issues</a></div></div>
-  <div class="panel"><h2>Totals</h2><p class="def">Open = any status but Verified. Failing = the rule still detects it. Pending = inside the 48-hour lag or waiting for the source refresh. Unchecked = the hub could not verify (mapping missing, refresh not covered); never counted as a pass.</p>
-    <div class="tiles">
-      <a class="tile fail" href="${link('severity=client_visible&state=fail&open_only=true')}"><b>${cnt.client_visible}</b><span>Client-visible, failing</span></a>
-      <a class="tile" href="${link('open_only=true')}"><b>${cnt.open}</b><span>Open</span></a>
-      <a class="tile fail" href="${link('state=fail&open_only=true')}"><b>${cnt.failing}</b><span>Failing now</span></a>
-      <a class="tile pend" href="${link('state=pending')}"><b>${cnt.pending}</b><span>Pending</span></a>
-      <a class="tile na" href="${link('state=unchecked')}"><b>${cnt.unchecked}</b><span>Unchecked</span></a>
-      <a class="tile warn" href="${link('needs_team_input=true')}"><b>${cnt.needs_team_input}</b><span>Needs team input</span></a>
-      <a class="tile fail" href="${link('regressed=true')}"><b>${cnt.regressed}</b><span>Regressed</span></a>
-      <a class="tile pass" href="${link('status=Verified')}"><b>${cnt.by_status.Verified || 0}</b><span>Verified</span></a>
-    </div></div>
-  <div class="grid g2" style="margin-top:12px">
-    <div class="panel"><h2>Freshness by source</h2><p class="def">When each source last loaded and the latest business date it holds. Delivery checks only judge dates the source covers.</p>
-      ${tbl('Freshness by source', [{label:'Source'},{label:'Kind'},{label:'Last load'},{label:'Data through / last edit'},{label:'Status'}],
-        fresh.map((r) => ({ cells: [esc(r.source), esc(r.kind), d10(r.last_load), d10(r.last_date), `<span class="pill ${r.status === 'ok' ? 'pass' : 'warn'}">${esc(r.status)}</span>`] })), { hideCaption: true, empty: 'No run recorded yet.' })}</div>
-    <div class="panel"><h2>By check</h2><p class="def">Open a row to see its issues. "Unchecked" rows are where a mapping or an approval is still missing.</p>
-      ${tbl('Issues by check', [{label:'Check'},{label:'Failing',cls:'num'},{label:'Pending',cls:'num'},{label:'Unchecked',cls:'num'},{label:'Verified',cls:'num'}],
-        s.by_check.map((r) => rowLink(link('check=' + r.prefix), `${esc(r.name)} <span class="mono">${r.prefix}</span>`, [r.failing, r.pending, r.unchecked, r.verified])), { hideCaption: true })}</div>
-  </div>
-  <div class="grid g2" style="margin-top:12px">
-    <div class="panel"><h2>Naming keys by platform</h2><p class="def">Sheet keys for this client, how many have a Snowflake mapping, and how many have delivery behind them. ${c === s.verified_slice.client ? `<b>${esc(s.verified_slice.platform)} is the verified live slice (${esc(s.verified_slice.verified_on)}).</b>` : ''}</p>
-      ${tbl('Naming keys by platform', [{label:'Platform'},{label:'Sheet keys',cls:'num'},{label:'Mapped',cls:'num'},{label:'With delivery',cls:'num'},{label:'Sources'}],
-        Object.entries(s.naming_keys).map(([p, v]) => v.matched === null ? { cells: [esc(p || '(blank)'), `<span style="color:var(--muted)">${esc(v.note)}</span>`, '', '', ''] }
-          : rowLink(link('platform=' + encodeURIComponent(p)), esc(p || '(blank)'), [v.sheet_keys, v.mapped, v.with_delivery, `<span class="mono">${esc((v.sources || []).join(', '))}</span>`])), { hideCaption: true })}</div>
-    <div class="panel"><h2>By platform</h2>${tbl('Issues by platform', [{label:'Platform'},{label:'Failing',cls:'num'},{label:'Open',cls:'num'}],
-        s.by_platform.map((r) => rowLink(link('platform=' + encodeURIComponent(r.platform)), esc(r.platform), [r.failing, r.open])), { hideCaption: true })}
-      <h2 style="margin-top:14px">Coverage of the last run</h2>${tbl('Coverage of the last run', [{label:'Rule'},{label:'Complete'},{label:'Evaluated',cls:'num'},{label:'Findings',cls:'num'},{label:'Note'}],
-        Object.entries(s.coverage).map(([k, v]) => ({ cells: [`<span class="mono">${k}</span>`, `<span class="pill ${v.complete ? 'pass' : 'warn'}">${v.complete ? 'yes' : 'no'}</span>`, fmt(v.evaluated), fmt(v.findings), `<span style="color:var(--muted)">${esc(v.reason || '')}</span>`] })), { hideCaption: true })}</div>
-  </div>
-  <div class="panel" style="margin-top:12px"><h2>What needs attention</h2><p class="def">Client-visible and failing. Media brings delivery, launch, end and rotation updates; AM brings Traffic Direction; DS&A brings Data Confirmation.</p>${issueTable(s.attention, false, 'Client-visible issues failing now')}</div>
-  <details class="panel" style="margin-top:12px"><summary>Sources and creatives (${s.sheets.length} sheets, ${s.dashboards.length} dashboards, ${s.creatives.length} live creatives with delivery)</summary>
-    <div style="margin-top:8px">${tbl('Traffic sheets', [{label:'Sheet'},{label:'Kind'},{label:'Loaded into Snowflake'}],
-      s.sheets.map((x) => ({ cells: [esc(x.label), esc(x.kind) + (x.partner ? ', ' + esc(x.partner) : ''), x.loaded ? '<span class="pill pass">daily</span>' : '<span class="pill warn">not loaded, invisible to every check</span>'] })), { hideCaption: true })}</div>
-    <h3 style="margin-top:12px">First and last delivery per live creative</h3><p class="def">Rotation timing needs planned rotation dates, which the sheet does not carry; this is the delivery side of that comparison.</p>
-    ${tbl('First and last delivery per live creative', [{label:'Campaign'},{label:'Platform'},{label:'Creative'},{label:'Launch'},{label:'First delivery'},{label:'Last delivery'},{label:'Impressions',cls:'num'}],
-      s.creatives.map((r) => ({ cells: [esc(r.campaign), esc(r.platform), esc(r.creative), d10(r.launch), d10(r.first_delivery), d10(r.last_delivery), fmt(r.impressions)] })), { hideCaption: true })}</details>`;
+  const hour = new Date().getHours(); const greet = hour < 12 ? 'Good morning.' : hour < 17 ? 'Good afternoon.' : 'Good evening.';
+  const maxFail = Math.max(1, ...s.by_check.map((r) => r.failing + r.unchecked));
+  const barColor = (p) => ({ NK: 'warn-dot', DL: 'fail-dot', NM: 'accent', CR: 'pend-dot', PL: 'brand', FR: 'pass', SP: 'na-dot', PF: 'warn-dot' }[p] || 'accent');
+  const pipe = s.pipeline || [];
+  const firstLine = (t) => (t || '').split('\n').map((x) => x.replace(/^-\s*/, '').trim()).filter((x) => x && !/^Nothing on the sheet/i.test(x))[0];
+  const call = [];
+  for (const k of ['launching', 'rotations', 'ending', 'new_tactics']) { const sec = a.sections.find((x) => x.key === k); const line = firstLine(sec?.saved ? sec.text : sec?.prefill); if (line) call.push({ text: line }); }
+  if (!call.length) call.push({ text: 'Nothing launching, rotating or ending on the sheet in the window.' });
+  call.push({ text: a.issues.length ? `${plural(a.issues.length, 'data flag')} brought in` : 'No data flags brought in yet', warn: !a.issues.length && cnt.client_visible > 0 });
+  return band({ eyebrow: `${esc(c)} · ${esc(nice(s.as_of))}`,
+      title: cnt.client_visible ? `${greet} ${plural(cnt.client_visible, 'thing')} need${cnt.client_visible === 1 ? 's' : ''} a decision on the next call.` : `${greet} Nothing client-visible is failing.`,
+      lede: `${cnt.open} open in total; ${cnt.needs_team_input} waiting on the team. Everything else is being fixed, inside the 48-hour lag, or could not be verified yet. Last successful run ${s.runs.last_success ? ago(s.runs.last_success.finished_at) : 'never'}; data as of ${esc(s.as_of)}.${s.synthetic ? ' <b>Synthetic demo data.</b>' : ''}`,
+      actions: `<a class="cta" href="#/client/${cs}/agenda">Build this week's agenda</a><a class="cta ghost" href="${link('open_only=true')}">All open issues</a>` })
+  + `<div class="stats">${stat(link('severity=client_visible&state=fail&open_only=true'), cnt.client_visible, 'Client-visible', 'failing now', 'fail-dot')}${stat(link('open_only=true'), cnt.open, 'Open', 'any status but Verified', 'accent')}${stat(link('state=fail&open_only=true'), cnt.failing, 'Failing', 'rule still detects it', 'warn-dot')}${stat(link('state=pending'), cnt.pending, 'Pending', 'inside the 48-hour lag', 'pend-dot')}${stat(link('state=unchecked'), cnt.unchecked, 'Unchecked', 'never counted as a pass', 'na-dot')}${stat(link('needs_team_input=true'), cnt.needs_team_input, 'Needs the team', 'a decision or a mapping', 'brand')}</div>
+  <div class="content">
+    <p class="def" style="margin:-6px 0 -8px;font-size:13px;color:var(--muted)"><a href="${link('regressed=true')}">${cnt.regressed} regressed</a> · <a href="${link('status=Verified')}">${cnt.by_status.Verified || 0} verified</a> · Open = any status but Verified. Failing = the rule still detects it. Pending = inside the lag or waiting for the refresh. Unchecked = could not verify; never a pass.</p>
+    <section class="panel"><div class="ph"><h2>Where the data is right now</h2><span class="def" style="margin:0">${pipe[0] ? `${plural(pipe[0].reached, 'live name')} on the sheets · open a stage to see who stops there` : ''}</span></div>
+      ${pipe.length ? `<ol class="flow" style="margin-top:14px">${pipe.map((p) => `<li${p.stops ? ' class="stop"' : ''}><a href="${p.check ? link('check=' + encodeURIComponent(p.check)) : link('check=NK')}"><span class="lab">${esc(p.label)}</span><b>${fmt(p.reached)}</b><small>${p.key === 'sheet' ? 'marked live' : p.stops ? `${p.stops} stop${p.stops === 1 ? 's' : ''} here` : 'all through'}</small></a></li>`).join('')}</ol>` : '<p class="empty">No stage rows in the last run.</p>'}</section>
+    <div class="cols">
+      <section class="panel"><div class="ph"><h2>Start here</h2><a href="${link('severity=client_visible&state=fail&open_only=true')}">See all ${cnt.client_visible} →</a></div><p class="def">Client-visible and failing now. Media brings delivery, launch, end and rotation updates; AM brings Traffic Direction; DS&A brings Data Confirmation.</p>${issueCards(s.attention, false)}</section>
+      <div class="stack">
+        <section class="panel"><h2>By check</h2><p class="def">Open issues per check. Grey bars are unchecked: a mapping or an approval is still missing.</p>
+          <div class="bars">${s.by_check.map((r) => `<a class="bar-row" href="${link('check=' + r.prefix)}" style="--w:${Math.round(100 * (r.failing || r.unchecked) / maxFail)}%;--c:var(--${r.failing ? barColor(r.prefix) : 'na-dot'})"><span>${esc(r.name)} <small>${r.prefix}</small></span><b>${r.failing ? r.failing : r.unchecked ? `${r.unchecked} unchecked` : r.pending ? `${r.pending} pending` : `<small>${r.verified} verified</small>`}</b><span class="track" aria-hidden="true"><span class="fill" style="display:block"></span></span></a>`).join('') || '<p class="empty">No issues recorded.</p>'}</div></section>
+        <section class="panel"><h2>Freshness</h2><p class="def">When each source last loaded. Delivery checks only judge dates the source covers.</p>
+          <div class="chips">${fresh.map((r) => `<span class="fchip${r.status === 'ok' ? '' : ' warn'}"><i aria-hidden="true"></i>${esc(r.source)} · ${r.kind === 'sheet' ? 'edited ' : ''}${esc(ago(r.last_load))}${r.status === 'ok' ? '' : ` (${esc(r.status)})`}</span>`).join('') || '<span class="empty">No run recorded yet.</span>'}</div>
+          <details style="margin-top:12px"><summary>Details</summary><div style="margin-top:8px">${tbl('Freshness by source', [{label:'Source'},{label:'Kind'},{label:'Last load'},{label:'Data through / last edit'},{label:'Status'}],
+            fresh.map((r) => ({ cells: [esc(r.source), esc(r.kind), d10(r.last_load), d10(r.last_date), `<span class="pill ${r.status === 'ok' ? 'pass' : 'warn'}">${esc(r.status)}</span>`] })), { hideCaption: true, empty: 'No run recorded yet.' })}</div></details></section>
+      </div>
+    </div>
+    <div class="cols" style="grid-template-columns:minmax(0,8fr) minmax(0,4fr)">
+      <section class="panel"><h2>Naming keys by platform</h2><p class="def">Sheet keys for this client, how many have a Snowflake mapping, and how many have delivery behind them. ${c === s.verified_slice.client ? `<b>${esc(s.verified_slice.platform)} is the verified live slice (${esc(s.verified_slice.verified_on)}).</b>` : ''}</p>
+        ${tbl('Naming keys by platform', [{label:'Platform'},{label:'Sheet keys',cls:'num'},{label:'Mapped',cls:'num'},{label:'With delivery',cls:'num'},{label:'Sources'}],
+          Object.entries(s.naming_keys).map(([p, v]) => v.matched === null ? { cells: [esc(p || '(blank)'), `<span style="color:var(--muted)">${esc(v.note)}</span>`, '', '', ''] }
+            : rowLink(link('platform=' + encodeURIComponent(p)), esc(p || '(blank)'), [v.sheet_keys, v.mapped, v.with_delivery, `<span class="mono">${esc((v.sources || []).join(', '))}</span>`])), { hideCaption: true })}</section>
+      <section class="panel navy"><h2>${esc(nice(a.meeting_date).split(',')[0])}'s call</h2><p class="def">Pre-filled from the Traffic Sheet. Media, AM and DS&A each own a section.</p>
+        <ul class="bullets">${call.map((x) => `<li${x.warn ? ' class="warn"' : ''}>${esc(x.text)}</li>`).join('')}</ul>
+        <div style="margin-top:16px"><a class="cta" href="#/client/${cs}/agenda/${esc(a.week)}">Open and edit</a></div></section>
+    </div>
+    <details class="panel"><summary>By platform and coverage of the last run</summary>
+      <div class="cols" style="margin-top:12px"><div>${tbl('Issues by platform', [{label:'Platform'},{label:'Failing',cls:'num'},{label:'Open',cls:'num'}],
+        s.by_platform.map((r) => rowLink(link('platform=' + encodeURIComponent(r.platform)), esc(r.platform), [r.failing, r.open])), { hideCaption: true })}</div>
+      <div>${tbl('Coverage of the last run', [{label:'Rule'},{label:'Complete'},{label:'Evaluated',cls:'num'},{label:'Findings',cls:'num'},{label:'Note'}],
+        Object.entries(s.coverage).map(([k, v]) => ({ cells: [`<span class="mono">${k}</span>`, `<span class="pill ${v.complete ? 'pass' : 'warn'}">${v.complete ? 'yes' : 'no'}</span>`, fmt(v.evaluated), fmt(v.findings), `<span style="color:var(--muted)">${esc(v.reason || '')}</span>`] })), { hideCaption: true })}</div></div></details>
+    <details class="panel"><summary>Sources and creatives (${s.sheets.length} sheets, ${s.dashboards.length} dashboards, ${s.creatives.length} live creatives with delivery)</summary>
+      <div style="margin-top:12px">${tbl('Traffic sheets', [{label:'Sheet'},{label:'Kind'},{label:'Loaded into Snowflake'}],
+        s.sheets.map((x) => ({ cells: [esc(x.label), esc(x.kind) + (x.partner ? ', ' + esc(x.partner) : ''), x.loaded ? '<span class="pill pass">daily</span>' : '<span class="pill warn">not loaded, invisible to every check</span>'] })), { hideCaption: true })}</div>
+      <h3 style="margin-top:14px">First and last delivery per live creative</h3><p class="def">Rotation timing needs planned rotation dates, which the sheet does not carry; this is the delivery side of that comparison.</p>
+      ${tbl('First and last delivery per live creative', [{label:'Campaign'},{label:'Platform'},{label:'Creative'},{label:'Launch'},{label:'First delivery'},{label:'Last delivery'},{label:'Impressions',cls:'num'}],
+        s.creatives.map((r) => ({ cells: [esc(r.campaign), esc(r.platform), esc(r.creative), d10(r.launch), d10(r.first_delivery), d10(r.last_delivery), fmt(r.impressions)] })), { hideCaption: true })}</details>
+  </div>`;
 }
 
 /* ---------------- issues ---------------- */
@@ -305,8 +435,7 @@ async function issues() {
   if (c) p.set('client', c);
   for (const k of ['platform','campaign','check','status','state','severity','owner','age','q']) if (q.get(k)) p.set(k, q.get(k));
   for (const k of ['needs_team_input','regressed','overdue','open_only']) if (q.get(k) === 'true') p.set(k, 'true');
-  const r = await api('/issues?' + p.toString());
-  const all = await api('/issues' + (c ? `?client=${encodeURIComponent(c)}` : ''));
+  const [r, all] = await Promise.all([api('/issues?' + p.toString()), api('/issues' + (c ? `?client=${encodeURIComponent(c)}` : ''))]);
   const withSel = (vals, name) => (q.get(name) && !vals.includes(q.get(name)) ? [q.get(name), ...vals] : vals);
   const opts = (name, vals, label) => `<label for="f-${name}">${label}</label><select id="f-${name}" name="${name}" data-f="${name}"><option value="">any</option>${withSel(vals, name).map((v) => `<option value="${esc(v)}" ${q.get(name) === v ? 'selected' : ''}>${esc(v)}</option>`).join('')}</select>`;
   const platforms = [...new Set(all.issues.map((i) => i.platform).filter(Boolean))].sort();
@@ -314,15 +443,17 @@ async function issues() {
   const checks = ['NK','DL','FR','NM','CR','PL','SP','PF'];
   const toggle = (name, label) => `<button type="button" class="chip" data-t="${name}" aria-pressed="${q.get(name) === 'true'}">${label}</button>`;
   const base = c ? `#/client/${slug(c)}/issues` : '#/issues';
-  return `<div class="page-head"><div><h1 tabindex="-1">Issues${c ? ', ' + esc(c) : ''}</h1><p class="lede">${r.total} match. One row per issue; repeated runs update the row instead of adding another. Owner, notes and status survive reruns.</p></div></div>
-  <search><form class="toolbar" id="filters" aria-label="Filter issues">
+  const active = [...p.keys()].filter((k) => k !== 'client').length;
+  return band({ eyebrow: c ? `<a href="#/client/${slug(c)}">${esc(c)}</a> · Issue queue` : 'All clients · Issue queue', title: `${plural(r.total, 'issue')}${active ? ' match' : ''}.`,
+      lede: 'One row per issue; repeated runs update the row instead of adding another. Owner, notes and status survive reruns.' })
+  + `<div class="content" style="padding-top:0"><section class="panel" style="margin-top:-30px;position:relative"><search><form class="toolbar" id="filters" aria-label="Filter issues">
     ${opts('platform', platforms, 'Platform')} ${opts('campaign', campaigns, 'Campaign')} ${opts('check', checks, 'Check')} ${opts('status', WF, 'Status')} ${opts('state', Object.keys(STATE), 'Detection')} ${opts('severity', Object.keys(SEV), 'Severity')} ${opts('age', ['today','week','older','month'], 'Age')}
     <label for="q">Search</label><input id="q" name="q" type="search" placeholder="title, campaign, key" autocorrect="off" autocapitalize="none" spellcheck="false" value="${esc(q.get('q') || '')}">
     <button type="submit" class="btn primary">Apply</button><a class="btn" href="${base}">Clear</a>
     <span style="flex-basis:100%"></span>
     ${toggle('open_only', 'Still open')} ${toggle('needs_team_input', 'Needs team input')} ${toggle('overdue', 'Overdue (7+ days)')} ${toggle('regressed', 'Regressed')}
-  </form></search>
-  ${issueTable(r.issues, !c, 'Matching issues')}`;
+  </form></search></section>
+  <section class="panel">${issueTable(r.issues, !c, 'Matching issues')}</section></div>`;
 }
 function bindIssues() {
   const base = S.client ? `#/client/${slug(S.client)}/issues` : '#/issues';
@@ -338,30 +469,31 @@ async function issue() {
   const rows = ev.rows || [];
   const evRows = Object.entries(ev).filter(([k]) => k !== 'rows');
   const refresh = i.refresh || {};
-  return `<div class="page-head"><div><p class="def"><a href="#/client/${slug(i.client)}">${esc(i.client)}</a> · ${esc([i.platform, i.campaign].filter(Boolean).join(' · '))} · <span class="mono">${esc(i.check)}</span> · rule v${esc(i.rule_version)}</p>
-    <h1 tabindex="-1">${esc(i.title)}</h1><p class="lede">${esc(i.explanation || '')}</p></div>
-    <div class="row"><span class="pill ${SEV[i.severity]?.[1] || ''}">${SEV[i.severity]?.[0]}</span><span class="pill ${STATE[i.machine_state]?.[1] || ''}">${STATE[i.machine_state]?.[0]}</span><span class="pill st">${esc(i.status)}</span></div></div>
+  return band({ eyebrow: `<a href="#/client/${slug(i.client)}">${esc(i.client)}</a> · ${esc([i.platform, i.campaign].filter(Boolean).join(' · '))} · <span class="mono">${esc(i.check)}</span> · rule v${esc(i.rule_version)}`,
+      title: esc(i.title), lede: esc(i.explanation || ''),
+      extra: `<div class="pills"><span class="pill ${SEV[i.severity]?.[1] || ''}">${SEV[i.severity]?.[0]}</span><span class="pill ${STATE[i.machine_state]?.[1] || ''}">${STATE[i.machine_state]?.[0]}</span><span class="pill st">${esc(i.status)}</span></div>` })
+  + `<div class="content">
   ${i.regressed ? '<div class="banner fail"><b>Regression.</b> This issue was Verified and the rule detected it again. Ownership and history were kept.</div>' : ''}
   ${i.machine_state === 'pass' && i.status !== 'Verified' ? '<div class="banner pass">The rule no longer detects this issue in the latest complete run. Confirm the fix, then mark it Verified.</div>' : ''}
   ${i.machine_state === 'unknown' ? '<div class="banner warn">The last run could not re-evaluate this issue (a source was missing or stale). Its status is unchanged.</div>' : ''}
   ${i.machine_state === 'pending' ? '<div class="banner info">Pending: inside the 48-hour lag or waiting for the source refresh. No action yet.</div>' : ''}
   ${i.machine_state === 'unchecked' ? '<div class="banner warn">Unchecked: the hub could not verify this. It is not a pass. ' + esc(i.observed) + '</div>' : ''}
-  <div class="grid g2">
-    <div class="panel"><h2>Expected vs observed</h2><dl class="kv"><dt>Expected</dt><dd>${esc(i.expected)}</dd><dt>Observed</dt><dd>${esc(i.observed)}</dd><dt>First seen</dt><dd>${esc(i.first_seen)}</dd><dt>Last seen</dt><dd>${esc(i.last_seen)} (run <span class="mono">${esc(i.last_run_id)}</span>)</dd><dt>Source read</dt><dd>${esc(i.source)}</dd><dt>Refresh relied on</dt><dd>${refresh.verified === false ? esc(refresh.reason) : refresh.last_date ? `${esc((refresh.sources || []).join(', '))}: data through ${esc(refresh.last_date)}, loaded ${esc(refresh.last_load)}` : '—'}</dd><dt>Identity</dt><dd class="mono">${esc(JSON.stringify(i.grain))} · window ${esc(i.window)}</dd></dl>
-      <h2 style="margin-top:14px">Evidence</h2><p class="def">Raw values as read from each source. ${rows.length ? 'Sheet rows: ' + rows.map((r) => `${esc(r.sheet || '')} › ${esc(r.tab || '')} row ${esc(r.row)}`).join('; ') : ''}</p>
+  <div class="cols" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)">
+    <div class="panel"><h2>Expected vs observed</h2><dl class="kv" style="margin-top:10px"><dt>Expected</dt><dd>${esc(i.expected)}</dd><dt>Observed</dt><dd>${esc(i.observed)}</dd><dt>First seen</dt><dd>${esc(i.first_seen)}</dd><dt>Last seen</dt><dd>${esc(i.last_seen)} (run <span class="mono">${esc(i.last_run_id)}</span>)</dd><dt>Source read</dt><dd>${esc(i.source)}</dd><dt>Refresh relied on</dt><dd>${refresh.verified === false ? esc(refresh.reason) : refresh.last_date ? `${esc((refresh.sources || []).join(', '))}: data through ${esc(refresh.last_date)}, loaded ${esc(refresh.last_load)}` : '—'}</dd><dt>Identity</dt><dd class="mono">${esc(JSON.stringify(i.grain))} · window ${esc(i.window)}</dd></dl>
+      <h2 style="margin-top:16px">Evidence</h2><p class="def">Raw values as read from each source. ${rows.length ? 'Sheet rows: ' + rows.map((r) => `${esc(r.sheet || '')} › ${esc(r.tab || '')} row ${esc(r.row)}`).join('; ') : ''}</p>
       <div class="evidence"><dl class="kv">${evRows.map(([k, v]) => `<dt>${esc(k.replace(/_/g, ' '))}</dt><dd class="mono">${esc(typeof v === 'object' ? JSON.stringify(v, null, 1) : v)}</dd>`).join('') || '<dd>No evidence captured.</dd>'}</dl></div>
       ${i.observations?.length > 1 ? `<details style="margin-top:10px"><summary>${i.observations.length} observations across runs</summary><div class="events" style="margin-top:6px">${i.observations.map((o) => `<div class="ev">${esc(o.state)} · ${esc(o.observed_at)} · run <span class="mono">${esc(o.run_id)}</span><small>${esc(o.observed)}</small></div>`).join('')}</div></details>` : ''}
     </div>
     <div class="panel"><h2 id="wf-h">Workflow</h2>
-      <form id="wf" aria-labelledby="wf-h">
+      <form id="wf" aria-labelledby="wf-h" style="margin-top:10px">
       <div class="row"><label for="st">Status</label><select id="st" name="status">${WF.map((w) => `<option ${w === i.status ? 'selected' : ''}>${w}</option>`).join('')}</select>
         <label for="owner">Owner</label><input id="owner" name="owner" value="${esc(i.owner || '')}" placeholder="name or team" autocomplete="off"></div>
       <label for="note" style="display:block;margin-top:10px">Note</label><textarea id="note" name="note" placeholder="What was checked, what was decided, what is next"></textarea>
       <p id="wf-msg" class="banner inline fail" hidden></p>
-      <div class="row" style="margin-top:8px"><button class="btn primary" type="submit" id="save">Save</button><button class="btn" type="button" id="agenda-add">Bring into this week's agenda</button></div>
+      <div class="row" style="margin-top:8px"><button class="btn lime" type="submit" id="save">Save</button><button class="btn" type="button" id="agenda-add">Bring into this week's agenda</button></div>
       </form>
-      <h3 style="margin-top:16px">History</h3><div class="events">${(i.events || []).map((e) => `<div class="ev">${esc(e.kind === 'status' ? `${e.from_value} → ${e.to_value}` : e.kind === 'owner' ? `Owner: ${e.from_value || '—'} → ${e.to_value || '—'}` : e.kind === 'regressed' ? 'Regressed: Verified → Open' : e.kind === 'detected' ? 'Detected by the rule' : e.kind === 'evaluation' ? `Rule evaluation: ${e.from_value} → ${e.to_value}` : 'Note')}${e.note ? ': ' + esc(e.note) : ''}<small>${esc(e.actor)} · ${esc(e.ts)}${e.run_id ? ' · run ' + esc(e.run_id) : ''}</small></div>`).join('')}</div>
-    </div></div>`;
+      <h3 style="margin-top:16px">History</h3><div class="events" style="margin-top:6px">${(i.events || []).map((e) => `<div class="ev">${esc(e.kind === 'status' ? `${e.from_value} → ${e.to_value}` : e.kind === 'owner' ? `Owner: ${e.from_value || '—'} → ${e.to_value || '—'}` : e.kind === 'regressed' ? 'Regressed: Verified → Open' : e.kind === 'detected' ? 'Detected by the rule' : e.kind === 'evaluation' ? `Rule evaluation: ${e.from_value} → ${e.to_value}` : 'Note')}${e.note ? ': ' + esc(e.note) : ''}<small>${esc(e.actor)} · ${esc(e.ts)}${e.run_id ? ' · run ' + esc(e.run_id) : ''}</small></div>`).join('')}</div>
+    </div></div></div>`;
 }
 function bindIssue() {
   const key = S.arg;
@@ -389,17 +521,19 @@ async function agenda() {
   const iso = (x) => x.toISOString().slice(0, 10);
   const groups = [['What\'s coming up', ['launching','new_tactics','rotations','ending','traffic_sheet']], ['What we\'re seeing', ['market','optimization','trends','flags']], ['Team input, decisions and follow-ups', ['input','decisions']]];
   const sec = (k) => a.sections.find((s) => s.key === k);
-  return `<div class="page-head"><div><h1 tabindex="-1">DS&A and Media Sync, ${esc(c)}</h1><p class="lede">Week of ${esc(a.week)} (America/New_York), meeting date ${esc(a.meeting_date)}. Pre-filled parts come from the Traffic Sheet; edit anything. Edits are saved on the server for everyone with access. Share: <span class="mono">${esc(location.origin + '/' + a.share_url)}</span></p></div>
-    <nav class="row" aria-label="Week"><a class="btn" href="#/client/${cs}/agenda/${iso(prev)}">‹ Previous week</a><a class="btn" href="#/client/${cs}/agenda/${weeks.current}">This week</a><a class="btn" href="#/client/${cs}/agenda/${iso(next)}">Next week ›</a></nav></div>
-  ${groups.map(([g, keys]) => `<div class="panel" style="margin-bottom:12px"><h2>${esc(g)}</h2>${keys.map((k) => { const s = sec(k); return `<div class="sec"><header><h3 id="sec-h-${k}">${esc(s.heading)} <span class="owner">${esc(s.owner)}</span></h3><small style="color:var(--muted)">${s.updated_at ? `edited by ${esc(s.updated_by)} ${ago(s.updated_at)}` : s.prefill ? 'pre-filled from the sheet' : ''}</small></header><p class="prompt" id="sec-p-${k}">${esc(s.prompt)}</p>
+  return band({ eyebrow: `<a href="#/client/${cs}">${esc(c)}</a> · Weekly agenda`, title: `DS&A and Media Sync, ${esc(nice(a.meeting_date))}`,
+      lede: `Week of ${esc(a.week)} (America/New_York). Pre-filled parts come from the Traffic Sheet; edit anything. Edits are saved on the server for everyone with access. Share: <span class="mono">${esc(location.origin + '/' + a.share_url)}</span>`,
+      actions: `<nav class="actions" aria-label="Week"><a class="cta ghost" href="#/client/${cs}/agenda/${iso(prev)}">‹ Previous week</a><a class="cta ghost" href="#/client/${cs}/agenda/${weeks.current}">This week</a><a class="cta ghost" href="#/client/${cs}/agenda/${iso(next)}">Next week ›</a></nav>` })
+  + `<div class="content">
+  ${groups.map(([g, keys]) => `<div class="panel"><h2>${esc(g)}</h2>${keys.map((k) => { const s = sec(k); return `<div class="sec"><header><h3 id="sec-h-${k}">${esc(s.heading)} <span class="owner">${esc(s.owner)}</span></h3><small style="color:var(--muted)">${s.updated_at ? `edited by ${esc(s.updated_by)} ${ago(s.updated_at)}` : s.prefill ? 'pre-filled from the sheet' : ''}</small></header><p class="prompt" id="sec-p-${k}">${esc(s.prompt)}</p>
       ${k === 'flags' ? `<div class="events" style="margin-bottom:8px">${a.issues.length ? a.issues.map((i) => `<div class="ev"><a href="#/issue/${i.issue_key}"><b>${esc(i.title)}</b></a> <span class="pill st">${esc(i.status)}</span> <span class="pill ${SEV[i.severity]?.[1] || ''}">${SEV[i.severity]?.[0]}</span><small>${esc(i.check)} · ${esc([i.platform, i.campaign].filter(Boolean).join(' · '))} · owner ${esc(i.owner || 'unassigned')} · first seen ${d10(i.first_seen)} <button type="button" class="btn small" data-rm="${i.issue_key}" aria-label="Remove ${esc(i.title)} from the agenda">remove</button></small></div>`).join('') : '<div class="ev" style="color:var(--muted)">No issues brought in yet. Open an issue and use "Bring into this week\'s agenda", or pick from <a href="#/client/' + cs + '/issues?open_only=true">open issues</a>.</div>'}</div>` : ''}
       <textarea id="sec-t-${k}" data-sec="${k}" aria-labelledby="sec-h-${k}" aria-describedby="sec-p-${k}">${esc(S.drafts[`${c}|${a.week}|${k}`] ?? (s.saved ? s.text : s.prefill))}</textarea>
       <p class="banner inline fail" data-msg="${k}" hidden></p>
       <div class="row" style="margin-top:6px"><button type="button" class="btn" data-save="${k}" aria-label="Save section: ${esc(s.heading)}">Save section</button></div></div>`; }).join('')}</div>`).join('')}
   <div class="panel"><h2>Preview and copy</h2><p class="def">Posting stays manual: copy, then paste into Slack or the Doc.</p>
-    <div class="row"><button type="button" class="btn primary" id="copy-slack">Copy for Slack</button><button type="button" class="btn" id="copy-md">Copy as Markdown (Doc)</button></div>
+    <div class="row"><button type="button" class="btn lime" id="copy-slack">Copy for Slack</button><button type="button" class="btn" id="copy-md">Copy as Markdown (Doc)</button></div>
     <details style="margin-top:10px" open><summary>Markdown</summary><pre class="copy" id="md">${esc(a.markdown)}</pre></details>
-    <details style="margin-top:6px"><summary>Slack</summary><pre class="copy" id="slack">${esc(a.slack)}</pre></details></div>`;
+    <details style="margin-top:6px"><summary>Slack</summary><pre class="copy" id="slack">${esc(a.slack)}</pre></details></div></div>`;
 }
 function bindAgenda() {
   const c = S.client; const wk = S.arg || null;
@@ -418,18 +552,19 @@ function bindAgenda() {
 /* ---------------- runs ---------------- */
 async function runs() {
   const r = await api('/runs' + (S.client ? `?client=${encodeURIComponent(S.client)}` : ''));
-  return `<div class="page-head"><div><h1 tabindex="-1">Runs</h1><p class="lede">Each run has an id, the data it read, coverage per rule and counts. Rules that could not run show as incomplete, never as passes. No schedule is enabled; runs are started by hand (python -m hub2.jobs run).</p></div></div>
-  <div class="panel">${tbl('Runs', [{label:'Run'},{label:'Client'},{label:'Mode'},{label:'As of'},{label:'Status'},{label:'Started'},{label:'Finished'},{label:'Counts'},{label:'Coverage'}],
+  return band({ eyebrow: 'Runs and sources', title: `${plural(r.runs.length, 'run')} recorded.`, lede: 'Each run has an id, the data it read, coverage per rule and counts. Rules that could not run show as incomplete, never as passes. No schedule is enabled; runs are started by hand (python -m hub2.jobs run).' })
+  + `<div class="content"><div class="panel">${tbl('Runs', [{label:'Run'},{label:'Client'},{label:'Mode'},{label:'As of'},{label:'Status'},{label:'Started'},{label:'Finished'},{label:'Counts'},{label:'Coverage'}],
     r.runs.map((x) => ({ cells: [`<span class="mono">${esc(x.run_id)}</span>`, esc(x.client), esc(x.mode), esc(x.as_of), `<span class="pill ${x.status === 'success' ? 'pass' : 'fail'}">${esc(x.status)}</span>${x.error ? '<br><small>' + esc(x.error) + '</small>' : ''}`, esc(x.started_at), esc(x.finished_at || ''),
-      `<span class="mono">new ${x.counts.new ?? '—'} · repeat ${x.counts.repeat ?? '—'} · regressed ${x.counts.regressed ?? '—'} · passing ${x.counts.passing ?? '—'}</span>`, `<span class="mono">${Object.entries(x.coverage).map(([k, v]) => `${k}:${v.complete ? 'ok' : 'incomplete'}`).join(' ')}</span>`] })), { hideCaption: true, empty: 'No runs yet.' })}</div>`;
+      `<span class="mono">new ${x.counts.new ?? '—'} · repeat ${x.counts.repeat ?? '—'} · regressed ${x.counts.regressed ?? '—'} · passing ${x.counts.passing ?? '—'}</span>`, `<span class="mono">${Object.entries(x.coverage).map(([k, v]) => `${k}:${v.complete ? 'ok' : 'incomplete'}`).join(' ')}</span>`] })), { hideCaption: true, empty: 'No runs yet.' })}</div></div>`;
 }
 
 /* ---------------- render ---------------- */
 async function render(moveFocus = false) {
-  nav();
   const page = $('#page');
   const token = ++S.renderToken;   // a slower, older render must not overwrite a newer one
   try {
+    try { S.overview = await api('/overview'); } catch (e) { /* sidebar counts are optional */ }
+    nav();
     let html, bind = null;
     if (S.view === 'client' && S.client) html = await client();
     else if (S.view === 'issues') { html = await issues(); bind = bindIssues; }
@@ -444,11 +579,11 @@ async function render(moveFocus = false) {
     document.title = (h1 ? h1.textContent.trim() + ' · ' : '') + 'Data QA Hub';
     if (S.refocus) { const el = page.querySelector(S.refocus); S.refocus = null; if (el) { el.focus(); return; } }
     if (moveFocus && h1) h1.focus({ preventScroll: false });
-  } catch (e) { if (token === S.renderToken) page.innerHTML = `<div class="banner fail" role="alert">Could not load this page: ${esc(e.message)}</div>`; }
+  } catch (e) { if (token === S.renderToken) page.innerHTML = `<div class="content"><div class="banner fail" role="alert">Could not load this page: ${esc(e.message)}</div></div>`; }
 }
 async function boot(refocusId) {
-  try { S.me = await api('/me'); } catch (e) { $('#page').innerHTML = `<div class="banner fail" role="alert">The hub API is not reachable: ${esc(e.message)}</div>`; return; }
-  if (!S.me.clients.length) { $('#page').innerHTML = '<div class="banner warn" role="alert">Your user has no client access. Ask the DS&A team.</div>'; nav(); return; }
+  try { S.me = await api('/me'); } catch (e) { $('#page').innerHTML = `<div class="content"><div class="banner fail" role="alert">The hub API is not reachable: ${esc(e.message)}</div></div>`; return; }
+  if (!S.me.clients.length) { $('#page').innerHTML = '<div class="content"><div class="banner warn" role="alert">Your user has no client access. Ask the DS&A team.</div></div>'; nav(); return; }
   S.lastHash = null;
   route();
   if (refocusId) { const el = document.getElementById(refocusId); if (el) el.focus(); }
@@ -457,16 +592,15 @@ async function boot(refocusId) {
 const meta = document.querySelector('meta[name="color-scheme"]');
 const systemScheme = () => (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
 const renderedScheme = () => { const v = meta.content; return v === 'dark' || v === 'light' ? v : systemScheme(); };
-function reflectTheme() { $('#theme').setAttribute('aria-pressed', String(renderedScheme() === 'dark')); }
-$('#theme').onclick = () => {
+function reflectTheme() { const b = $('#theme'); if (b) b.setAttribute('aria-pressed', String(renderedScheme() === 'dark')); }
+function toggleTheme() {
   const target = renderedScheme() === 'dark' ? 'light' : 'dark';
   try { if (target === systemScheme()) localStorage.removeItem('hub2-color-scheme'); else localStorage.setItem('hub2-color-scheme', target); } catch (e) {}
   meta.content = target === systemScheme() ? 'light dark' : target;
   reflectTheme();
-};
+}
 window.addEventListener('storage', (e) => { if (e.key === 'hub2-color-scheme') { meta.content = e.newValue || 'light dark'; reflectTheme(); } });
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', reflectTheme);
-reflectTheme();
 boot();
 </script>
 </body>

@@ -75,6 +75,7 @@ def make_app(mode: str = "live", data_path: str | None = None, store: Store | No
             "verified_slice": config.hub2()["verified_slice"],
             "attention": [i for i in issues if i["status"] != "Verified" and i["machine_state"] == "fail" and i["severity"] == "client_visible"][:8],
             "creatives": _creatives(d),
+            "pipeline": _pipeline(d),
         }
 
     @app.get("/api/issues")
@@ -250,6 +251,28 @@ def _by_platform(issues: list[dict]) -> list[dict]:
             if i["machine_state"] == "fail":
                 d["failing"] += 1
     return sorted(out.values(), key=lambda x: -x["failing"])
+
+
+def _pipeline(d) -> list[dict]:
+    """How many live names reach each stage between the sheet and the dashboards (sql/stages.sql rows)."""
+    from .findings import norm_key
+    from .rules.pipeline import STAGES
+    seen: dict[str, dict] = {}
+    for s in d.stages:
+        k = norm_key(s.get("naming_convention"))
+        if k and k not in seen:
+            seen[k] = s
+    rows = list(seen.values())
+    out = [{"key": "sheet", "label": "Traffic sheet", "reached": len(rows), "stops": 0}]
+    labels = {"in_dim_all": "Dimensions", "in_facts": "Sisense data", "in_placement": "Placements", "in_dashboard_view": "Violet's view"}
+    for n, (flag, label, table) in enumerate(STAGES):
+        if not any(flag in s for s in rows):
+            break   # this stage was not read (older stage rows); stop here rather than count it as missing
+        reached = sum(1 for s in rows if s.get(flag))
+        # "stops here" = this is the first stage the name is missing from
+        stops = sum(1 for s in rows if not s.get(flag) and all(s.get(f) for f, _, _ in STAGES[:n]))
+        out.append({"key": flag, "label": labels.get(flag, flag), "check": f"PL-STOP-{label}", "table": table, "reached": reached, "stops": stops})
+    return out
 
 
 def _creatives(d) -> list[dict]:

@@ -14,18 +14,18 @@ from .ingest import parse_date
 NY = ZoneInfo(config.hub2().get("timezone") or "America/New_York")
 
 SECTIONS = [
-    # key, heading, who brings it, prompt
-    ("launching", "Campaigns launching in the next 30 days", "Media", "Pre-filled from the Traffic Sheet. Add anything not on the sheet yet."),
-    ("new_tactics", "New accounts, platforms or tactics in the next 30 days", "Media", "Pre-filled: channels with their first launch for this client in the window."),
-    ("rotations", "Creative rotations in the next 30 days", "Media", "Pre-filled: new creatives launching inside running campaigns. Planned rotation dates are not on the sheet."),
-    ("ending", "Campaigns ending in the next 10 days", "Media", "Pre-filled from end dates on the sheet."),
-    ("traffic_sheet", "Traffic Sheet", "AM", "Confirm the above is up to date or note what needs updating. AM owns Traffic Direction."),
-    ("market", "Account or market updates", "AM", "Competitor activity, traditional media launches or wrap-ups, site changes, or client updates."),
-    ("optimization", "Performance and optimization", "Media", "What changed, what's working, and what's being adjusted? Media owns Buyer Status."),
-    ("trends", "Bigger trends or insights", "Media", "What should the team keep an eye on?"),
-    ("flags", "Data or dashboard flags", "DS&A", "Issues brought in from the queue, with status and evidence. DS&A owns Data Confirmation."),
-    ("input", "Team input needed", "All", "What do we need confirmed or decided, and by whom?"),
-    ("decisions", "Decision or next step", "All", "What did we agree to? Who's following up and by when?"),
+    # key, heading, owner (blank: only DS&A uses the hub, Yaniv 2026-11-24), prompt
+    ("launching", "Campaigns launching in the next 30 days", "", "Pre-filled from the Traffic Sheet. Add anything not on the sheet yet."),
+    ("new_tactics", "New accounts, platforms or tactics in the next 30 days", "", "Pre-filled: channels with their first launch for this client in the window."),
+    ("rotations", "Creative rotations in the next 30 days", "", "Pre-filled: new creatives launching inside running campaigns. Planned rotation dates are not on the sheet."),
+    ("ending", "Campaigns ending in the next 10 days", "", "Pre-filled from end dates on the sheet."),
+    ("traffic_sheet", "Traffic Sheet", "", "Confirm the above is up to date or note what needs updating."),
+    ("market", "Account or market updates", "", "Competitor activity, traditional media launches or wrap-ups, site changes, or client updates."),
+    ("optimization", "Performance and optimization", "", "What changed, what's working, and what's being adjusted?"),
+    ("trends", "Bigger trends or insights", "", "What should the team keep an eye on?"),
+    ("flags", "Data or dashboard flags", "", "Issues brought in from the queue, with status and evidence."),
+    ("input", "Team input needed", "", "What do we need confirmed or decided, and by whom?"),
+    ("decisions", "Decision or next step", "", "What did we agree to? Who's following up and by when?"),
 ]
 
 
@@ -107,6 +107,6 @@ def render_slack(client: str, agenda: dict, sections_text: dict[str, str], issue
             body = "\n".join(f"• [{i['status']}] {i['title']} (owner {i.get('owner') or 'unassigned'})" for i in issues) or "• none"
         if not body:
             continue
-        lines.append(f"*{h}* ({who})")
+        lines.append(f"*{h}*" + (f" ({who})" if who else ""))
         lines.append(body.replace("- ", "• "))
     return "\n".join(lines)

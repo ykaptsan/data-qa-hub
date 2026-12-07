@@ -14,13 +14,47 @@ from __future__ import annotations
 from collections import defaultdict
 from datetime import date, timedelta
 
-from .. import config
+from .. import config, lookalike
 from ..findings import Finding, norm_key
 from ..ingest import parse_date
 from .common import alias_map, eligibility, in_scope, platform_scope, prefix_of, sheet_ref, source_refresh
 
-RULE_VERSION = "1.0"
+RULE_VERSION = "1.1"
 SRC = "TRACKER.V_TRACKER_TRAFFIC_ADS vs REPORTING_LEVEL02.DIM_ALL + V_FACTS_AD"
+
+
+def delivering_pool(data, today: date, days: int) -> list[dict]:
+    """Names delivering in Snowflake in the last `days` days that are on no sheet: the candidates a sheet name
+    with no delivery is compared against (Yaniv, 2026-12-07: call out names that are not totally aligned)."""
+    cutoff = today - timedelta(days=days)
+    out, seen = [], set()
+    for u in data.unsheeted:
+        last = parse_date(u.get("last_delivery"))
+        k = norm_key(u.get("naming_convention"))
+        if last is None or last < cutoff or not k or k in seen:
+            continue
+        seen.add(k)
+        out.append({"naming_convention": u.get("naming_convention"), "campaign": u.get("campaign"), "first_delivery": u.get("first_delivery"),
+                    "last_delivery": u.get("last_delivery"), "impressions": u.get("impressions"), "cost": u.get("cost"), "sources": u.get("sources")})
+    return out
+
+
+def sheet_pool(data) -> list[dict]:
+    """Every name on a current sheet, once, with where it sits: what a delivering-but-unsheeted name is compared against."""
+    out, seen = [], set()
+    for a in data.ads:
+        k = norm_key(a.get("naming_key") or a.get("naming_convention"))
+        if not k or k in seen:
+            continue
+        seen.add(k)
+        out.append({"naming_convention": a.get("naming_convention"), "channel": a.get("channel"), "campaign": a.get("campaign_name"),
+                    "launch_date": a.get("launch_date"), "end_date": a.get("end_date"), "buyer_status": a.get("buyer_status_raw"), **sheet_ref(a)})
+    return out
+
+
+def lookalikes(name: str | None, pool: list[dict]) -> list[dict]:
+    """Evidence rows for the look-alike names, each with the sentence that says where it differs."""
+    return [{**m, "name": m.pop("naming_convention"), "note": lookalike.describe(name, m)} for m in lookalike.find(name, pool)]
 
 
 def run(data, client: str, today: date) -> tuple[list[Finding], dict]:
@@ -39,6 +73,8 @@ def run(data, client: str, today: date) -> tuple[list[Finding], dict]:
     for f in data.facts_keys:
         facts_by_key[norm_key(f.get("naming_key"))].append(f)
     cross: dict[tuple, list] = {}
+    pool = delivering_pool(data, today, rev_days)
+    on_sheets = sheet_pool(data)
 
     for platform, rows in by_platform.items():
         scope = platform_scope(platform)
@@ -111,15 +147,22 @@ def run(data, client: str, today: date) -> tuple[list[Finding], dict]:
             elig, why = eligibility(launch, today, refresh, lag, src_window)
             st = "fail" if elig == "eligible" else elig
             sev = "client_visible" if st == "fail" else "info"
+            lk = lookalikes(r0.get("naming_convention"), pool)
+            title = {"fail": "Live and mapped, but no delivery record", "pending": "No delivery yet (inside the 48-hour lag)",
+                     "unchecked": "Delivery not judged: refresh not verified"}[st]
+            if lk and st == "fail":
+                title = "Live and mapped, no delivery under its name; a look-alike name is delivering"
             out.append(Finding(check="NK-NO-DELIVERY", grain={"platform": platform, "naming_key": k}, window="launch", state=st, severity=sev,
-                               title={"fail": "Live and mapped, but no delivery record", "pending": "No delivery yet (inside the 48-hour lag)",
-                                      "unchecked": "Delivery not judged: refresh not verified"}[st],
+                               title=title,
                                expected=f"At least one V_FACTS_AD row within {max(1, round(lag / 24)) + src_window} days of launch.",
-                               observed=f"0 fact rows for {r0.get('naming_convention')} (launched {r0.get('launch_date') or 'unknown'}). {why}.",
+                               observed=f"0 fact rows for {r0.get('naming_convention')} (launched {r0.get('launch_date') or 'unknown'}). {why}."
+                               + (f" Look-alike delivering: {lk[0]['name']} ({lk[0]['note']})." if lk else ""),
                                evidence={"naming_convention_raw": r0.get("naming_convention"), "dim_bpd_key": dim_keys[0], "launch_date": r0.get("launch_date"),
                                          "end_date": r0.get("end_date"), "traffic_direction": r0.get("traffic_direction"), "buyer_status": r0.get("buyer_status_raw"),
-                                         "data_confirmation": r0.get("data_confirmation_raw"), "eligibility": why, "rows": [sheet_ref(x) for x in rs]},
-                               refresh=refresh, explanation="The sheet says this ad is live, Snowflake has never seen it deliver.", **base))
+                                         "data_confirmation": r0.get("data_confirmation_raw"), "eligibility": why, "rows": [sheet_ref(x) for x in rs],
+                                         **({"lookalikes": lk} if lk else {})},
+                               refresh=refresh, explanation="The sheet says this ad is live, Snowflake has never seen it deliver."
+                               + (" A nearly identical name is delivering; if it is the same ad, the two need linking." if lk else ""), **base))
 
     # 4b. cross-client: a handful are listed one by one; a whole sub-brand rolls up into one issue
     for (platform, oc), items in cross.items():
@@ -177,15 +220,19 @@ def run(data, client: str, today: date) -> tuple[list[Finding], dict]:
             continue
         for u in us:
             k = norm_key(u.get("naming_convention"))
+            lk = lookalikes(u.get("naming_convention"), on_sheets)
             out.append(Finding(client=client, check="NK-MISSING-TRACKER", platform=platform, campaign=campaign,
                                grain={"platform": platform, "observed_key": k}, window="flight", state="fail", severity="internal",
-                               title="Delivering in Snowflake, on no traffic sheet",
+                               title="Delivering in Snowflake, on no traffic sheet" + ("; looks like a name that is on a sheet" if lk else ""),
                                expected="Every delivering naming convention has a current traffic-sheet row.",
-                               observed=f"{u.get('naming_convention')}: {int(u.get('impressions') or 0):,} impressions, {u.get('first_delivery')} to {u.get('last_delivery')}, source {u.get('sources')}.",
+                               observed=f"{u.get('naming_convention')}: {int(u.get('impressions') or 0):,} impressions, {u.get('first_delivery')} to {u.get('last_delivery')}, source {u.get('sources')}."
+                               + (f" Look-alike on the sheet: {lk[0]['name']} ({lk[0]['note']})." if lk else ""),
                                evidence={"observed_key_raw": u.get("naming_convention"), "campaign": u.get("campaign"), "first_delivery": u.get("first_delivery"),
-                                         "last_delivery": u.get("last_delivery"), "impressions": u.get("impressions"), "cost": u.get("cost"), "sources": u.get("sources")},
+                                         "last_delivery": u.get("last_delivery"), "impressions": u.get("impressions"), "cost": u.get("cost"), "sources": u.get("sources"),
+                                         **({"lookalikes": lk} if lk else {})},
                                source=SRC, rule_version=RULE_VERSION,
-                               explanation="Either the sheet that holds this ad is not loaded into Snowflake, or the ad is named differently on it."))
+                               explanation="Either the sheet that holds this ad is not loaded into Snowflake, or the ad is named differently on it."
+                               + (" A nearly identical name is on a sheet; if it is the same ad, the two need linking." if lk else "")))
 
     complete = bool(platforms_done) and "ads" not in data.missing and "facts_by_sheet_key" not in data.missing and "unsheeted" not in data.missing
     coverage = {"complete": complete, "evaluated": evaluated, "matched": matched, "platforms": platforms_done,

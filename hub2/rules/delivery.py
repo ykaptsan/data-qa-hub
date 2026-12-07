@@ -16,8 +16,9 @@ from .. import config
 from ..findings import Finding, norm_key
 from ..ingest import parse_date
 from .common import eligibility, in_scope, platform_scope, sheet_ref, source_refresh
+from .naming_keys import delivering_pool, lookalikes
 
-RULE_VERSION = "1.0"
+RULE_VERSION = "1.1"
 SRC = "TRACKER.V_TRACKER_TRAFFIC_ADS + REPORTING_LEVEL02.V_FACTS_AD"
 
 
@@ -39,6 +40,7 @@ def run(data, client: str, today: date) -> tuple[list[Finding], dict]:
             flights[(r.get("channel") or "", kk)].append(r)
     evaluated = 0
     seen: set[str] = set()
+    pool = delivering_pool(data, today, cfg.get("reverse_window_days", 30))
     for r in data.ads:
         platform = r.get("channel") or ""
         scope = platform_scope(platform)
@@ -84,11 +86,15 @@ def run(data, client: str, today: date) -> tuple[list[Finding], dict]:
                 if elig == "eligible" and (covered is None or covered < cutoff):
                     elig, why = "unchecked", f"refresh covers through {refresh.get('last_date')}, not yet the stopped-window cutoff {cutoff.isoformat()}"
                 if elig == "eligible" and last < cutoff:
+                    lk = lookalikes(r.get("naming_convention"), pool)
                     out.append(Finding(check="DL-STOPPED", grain={"platform": platform, "naming_key": k}, window="flight", state="fail", severity="client_visible",
-                                       title=f"Live on the sheet, nothing delivered since {last.isoformat()}",
+                                       title=f"Live on the sheet, nothing delivered since {last.isoformat()}" + ("; a look-alike name is delivering" if lk else ""),
                                        expected=f"Delivery within the last {stopped_days} days (plus {src_window} days of source lag) while the sheet says live.",
-                                       observed=f"Last delivery {last.isoformat()}, {imp:,} impressions in flight, refresh covers through {refresh.get('last_date')}.",
-                                       evidence={**ev, "eligibility": why}, explanation="The sheet still has this ad live, but the platform stopped sending data.", **base))
+                                       observed=f"Last delivery {last.isoformat()}, {imp:,} impressions in flight, refresh covers through {refresh.get('last_date')}."
+                                       + (f" Look-alike delivering: {lk[0]['name']} ({lk[0]['note']})." if lk else ""),
+                                       evidence={**ev, "eligibility": why, **({"lookalikes": lk} if lk else {})},
+                                       explanation="The sheet still has this ad live, but the platform stopped sending data."
+                                       + (" A nearly identical name took over; if it is the same ad renamed, the two need linking." if lk else ""), **base))
                 elif elig == "unchecked":
                     out.append(Finding(check="DL-STOPPED", grain={"platform": platform, "naming_key": k}, window="flight", state="unchecked", severity="info",
                                        title="Stopped-delivery check not judged: refresh not verified", expected="A verified source refresh covering the stopped window.",

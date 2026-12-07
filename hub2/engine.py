@@ -19,18 +19,36 @@ def new_run_id(client: str) -> str:
     return f"{datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ')}-{config.client_spec_key(client) or 'c'}-{uuid.uuid4().hex[:6]}"
 
 
-def sisense_status() -> dict | None:
-    """Cube freshness through the current hub's Sisense client when a token is configured. Read-only."""
-    try:
-        from hub.sisense_client import SisenseClient
-        src = config.sources()["sisense"]
-        sis = SisenseClient(src["base_url"], src.get("secret_name") or None, src.get("source_overrides"))
-        if not sis.available():
-            return None
-        return {"last_build": sis.cube_freshness(src.get("cube") or "BPD_MARKETING_MONITORING", src.get("cube_max_age_hours", 30))}
-    except Exception as e:  # noqa: BLE001
-        log.warning("sisense not read: %s", e)
+def sisense_status(deadline_s: float | None = None) -> dict | None:
+    """Cube freshness through the current hub's Sisense client when a token is configured. Read-only.
+    Runs under a hard deadline (config sisense.status_timeout_s, default 45 s): on 2026-12-07 a run sat for 10 minutes
+    on the AWS credential call, and a daily job must never hang on a side source. On timeout the cube is simply not read."""
+    import threading
+    box: dict = {}
+
+    def _read():
+        try:
+            from hub.sisense_client import SisenseClient
+            src = config.sources()["sisense"]
+            sis = SisenseClient(src["base_url"], src.get("secret_name") or None, src.get("source_overrides"))
+            if sis.available():
+                box["result"] = {"last_build": sis.cube_freshness(src.get("cube") or "BPD_MARKETING_MONITORING", src.get("cube_max_age_hours", 30))}
+            else:
+                box["result"] = None
+        except Exception as e:  # noqa: BLE001
+            box["error"] = e
+
+    timeout = deadline_s or (config.sources().get("sisense") or {}).get("status_timeout_s", 45)
+    t = threading.Thread(target=_read, name="sisense-status", daemon=True)   # daemon: a hung call never keeps the process alive
+    t.start()
+    t.join(timeout)
+    if t.is_alive():
+        log.warning("sisense not read: no answer within %ss (AWS or Sisense not reachable); cube freshness skipped this run", timeout)
         return None
+    if "error" in box:
+        log.warning("sisense not read: %s", box["error"])
+        return None
+    return box.get("result")
 
 
 def violet_status() -> dict:

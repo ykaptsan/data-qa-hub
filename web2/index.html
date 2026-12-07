@@ -186,7 +186,9 @@ tbody td:first-child a { white-space: normal; display: inline-block; max-width: 
 .pill { font-size: 12px; font-weight: 700; padding: 2px 9px; border-radius: 999px; background: var(--na-bg); color: var(--na); white-space: nowrap; display: inline-block; }
 .pill.fail { background: var(--fail); color: var(--fail-ink); } .pill.cv { background: var(--fail-bg); color: var(--fail); } .pill.in { background: var(--warn-bg); color: var(--warn); }
 .pill.pend { background: var(--pend-bg); color: var(--pend); } .pill.pass { background: var(--pass-bg); color: var(--pass); } .pill.warn { background: var(--warn-bg); color: var(--warn); }
-.pill.st { background: var(--accent-soft); color: var(--ink); } .pill.reg { background: var(--fail); color: var(--fail-ink); }
+.pill.st { background: var(--accent-soft); color: var(--ink); } .pill.reg { background: var(--fail); color: var(--fail-ink); } .pill.lk { background: var(--warn-bg); color: var(--warn); }
+.lk-names { display: grid; gap: 6px; margin-top: 8px; font-family: var(--f-mono); font-size: 12.5px; word-break: break-all; } .lk-names .lbl { font-family: var(--f-body); font-size: 12px; color: var(--muted); display: block; }
+.lk-names mark { background: var(--warn-bg); color: var(--warn); font-weight: 700; padding: 0 2px; border-radius: 3px; }
 /* workflow status colours on the whole card / row (Yaniv 2026-12-07): Open keeps the severity colour; Investigating amber, Waiting on confirmation blue,
    Ready for verification purple, Verified green. The status pill itself keeps its plain look. */
 .icard.s-inv { background: var(--warn-bg); } .icard.s-inv .glyph { background: var(--warn-dot); color: #07284c; }
@@ -401,7 +403,22 @@ function sheetRowCard(r) {
 }
 function issueCards(rows, showClient) {
   if (!rows.length) return '<p class="empty">Nothing client-visible is failing.</p>';
-  return `<div class="icards">${rows.map((i) => `<a class="icard ${SEV[i.severity]?.[1] || ''} ${stCls(i.status)}" href="#/issue/${i.issue_key}"><span class="glyph" aria-hidden="true">${esc(i.check.split('-')[0])}</span><span><b>${wtitle(i)}</b><small>${esc([showClient ? i.client : '', i.platform, i.campaign].filter(Boolean).join(' · '))} · ${esc(family(i.check))}${i.regressed ? ' · regressed' : ''}${i.needs_team_input ? ' · needs the team' : ''}${vpill(i)}</small></span><span class="st">${esc(i.status)}</span></a>`).join('')}</div>`;
+  return `<div class="icards">${rows.map((i) => `<a class="icard ${SEV[i.severity]?.[1] || ''} ${stCls(i.status)}" href="#/issue/${i.issue_key}"><span class="glyph" aria-hidden="true">${esc(i.check.split('-')[0])}</span><span><b>${wtitle(i)}</b><small>${esc([showClient ? i.client : '', i.platform, i.campaign].filter(Boolean).join(' · '))} · ${esc(family(i.check))}${i.regressed ? ' · regressed' : ''}${i.needs_team_input ? ' · needs the team' : ''}${lkpill(i)}${vpill(i)}</small></span><span class="st">${esc(i.status)}</span></a>`).join('')}</div>`;
+}
+const lkpill = (i) => (i.plain && i.plain.lookalikes && i.plain.lookalikes.length) ? ' · <span class="pill lk">look-alike name</span>' : '';
+/* The two names side by side with the part that differs marked, so the "same ad?" question can be answered at a glance. */
+function lkPanel(i) {
+  const P = i.plain || {}; const lk = P.lookalikes || [];
+  if (!lk.length) return '';
+  const mine = (i.evidence || {}).naming_convention_raw || (i.evidence || {}).observed_key_raw || '';
+  const sheetSide = i.check === 'NK-MISSING-TRACKER';   // the issue's own name is the data name; the look-alike is on the sheet
+  const mark = (name, d, which) => {
+    const t = String(name || '').split('_');
+    if (d && d.kind === 'one-token' && t.length >= d.position) return t.map((x, n) => n === d.position - 1 ? `<mark>${esc(x)}</mark>` : esc(x)).join('_');
+    if (d && d.kind === 'creative' && d.creative) { const re = new RegExp(d.creative.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i'); const m = String(name || '').match(re); if (m) return esc(name.slice(0, m.index)) + `<mark>${esc(m[0])}</mark>` + esc(name.slice(m.index + m[0].length)); }
+    return esc(name);
+  };
+  return `<h3 style="margin-top:14px">Is this the same ad?</h3><p class="def">A name on the other side that is almost the same. The hub never merges the two on its own; a person decides, then links them in the naming app or fixes the sheet.</p><div class="srows">${lk.map((m) => `<div class="srow"><div class="lk-names"><span><span class="lbl">${sheetSide ? 'Delivering in Snowflake (this flag)' : 'On the sheet (this flag)'}</span>${mark(sheetSide ? mine : mine, m.differs, 'mine')}</span><span><span class="lbl">${sheetSide ? 'On the sheet' : 'Delivering in Snowflake'}</span>${mark(m.name, m.differs, 'other')}</span></div><span class="note">${esc((m.note || '').charAt(0).toUpperCase() + (m.note || '').slice(1))}.${m.impressions != null && m.impressions !== '' ? ` ${esc(fmt(m.impressions))} impressions, ${esc(nice(m.first_delivery))} to ${esc(nice(m.last_delivery))}${m.sources ? `, source ${esc(m.sources)}` : ''}.` : ''}${m.sheet || m.tab ? ` ${esc([m.sheet, m.tab ? m.tab + ' tab' : '', m.row ? 'row ' + m.row : ''].filter(Boolean).join(', '))}${m.launch_date ? `; launched ${esc(nice(m.launch_date))}` : ''}${m.buyer_status ? `; Buyer Status ${esc(m.buyer_status)}` : ''}.` : ''}</span></div>`).join('')}</div>`;
 }
 async function client() {
   const c = S.client; const cs = slug(c);
@@ -482,7 +499,7 @@ function issueTable(rows, showClient, caption) {
     const href = `#/issue/${i.issue_key}`;
     const cells = [...(showClient ? [esc(i.client)] : []),
       `<span class="pill ${SEV[i.severity]?.[1] || ''}">${SEV[i.severity]?.[0] || esc(i.severity)}</span> ${i.regressed ? '<span class="pill reg">regressed</span>' : ''}`,
-      `<a href="${href}">${wtitle(i)}</a><br><small style="color:var(--muted)">${esc([i.platform, i.campaign].filter(Boolean).join(' · '))}${i.needs_team_input ? ' · needs team input' : ''} · <span class="pill ${STATE[i.machine_state]?.[1] || ''}">${STATE[i.machine_state]?.[0] || i.machine_state}</span></small>`,
+      `<a href="${href}">${wtitle(i)}</a><br><small style="color:var(--muted)">${esc([i.platform, i.campaign].filter(Boolean).join(' · '))}${i.needs_team_input ? ' · needs team input' : ''}${lkpill(i)} · <span class="pill ${STATE[i.machine_state]?.[1] || ''}">${STATE[i.machine_state]?.[0] || i.machine_state}</span></small>`,
       `<span title="${esc(i.check)}">${esc(family(i.check))}</span><br><small style="color:var(--muted)">${esc(checkLabel(i.check))}</small>`, `<span class="pill st">${esc(i.status)}</span>${vpill(i)}`, esc(i.owner || '—'), dshort(i.first_seen), dshort(i.last_seen)];
     return { cls: `link ${stCls(i.status)}`, attrs: ` onclick="if(event.target.tagName!=='A')location.hash='${href}'"`, cells };
   }), { hideCaption: true });
@@ -548,6 +565,7 @@ async function issue() {
       <h2 style="margin-top:18px">How to fix it</h2>
       ${P.fix && P.fix.length ? `<ol class="steps">${P.fix.map((f) => `<li>${esc(f)}</li>`).join('')}</ol>` : '<p class="def">No fix needed; this is recorded for information.</p>'}
       ${P.where && P.where.length ? `<p class="def" style="margin-top:10px"><b>Where to look:</b> ${esc(P.where.join('; '))}.</p>` : ''}
+      ${lkPanel(i)}
       ${(i.sheet_rows || []).length ? `<h3 style="margin-top:14px">On the traffic sheet</h3><p class="def">The row${i.sheet_rows.length > 1 ? 's' : ''} the rule read, with the landing page on ${i.sheet_rows.length > 1 ? 'each' : 'it'}.</p><div class="srows">${i.sheet_rows.map(sheetRowCard).join('')}</div>` : ''}
       <details style="margin-top:14px"><summary>Technical details</summary><dl class="kv" style="margin-top:10px"><dt>Rule</dt><dd>${esc(family(i.check))}: ${esc(checkLabel(i.check))} (<span class="mono">${esc(i.check)}</span> v${esc(i.rule_version)})</dd><dt>Rule expects</dt><dd>${esc(i.expected)}</dd><dt>Rule observed</dt><dd>${esc(i.observed)}</dd><dt>First seen</dt><dd>${esc(dtime(i.first_seen))}</dd><dt>Last seen</dt><dd>${esc(dtime(i.last_seen))} (run <span class="mono">${esc(i.last_run_id)}</span>)</dd><dt>Source read</dt><dd>${esc(i.source)}</dd><dt>Refresh relied on</dt><dd>${refresh.verified === false ? esc(refresh.reason) : refresh.last_date ? `${esc((refresh.sources || []).join(', '))}: data through ${esc(refresh.last_date)}, loaded ${esc(refresh.last_load)}` : '—'}</dd><dt>Identity</dt><dd class="mono">${esc(JSON.stringify(i.grain))} · window ${esc(i.window)}</dd></dl>
       <p class="def" style="margin-top:10px">Raw values as read from each source.</p><div class="evidence"><dl class="kv">${evRows.map(([k, v]) => `<dt>${esc(k.replace(/_/g, ' '))}</dt><dd class="mono">${esc(typeof v === 'object' ? JSON.stringify(v, null, 1) : v)}</dd>`).join('') || '<dd>No evidence captured.</dd>'}</dl></div></details>

@@ -115,7 +115,10 @@ def main() -> int:
 
     # reverse direction: a key delivering with no sheet row (NK-MISSING-TRACKER)
     unsheeted = [{"client": C, "campaign": "Demo Heart", "naming_convention": "FBStatic_COT_CA_SB_NA_DemoHeart_OnlyInSnowflake_1200x1200_LearnMore_NA_ENG",
-                  "first_delivery": D(20), "last_delivery": D(1), "impressions": 55000, "cost": 410.0, "sources": "SM"}]
+                  "first_delivery": D(20), "last_delivery": D(1), "impressions": 55000, "cost": 410.0, "sources": "SM"},
+                 # a look-alike of the NeverDelivered sheet ad: trafficked with market GV instead of SB (ticket product-mgt#1441 shape)
+                 {"client": C, "campaign": "Demo Heart", "naming_convention": "FBStatic_COT_CA_GV_NA_DemoHeart_NeverDelivered_1200x1200_LearnMore_NA_ENG",
+                  "first_delivery": D(9), "last_delivery": D(1), "impressions": 12345, "cost": 99.0, "sources": "SM"}]
     stages = [{"client": C, "campaign_name": "Demo Heart", "channel_family": "SOCIAL", "tab": "Demo", "naming_convention": a["naming_convention"],
                "in_dim_all": True, "in_facts": True, "last_facts": D(1), "in_placement": True, "in_dashboard_view": a["creative_name"] != "Grandfather", "last_delivery": D(1), "fresh": True}
               for a in ads if a["expected_state"] == "SHOULD_BE_LIVE"][:4]

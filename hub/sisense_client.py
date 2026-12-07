@@ -44,7 +44,9 @@ class SisenseClient:
         if not self.secret_name:
             raise RuntimeError("SISENSE_SECRET_NAME is not set")
         import boto3
-        sm = boto3.client("secretsmanager")
+        from botocore.config import Config
+        # Short, bounded: a daily run must never hang on AWS (seen 2026-12-07, the run sat on an open connection for 10 minutes).
+        sm = boto3.client("secretsmanager", config=Config(connect_timeout=5, read_timeout=15, retries={"max_attempts": 2}))
         raw = sm.get_secret_value(SecretId=self.secret_name)["SecretString"]
         try:
             d = json.loads(raw)

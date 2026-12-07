@@ -44,6 +44,14 @@ def test_naming_keys_both_directions(data):
     assert "Costume" not in nd or nd["Costume"].state == "unchecked"                                   # stale S3 refresh: never a fail
     nk_costume = [f for f in b.get("NK-NO-DELIVERY", []) if "Costume" in f.evidence["naming_convention_raw"]]
     assert nk_costume and nk_costume[0].state == "unchecked"
+    # look-alike call-out, both directions (Yaniv, 2026-12-07): the GV name delivering is the SB sheet name with one token changed
+    lk = nd["NeverDelivered"].evidence["lookalikes"]
+    assert lk[0]["name"].startswith("FBStatic_COT_CA_GV_") and lk[0]["differs"] == {"kind": "one-token", "position": 4, "sheet_token": "SB", "data_token": "GV", "score": lk[0]["differs"]["score"]}
+    assert "look-alike" in nd["NeverDelivered"].title and "GV in the data and SB on the sheet" in nd["NeverDelivered"].observed
+    rev = [f for f in b["NK-MISSING-TRACKER"] if "_GV_" in f.evidence["observed_key_raw"]]
+    assert rev and rev[0].evidence["lookalikes"][0]["name"].startswith("FBStatic_COT_CA_SB_") and rev[0].evidence["lookalikes"][0]["row"]
+    only = [f for f in b["NK-MISSING-TRACKER"] if "OnlyInSnowflake" in f.evidence["observed_key_raw"]]
+    assert only and "lookalikes" not in only[0].evidence
 
 
 def test_stable_issue_keys_do_not_depend_on_run_date(data):

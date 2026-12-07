@@ -240,3 +240,26 @@ return to a read-only page, publish with `capabilities: {}`.
 Granting access: Share menu on the artifact, add a person by name, pick Contributor (saves notes and
 statuses) or Viewer (reads only); nothing in the code decides who may write. `--labels-only` on the
 share build leaves out the sheet row links and landing-page details for an audience not cleared for them.
+
+## Look-alike names: "Is this the same ad?" (2026-12-07)
+
+Yaniv, after ticket product-mgt#1441 (five Rideout display ads trafficked as `NCN`, `GSN` on the sheet; the hub flagged
+them as no delivery while the dashboard showed them under the other name): whenever a name on one side is not totally
+aligned with a name on the other, the flag must say so and ask whether the two are supposed to be linked.
+
+- `hub2/lookalike.py` compares one name with a pool of names from the other side, inside one client. Three kinds:
+  **one-token** (same number of parts, exactly one differs: `GSN` vs `NCN` at position 3), **similar** (several parts
+  rewritten but still the same name: a hand-typed boosted-post name), **creative** (a free-text Meta post name that
+  carries the convention's creative token). A different size, duration, or trailing number (`728x90` vs `300x250`,
+  `Julia30` vs `Julia90`) is a sibling ad, never a look-alike. At most three matches, best first.
+- Where it runs: `NK-NO-DELIVERY` and `DL-STOPPED` compare the sheet name with the names delivering on no sheet
+  (`unsheeted`); `NK-MISSING-TRACKER` compares the delivering name with every current sheet name. The matches go into
+  `evidence.lookalikes` (name, where it differs, its delivery or its sheet row). Rule version 1.1; issue keys unchanged.
+- What the person sees: the title says "a look-alike name is delivering" (or "looks like a name that is on a sheet"),
+  the summary names the look-alike and asks "Are these the same ad?", the fix steps say how to link it in the naming app
+  (set New Naming Convention on the data-side entry to the sheet name; adding it as its own name does not link it) or
+  fix the sheet, and an "Is this the same ad?" panel shows the two names with the differing part marked. The list and
+  Start here cards carry a `look-alike name` pill. The agenda line uses the same title.
+- The hub never merges the two on its own: that stays `config/aliases.yaml`, approved by a person.
+- On the Dec 7 data: 7 no-delivery flags (5 Rideout Access display, 2 Cottage Julia90) and 8 unsheeted flags carry a
+  look-alike. Tests: `tests/test_hub2_lookalike.py`, the fixture pair `..._SB_..._NeverDelivered` / `..._GV_...`.

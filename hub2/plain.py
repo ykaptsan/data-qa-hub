@@ -76,13 +76,59 @@ def _facts(i: dict) -> list[list[str]]:
     r = i.get("refresh") or {}
     if r.get("last_date"):
         f.append(["Delivery data runs through", _d(r["last_date"])])
+    for m in _lookalikes(i):
+        f.append(["Look-alike name", m.get("name") or ""])
+        note = m.get("note") or ""
+        f.append(["Where it differs", note[:1].upper() + note[1:]])
+        if m.get("impressions") not in (None, ""):
+            f.append(["Its delivery", f"{_n(m.get('impressions'))} impressions, {_d(m.get('first_delivery'))} to {_d(m.get('last_delivery'))}"
+                      + (f", source {m.get('sources')}" if m.get("sources") else "")])
+        elif m.get("sheet") or m.get("tab"):
+            f.append(["Where it sits", ", ".join(b for b in [m.get("sheet") or "", (m.get("tab") or "") + (" tab" if m.get("tab") else ""), f"row {m.get('row')}" if m.get("row") else ""] if b)
+                      + (f"; launched {_d(m.get('launch_date'))}" if m.get("launch_date") else "") + (f"; Buyer Status {m.get('buyer_status')}" if m.get("buyer_status") else "")])
     return f
+
+
+def _lookalikes(i: dict) -> list[dict]:
+    ev = i.get("evidence") or {}
+    return [m for m in (ev.get("lookalikes") or []) if isinstance(m, dict) and m.get("name")]
+
+
+def _lookalike_ask(i: dict, side: str) -> tuple[str, list[str]]:
+    """The sentence that calls out the near-miss and the fix steps that ask whether the two names are one ad.
+    `side` is where the look-alike was found: 'data' (it is delivering) or 'sheet' (it is on a traffic sheet)."""
+    lk = _lookalikes(i)
+    if not lk:
+        return "", []
+    m = lk[0]
+    more = f" ({len(lk) - 1} more look-alike{'s' if len(lk) > 2 else ''} in the technical details)" if len(lk) > 1 else ""
+    if side == "data":
+        ask = (f" Snowflake is delivering under a nearly identical name, {m['name']}: {m.get('note')}"
+               + (f". It has {_n(m.get('impressions'))} impressions from {_d(m.get('first_delivery'))} to {_d(m.get('last_delivery'))}" if m.get("impressions") not in (None, "") else "")
+               + f"{more}. Are these the same ad?")
+        fix = [f"Decide whether {m['name']} is this ad. Compare the two names and the dates; if the look-alike started delivering when this ad launched, it almost certainly is.",
+               "If it is the same ad: link it in the naming app. Open the entry for the data-side name and set New Naming Convention to the sheet name (adding it as its own name does not link it). Or fix the Naming Convention cell on the sheet to match the platform.",
+               "If it is a different ad: the look-alike needs its own sheet row, and this ad still has no delivery. Check the platform."]
+    else:
+        where = ", ".join(b for b in [m.get("sheet") or "", (m.get("tab") or "") + (" tab" if m.get("tab") else ""), f"row {m.get('row')}" if m.get("row") else ""] if b)
+        ask = (f" It looks like a name that is on a sheet, {m['name']}" + (f" ({where})" if where else "") + f": {m.get('note')}{more}. Are these the same ad?")
+        fix = [f"Decide whether this is {m['name']} from the sheet. If the sheet row launched when this name started delivering, it almost certainly is.",
+               "If it is the same ad: link it in the naming app. Open the entry for the data-side name and set New Naming Convention to the sheet name (adding it as its own name does not link it). Or fix the Naming Convention cell on the sheet to match the platform.",
+               "If it is a different ad: it needs its own sheet row."]
+    return ask, fix
 
 
 # ----------------------------------------------------------------------------------------- per check
 def _nk_no_delivery(i, ev):
     launch = _d(ev.get("launch_date"))
     thru = _d((i.get("refresh") or {}).get("last_date"))
+    ask, lk_fix = _lookalike_ask(i, "data")
+    if ask and i.get("machine_state") != "pending":
+        return dict(
+            title="Live on the sheet, no delivery under its name, but a look-alike name is delivering",
+            summary=f"The sheet says {_ad(i)} launched on {launch or 'an unknown date'} and is live, but Snowflake has no delivery under the sheet's name." + ask,
+            why="The names are not aligned, so the client's dashboard shows this ad under the other name, and nothing under the name the sheet expects.",
+            fix=lk_fix)
     return dict(
         title="Live on the sheet, but no delivery in Snowflake",
         summary=f"The sheet says {_ad(i)} launched on {launch or 'an unknown date'} and is live, but Snowflake has no delivery for its name"
@@ -120,8 +166,15 @@ def _nk_cross_client(i, ev):
 
 
 def _nk_missing_tracker(i, ev):
+    ask, lk_fix = _lookalike_ask(i, "sheet")
+    summary = f"Snowflake has delivery for {_name(i)} ({_n(ev.get('impressions'))} impressions, {_d(ev.get('first_delivery'))} to {_d(ev.get('last_delivery'))}), but no traffic sheet lists that name."
+    if ask:
+        return dict(title="Delivering in Snowflake under a name that looks like one on the sheet",
+                    summary=summary + ask,
+                    why="If it is the same ad, its delivery is sitting under the wrong name: the sheet's name shows nothing and this one has no sheet row.",
+                    fix=lk_fix)
     return dict(title="Delivering in Snowflake, but on no traffic sheet",
-                summary=f"Snowflake has delivery for {_name(i)} ({_n(ev.get('impressions'))} impressions, {_d(ev.get('first_delivery'))} to {_d(ev.get('last_delivery'))}), but no traffic sheet lists that name.",
+                summary=summary,
                 why="An ad that is spending with no sheet row is invisible to every other check.",
                 fix=["Search the client's sheets for a similar name: a small spelling difference is the usual cause. Fix the sheet or the platform name.",
                      "If the ad belongs on a sheet that is not loaded into Snowflake yet, tell DS&A which sheet.",
@@ -144,9 +197,16 @@ def _dl_zero(i, ev):
 
 
 def _dl_stopped(i, ev):
+    ask, lk_fix = _lookalike_ask(i, "data")
+    summary = (f"The sheet still has {_ad(i)} live, but nothing has delivered since {_d(ev.get('last_delivery'))}"
+               + (f" ({_n(ev.get('impressions'))} impressions in flight before that)." if ev.get("impressions") else "."))
+    if ask:
+        return dict(title=f"Delivery under this name stopped on {_d(ev.get('last_delivery'))}, but a look-alike name is delivering",
+                    summary=summary + ask,
+                    why="If the ad was renamed on the platform, its delivery continues under the new name while the sheet's name looks stopped.",
+                    fix=lk_fix)
     return dict(title=f"Live on the sheet, but delivery stopped on {_d(ev.get('last_delivery'))}",
-                summary=f"The sheet still has {_ad(i)} live, but nothing has delivered since {_d(ev.get('last_delivery'))}"
-                        + (f" ({_n(ev.get('impressions'))} impressions in flight before that)." if ev.get("impressions") else "."),
+                summary=summary,
                 why="The client is expecting delivery that is not happening.",
                 fix=["Check the platform: paused, budget exhausted, ended early, or disapproved?",
                      "If it ended, update Buyer Status and the end date on the sheet.",
@@ -371,4 +431,5 @@ def describe(i: dict) -> dict:
     d["facts"] = _facts(i)
     d["violet"] = violet(i)
     d["fix"] = [f for f in (d.get("fix") or []) if f]
+    d["lookalikes"] = _lookalikes(i)
     return d

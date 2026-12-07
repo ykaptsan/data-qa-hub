@@ -1,6 +1,6 @@
 # Data QA Hub, every check it runs
 
-Generated 2026-11-24 from `config/checks.yaml`. 30 of 42 checks are built; the rest are in the ground rules and listed as **Not built** so the gap is visible.
+Generated 2026-12-07 from `config/checks.yaml`. 30 of 42 checks are built; the rest are in the ground rules and listed as **Not built** so the gap is visible.
 
 Each check is run per client. The hub reports it as Pass, Fail (with the flags it raised), Blocked (the data could not be read), N/A (does not apply to that client) or Not built.
 
@@ -234,7 +234,7 @@ Follows every ad the sheet says is live through each Snowflake layer to both das
 
 ### PIPE-05 · Live ad is delivering
 
-- **What is compared:** An ad the sheet marks live has delivery rows, and its last delivery is within the fresh window (5 days, which covers the 48-hour data lag). Never delivered since launch, or stopped while still live on the sheet, is a flag. Three or more ads of one campaign and channel that stopped on the same date are one flag (a feed stopped, not the ads).
+- **What is compared:** An ad the sheet marks live has delivery rows, and its last delivery is within the fresh window (5 days, which covers the 48-hour data lag). Never delivered since launch, or stopped while still live on the sheet, is a flag. Three or more ads of one campaign and channel that stopped on the same date are one flag (a feed stopped, not the ads). When a name delivering on no sheet is almost the sheet's name (one part differs, such as the market code; the same parts written differently; a free-text post carrying the creative name), the flag names it, says where the two differ and asks whether they are one ad (Yaniv, 2026-12-07). A different size, duration or trailing number is a sibling ad, not a look-alike. The hub never merges the two on its own.
 - **Direction:** Sheet → Snowflake
 - **Reads:** `TRACKER.V_TRACKER_AD_GAPS gap SHOULD_BE_LIVE_NOT_DELIVERING`
 - **Severity when it fails:** client-visible
@@ -274,7 +274,7 @@ Follows every ad the sheet says is live through each Snowflake layer to both das
 
 ### PIPE-09 · Nothing is delivering that is not on a traffic sheet
 
-- **What is compared:** The reverse direction. Every naming convention with impressions in V_FACTS_AD in the last 30 days (via DIM_ALL) exists on a current traffic sheet. Delivering names with no sheet row are either missing from the sheet or named differently on it (Jigna, 'bidirectional checks').
+- **What is compared:** The reverse direction. Every naming convention with impressions in V_FACTS_AD in the last 30 days (via DIM_ALL) exists on a current traffic sheet. Delivering names with no sheet row are either missing from the sheet or named differently on it (Jigna, 'bidirectional checks'). When the delivering name is almost a name that is on a sheet, the flag names that sheet row, says where the two differ and asks whether they are one ad (Yaniv, 2026-12-07); the fix is a link in the naming app or a corrected sheet cell, never an automatic merge.
 - **Direction:** Snowflake → sheet
 - **Reads:** `REPORTING_LEVEL02.V_FACTS_AD`, `REPORTING_LEVEL02.DIM_ALL`, `TRACKER.V_TRACKER_TRAFFIC_ADS`
 - **Severity when it fails:** internal

@@ -289,7 +289,7 @@ checks:
   - id: PIPE-05
     section: pipeline
     title: Live ad is delivering
-    criteria: An ad the sheet marks live has delivery rows, and its last delivery is within the fresh window (5 days, which covers the 48-hour data lag). Never delivered since launch, or stopped while still live on the sheet, is a flag. Three or more ads of one campaign and channel that stopped on the same date are one flag (a feed stopped, not the ads).
+    criteria: An ad the sheet marks live has delivery rows, and its last delivery is within the fresh window (5 days, which covers the 48-hour data lag). Never delivered since launch, or stopped while still live on the sheet, is a flag. Three or more ads of one campaign and channel that stopped on the same date are one flag (a feed stopped, not the ads). When a name delivering on no sheet is almost the sheet's name (one part differs, such as the market code; the same parts written differently; a free-text post carrying the creative name), the flag names it, says where the two differ and asks whether they are one ad (Yaniv, 2026-12-07). A different size, duration or trailing number is a sibling ad, not a look-alike. The hub never merges the two on its own.
     direction: sheet->snowflake
     sources: [TRACKER.V_TRACKER_AD_GAPS gap SHOULD_BE_LIVE_NOT_DELIVERING]
     kinds: [SHOULD_BE_LIVE_NOT_DELIVERING, GROUP_SHOULD_BE_LIVE_NOT_DELIVERING]
@@ -333,7 +333,7 @@ checks:
   - id: PIPE-09
     section: pipeline
     title: Nothing is delivering that is not on a traffic sheet
-    criteria: The reverse direction. Every naming convention with impressions in V_FACTS_AD in the last 30 days (via DIM_ALL) exists on a current traffic sheet. Delivering names with no sheet row are either missing from the sheet or named differently on it (Jigna, 'bidirectional checks').
+    criteria: The reverse direction. Every naming convention with impressions in V_FACTS_AD in the last 30 days (via DIM_ALL) exists on a current traffic sheet. Delivering names with no sheet row are either missing from the sheet or named differently on it (Jigna, 'bidirectional checks'). When the delivering name is almost a name that is on a sheet, the flag names that sheet row, says where the two differ and asks whether they are one ad (Yaniv, 2026-12-07); the fix is a link in the naming app or a corrected sheet cell, never an automatic merge.
     direction: snowflake->sheet
     sources: [REPORTING_LEVEL02.V_FACTS_AD, REPORTING_LEVEL02.DIM_ALL, TRACKER.V_TRACKER_TRAFFIC_ADS]
     kinds: [UNSHEETED, GROUP_UNSHEETED]

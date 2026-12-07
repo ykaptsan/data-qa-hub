@@ -170,7 +170,9 @@ def make_app(mode: str = "live", data_path: str | None = None, store: Store | No
         d = data().for_client(client)
         pre = ag.prefill(d, client, wk)
         issues = [store.issue(it["issue_key"]) for it in a["items"]]
-        issues = [{**i, "plain": plain.describe(i)} for i in issues if i]
+        issues = [{**i, "plain": plain.describe(i), "latest_note": ag.latest_note(i.get("events"))} for i in issues if i]
+        for i in issues:
+            i["where"] = where.resolve(i)
         secs = []
         for key, head, who, prompt in ag.SECTIONS:
             s = a["sections"].get(key)

@@ -72,6 +72,22 @@ def prefill(data_client, client: str, week: date) -> dict[str, str]:
     return {"launching": bullet(launching), "new_tactics": bullet(new_tactics), "rotations": bullet(rotations), "ending": bullet(ending)}
 
 
+def issue_line(i: dict) -> str:
+    """Where to look + the plain-English title, the same line the hub shows."""
+    where = (i.get("where") or {}).get("text")
+    title = (i.get("plain") or {}).get("title") or i.get("title") or ""
+    return f"{where}: {title}" if where else title
+
+
+def latest_note(events: list[dict]) -> dict | None:
+    """The most recent human note (a note event, or a status change carrying one)."""
+    notes = [e for e in (events or []) if e.get("note") and e.get("kind") in ("note", "status")]
+    if not notes:
+        return None
+    e = max(notes, key=lambda x: str(x.get("ts") or ""))
+    return {"note": e["note"], "actor": e.get("actor"), "ts": e.get("ts"), "status": e.get("to_value") if e.get("kind") == "status" else None}
+
+
 def render_markdown(client: str, agenda: dict, sections_text: dict[str, str], issues: list[dict], sheet_url: str = "") -> str:
     md = [f"# DS&A and Media Sync, {client}", f"Meeting date: {agenda['meeting_date']} (week of {agenda['week']}, America/New_York)"
           + (f"  ·  Traffic Sheet: {sheet_url}" if sheet_url else ""), ""]
@@ -86,7 +102,10 @@ def render_markdown(client: str, agenda: dict, sections_text: dict[str, str], is
             if k == "flags":
                 if issues:
                     for i in issues:
-                        md.append(f"- [{i['status']}] {i['title']} ({i['check']}, {i.get('campaign') or i.get('platform') or ''}; owner {i.get('owner') or 'unassigned'}; first seen {i['first_seen'][:10]})")
+                        md.append(f"- [{i['status']}] {issue_line(i)} ({i['check']}, {i.get('campaign') or i.get('platform') or ''}; owner {i.get('owner') or 'unassigned'}; first seen {i['first_seen'][:10]})")
+                        ln = i.get("latest_note") or {}
+                        if ln.get("note"):
+                            md.append(f"  - Latest: {ln['note']} ({ln.get('actor') or 'someone'}, {str(ln.get('ts') or '')[:10]})")
                 else:
                     md.append("- No issues brought in this week.")
                 extra = (sections_text.get(k) or "").strip()
@@ -104,7 +123,7 @@ def render_slack(client: str, agenda: dict, sections_text: dict[str, str], issue
     for k, h, who, _ in SECTIONS:
         body = (sections_text.get(k) or "").strip()
         if k == "flags":
-            body = "\n".join(f"• [{i['status']}] {i['title']} (owner {i.get('owner') or 'unassigned'})" for i in issues) or "• none"
+            body = "\n".join(f"• [{i['status']}] {issue_line(i)} (owner {i.get('owner') or 'unassigned'})" + (f"\n    ↳ {i['latest_note']['note']}" if (i.get('latest_note') or {}).get('note') else "") for i in issues) or "• none"
         if not body:
             continue
         lines.append(f"*{h}*" + (f" ({who})" if who else ""))

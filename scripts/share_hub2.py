@@ -133,18 +133,26 @@ async function saveIssue(key, body) {
   HUB.issues[key] = { ...doc, _id: key };
   return issueDetail(key);
 }
+function latestNote(events) {
+  const notes = (events || []).filter((e) => e.note && (e.kind === 'note' || e.kind === 'status'));
+  if (!notes.length) return null;
+  const e = notes.reduce((a, b) => (String(a.ts) >= String(b.ts) ? a : b));
+  return { note: e.note, actor: e.actor || 'someone', ts: e.ts };
+}
 const agId = (client, week) => docId(client.toLowerCase().replace(/[^a-z0-9]+/g, '-')) + '__' + week;
 function weekOf(s) { const d = new Date(s + 'T00:00:00'); const dow = (d.getDay() + 6) % 7; d.setDate(d.getDate() - dow); return d.toISOString().slice(0, 10); }
-function agendaView(client, week) {
+async function agendaView(client, week) {
   const c = SNAP.clients[client]; const base = c.agendas[week];
   if (!base) throw new Error('this week is not in the hub yet: ask for a refresh that includes it');
   const d = HUB.agendas[agId(client, week)] || {};
   const secs = base.sections.map((s) => { const x = (d.sections || {})[s.key]; return x ? { ...s, text: x.text || '', saved: true, updated_by: x.updated_by || null, updated_at: x.updated_at || null } : s; });
   const items = d.items ? d.items : base.items;
-  const issues = items.map((it) => { const i = SNAP.issues.find((x) => x.issue_key === it.issue_key); return i ? ov(i) : null; }).filter(Boolean);
+  const issues = [];
+  for (const it of items) { const i = SNAP.issues.find((x) => x.issue_key === it.issue_key); if (i) { const full = await issueDetail(i.issue_key); issues.push({ ...full, latest_note: latestNote(full.events) }); } }
+  const line = (i) => ((i.where && i.where.text) ? i.where.text + ': ' : '') + ((i.plain && i.plain.title) || i.title);
   const text = {}; secs.forEach((s) => { text[s.key] = s.saved ? s.text : s.prefill; });
-  const md = ['# ' + client + ' - DS&A and Media Sync, week of ' + week, ''].concat(secs.map((s) => '## ' + s.heading + '\n' + (s.key === 'flags' && issues.length ? issues.map((i) => '- ' + ((i.plain && i.plain.title) || i.title) + ' (' + i.status + ')').join('\n') + (text[s.key] ? '\n' + text[s.key] : '') : (text[s.key] || '_nothing noted_')) + '\n')).join('\n');
-  const slack = ['*' + client + ' - DS&A and Media Sync, week of ' + week + '*'].concat(secs.map((s) => '*' + s.heading + '*\n' + (s.key === 'flags' && issues.length ? issues.map((i) => '- ' + ((i.plain && i.plain.title) || i.title) + ' (' + i.status + ')').join('\n') : (text[s.key] || '-')))).join('\n\n');
+  const md = ['# ' + client + ' - DS&A and Media Sync, week of ' + week, ''].concat(secs.map((s) => '## ' + s.heading + '\n' + (s.key === 'flags' && issues.length ? issues.map((i) => '- [' + i.status + '] ' + line(i) + ' (owner ' + (i.owner || 'unassigned') + ')' + (i.latest_note ? '\n  - Latest: ' + i.latest_note.note + ' (' + (i.latest_note.actor || 'someone') + ', ' + String(i.latest_note.ts || '').slice(0, 10) + ')' : '')).join('\n') + (text[s.key] ? '\n' + text[s.key] : '') : (text[s.key] || '_nothing noted_')) + '\n')).join('\n');
+  const slack = ['*' + client + ' - DS&A and Media Sync, week of ' + week + '*'].concat(secs.map((s) => '*' + s.heading + '*\n' + (s.key === 'flags' && issues.length ? issues.map((i) => '• [' + i.status + '] ' + line(i) + ' (owner ' + (i.owner || 'unassigned') + ')' + (i.latest_note ? '\n    ↳ ' + i.latest_note.note : '')).join('\n') : (text[s.key] || '-')))).join('\n\n');
   return { ...base, sections: secs, items, issues, markdown: md, slack, version: d.version || base.version, updated_at: d.updated_at || base.updated_at };
 }
 async function writeAgenda(client, week, mutate) {
@@ -176,7 +184,7 @@ async function api(path, opts = {}) {
       for (const d of Object.values(HUB.agendas)) if (d.client === client && !seen.has(d.week)) { seen.add(d.week); weeks.push({ week: d.week, meeting_date: d.week, items: (d.items || []).length }); }
       return { ...c.agenda_weeks, weeks: weeks.sort((a, b) => String(b.week).localeCompare(String(a.week))) };
     }
-    if (parts[2] === 'agenda' && parts.length === 4) return agendaView(client, weekOf(parts[3]));
+    if (parts[2] === 'agenda' && parts.length === 4) return await agendaView(client, weekOf(parts[3]));
     if (parts[2] === 'agenda' && parts[4] === 'sections' && method === 'PUT') { const wk = weekOf(parts[3]); return writeAgenda(client, wk, (a) => { a.sections[parts[5]] = { text: body.text || '', updated_by: (HUB.me && HUB.me.id) || null, updated_at: nowIso() }; }); }
     if (parts[2] === 'agenda' && parts[4] === 'items' && method === 'POST') { const wk = weekOf(parts[3]); return writeAgenda(client, wk, (a) => { if (!a.items.some((x) => x.issue_key === body.issue_key)) a.items.push({ issue_key: body.issue_key, note: body.note || '', added_by: (HUB.me && HUB.me.id) || null, added_at: nowIso() }); }); }
     if (parts[2] === 'agenda' && parts[4] === 'items' && method === 'DELETE') { const wk = weekOf(parts[3]); return writeAgenda(client, wk, (a) => { a.items = a.items.filter((x) => x.issue_key !== parts[5]); }); }

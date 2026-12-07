@@ -145,3 +145,19 @@ The current hub (port 8787) keeps a flat list of flags per run with notes; the r
 stable issue identity across runs, the machine-state/workflow split, per-source freshness, the 48-hour
 lag and refresh-coverage gate, the bidirectional key check with named cases, three-way creative names,
 plan snapshots, server-side agendas per client and week, client scoping, run metadata and coverage.
+
+## Shared copy (claude.ai artifact)
+
+The site can be shared as a read-only page with the data baked in, so people without the
+local server or a Snowflake login see exactly what the hub shows. Artifact:
+https://claude.ai/artifact/DQyCyytkhiLtX9RBP4gwqx (private until shared from its Share menu).
+
+Refresh after a run:
+
+    python scripts/share_hub2.py          # writes data/hub2/share.html (about 6 MB)
+
+then publish that file to the same artifact URL from Claude Code (the Artifact tool, same
+`file_path`, `url` set to the link above). The script swaps the page's `api()` helper for a
+snapshot reader; nothing else in web2/index.html changes, so the copy looks exactly like the local
+site. Writes (status, notes, agenda) show "this is a shared read-only copy" inline. The snapshot is the same JSON the site serves to the
+browser: no tokens, passwords or Egnyte folder passwords.

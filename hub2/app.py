@@ -157,6 +157,18 @@ def make_app(mode: str = "live", data_path: str | None = None, store: Store | No
         except ValueError as e:
             raise HTTPException(409 if str(e) == "stale" else 400, str(e))
 
+    @app.put("/api/issues/{key}/notes/{event_id}")
+    def edit_note(key: str, event_id: int, body: dict, sc: dict = Depends(scope)):
+        i = store.issue(key)
+        if not i or i["client"] not in sc["clients"]:
+            raise HTTPException(404, "No such issue")
+        if not (body.get("note") or "").strip():
+            raise HTTPException(400, "a note cannot be emptied; keep at least a few words")
+        try:
+            return store.update_note(key, event_id, sc["name"] or "someone", body["note"])
+        except KeyError:
+            raise HTTPException(404, "No such note")
+
     @app.get("/api/clients/{client}/agenda")
     def agenda_weeks(client: str, sc: dict = Depends(scope)):
         need_client(client, sc)

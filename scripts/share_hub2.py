@@ -139,6 +139,14 @@ function latestNote(events) {
   const e = notes.reduce((a, b) => (String(a.ts) >= String(b.ts) ? a : b));
   return { note: e.note, actor: e.actor || 'someone', ts: e.ts };
 }
+async function editNote(key, id, text) {
+  if (!HUB.db) throw new Error(WRITE_HELP());
+  text = (text || '').trim(); if (!text) throw new Error('a note cannot be emptied; keep at least a few words');
+  if (!/^[A-Za-z0-9_\-.~:@+]+$/.test(id) || !id.startsWith(docId(key) + '__')) throw new Error('this note came with the run and cannot be edited here');
+  try { await HUB.db.doc('events/' + id).update({ note: text, edited_at: nowIso(), edited_by: (HUB.me && HUB.me.id) || null }); }
+  catch (e) { throw new Error(e && e.code === 'invalid_argument' && HUB.canWrite !== true ? WRITE_HELP() : ((e && e.message) || 'the hub database refused the write') + ' [' + ((e && e.code) || 'error') + ']'); }
+  return issueDetail(key);
+}
 const agId = (client, week) => docId(client.toLowerCase().replace(/[^a-z0-9]+/g, '-')) + '__' + week;
 function weekOf(s) { const d = new Date(s + 'T00:00:00'); const dow = (d.getDay() + 6) % 7; d.setDate(d.getDate() - dow); return d.toISOString().slice(0, 10); }
 async function agendaView(client, week) {
@@ -175,6 +183,7 @@ async function api(path, opts = {}) {
   if (parts[0] === 'overview') return { ...SNAP.overview, clients: SNAP.overview.clients.map((c) => ({ ...c, ...counts(SNAP.issues.filter((i) => i.client === c.client).map(ov)) })) };
   if (parts[0] === 'runs') { const c = qs.get('client'); return { runs: SNAP.runs.filter((r) => !c || r.client === c) }; }
   if (parts[0] === 'issues' && parts.length === 1) return snapIssues(qs);
+  if (parts[0] === 'issues' && parts[2] === 'notes' && method === 'PUT') return editNote(parts[1], parts[3], body.note);
   if (parts[0] === 'issues') { if (method === 'POST') return saveIssue(parts[1], body); return issueDetail(parts[1]); }
   if (parts[0] === 'clients') {
     const client = parts[1]; const c = SNAP.clients[client] || miss();

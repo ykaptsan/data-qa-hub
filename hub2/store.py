@@ -66,6 +66,8 @@ MIGRATIONS = [
     ("issues", "violet_text", "TEXT"),
     ("issues", "violet_at", "TEXT"),
     ("issues", "violet_run_id", "TEXT"),
+    ("issue_events", "edited_at", "TEXT"),      # a note changed after it was written (Yaniv, 2026-12-07: notes are editable)
+    ("issue_events", "edited_by", "TEXT"),
 ]
 
 
@@ -324,6 +326,17 @@ class Store:
             if note:
                 c.execute("INSERT INTO issue_events(issue_key, ts, actor, kind, note) VALUES (?,?,?,?,?)", (key, ts, actor, "note", note))
                 c.execute("UPDATE issues SET updated_at=?, version=version+1 WHERE issue_key=?", (ts, key))
+        return self.issue(key)
+
+    def update_note(self, key: str, event_id: int, actor: str, note: str) -> dict:
+        """Change the text of one note (a note event, or a status change that carried one). Who and when are recorded."""
+        ts = now_iso()
+        with self.tx() as c:
+            e = c.execute("SELECT * FROM issue_events WHERE id=? AND issue_key=?", (event_id, key)).fetchone()
+            if e is None or e["kind"] not in ("note", "status") or not e["note"]:
+                raise KeyError("note")
+            c.execute("UPDATE issue_events SET note=?, edited_at=?, edited_by=? WHERE id=?", (note.strip(), ts, actor, event_id))
+            c.execute("UPDATE issues SET updated_at=?, version=version+1 WHERE issue_key=?", (ts, key))
         return self.issue(key)
 
     # -------------------------------------------------------------- agendas

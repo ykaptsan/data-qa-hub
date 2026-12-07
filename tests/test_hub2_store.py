@@ -95,3 +95,18 @@ def test_api_client_isolation_and_agenda(tmp_path, monkeypatch):
     other = cl.get("/api/clients/Cottage%20Health/agenda/2026-11-30", headers=H).json()
     assert "Competitor launched TV" not in other["markdown"]
     assert cl.get("/api/clients/UCSF%20Health/agenda/2026-11-25", headers=H).status_code == 404
+
+
+def test_notes_can_be_edited_and_keep_who_and_when(tmp_path):
+    st = Store(tmp_path / "n.sqlite")
+    st.start_run("r1", "Cottage Health", "fixture", AS_OF.isoformat())
+    st.reconcile("r1", "Cottage Health", [fnd(key="n")], {"NK": {"complete": True}})
+    key = fnd(key="n").issue_key
+    i = st.update_issue(key, actor="Yaniv", status="Investigating", note="looked at the platform")
+    ev = next(e for e in i["events"] if e["kind"] == "status")
+    i = st.update_note(key, ev["id"], actor="Yaniv", note="looked at the platform; asked Varia to confirm")
+    ev2 = next(e for e in i["events"] if e["id"] == ev["id"])
+    assert ev2["note"].endswith("confirm") and ev2["edited_by"] == "Yaniv" and ev2["edited_at"]
+    import pytest
+    with pytest.raises(KeyError):
+        st.update_note(key, 999999, actor="Yaniv", note="x")

@@ -146,18 +146,97 @@ stable issue identity across runs, the machine-state/workflow split, per-source 
 lag and refresh-coverage gate, the bidirectional key check with named cases, three-way creative names,
 plan snapshots, server-side agendas per client and week, client scoping, run metadata and coverage.
 
-## Shared copy (claude.ai artifact)
+## Traffic-sheet row links (2026-12-07)
 
-The site can be shared as a read-only page with the data baked in, so people without the
-local server or a Snowflake login see exactly what the hub shows. Artifact:
-https://claude.ai/artifact/DQyCyytkhiLtX9RBP4gwqx (private until shared from its Share menu).
+Every issue page lists the sheet rows the rule read, each with an **Open traffic-sheet row** link.
+The link is built from the loader's own evidence: the workbook id (`FILE_ID`) and row number
+(`ROW_NUM`, verified to be the real spreadsheet row) come from `V_TRACKER_TRAFFIC_ADS`; the tab id
+(gid), which the loader does not record, comes from `config/sheet_tabs.yaml` (titles and ids read
+once from Google Sheets metadata; the data team keeps it current). The hub never guesses: with all
+three it opens the row (`range=N:N`); without the gid it opens the workbook and names the tab and
+row; when a sheet title matches more than one workbook it says so and gives no link; a row that is
+not in the latest load is labelled as coming from the run that found it. Links carry ids only, never
+cell contents. Resolution happens when the issue is read (`hub2/sheetlink.py`, `GET /api/issues/{key}`
+→ `sheet_rows`), so stored evidence and issue keys are unchanged. Older ads pulls get `file_id` and
+`landing_url` from `data/live/sheet_rows.json` (sql/ads.sql carries both from now on).
 
-Refresh after a run:
+## Where to look, in front of every title (2026-12-07)
 
-    python scripts/share_hub2.py          # writes data/hub2/share.html (about 6 MB)
+The Issue column and the Start here cards begin with where the analyst should look, so repeated
+headlines can be told apart without opening them: "St. Helena: Live on the sheet, but no delivery in
+Snowflake". `hub2/where.py` works it out per issue: a verified market/entity when the issue is about
+a naming key (position 4 of the name, position 3 as fallback, looked up in `config/markets.yaml`,
+which is generated from the naming app's own MARKET per name in DIM_ALL; nothing is read off tab or
+campaign names); otherwise the most specific context the issue carries: the sheet tab, the platform
+(and the client Snowflake files it under), campaign and channel, the host, data source or Sisense
+cube; account-wide issues say "account-wide". When two issues of one client would still read alike,
+a short identifier from values the issue already has is appended (platform, campaign, creative and
+size tokens, sheet row, the differing name token, the month). The prefix is searchable (the issues
+endpoint matches `q` against it) and changes no issue key, state, filter or link.
 
-then publish that file to the same artifact URL from Claude Code (the Artifact tool, same
-`file_path`, `url` set to the link above). The script swaps the page's `api()` helper for a
-snapshot reader; nothing else in web2/index.html changes, so the copy looks exactly like the local
-site. Writes (status, notes, agenda) show "this is a shared read-only copy" inline. The snapshot is the same JSON the site serves to the
-browser: no tokens, passwords or Egnyte folder passwords.
+## Landing-page check (2026-12-07)
+
+`hub2/landing.py` fetches the **Landing Page URL** of every row that should be live, inside the
+daily run (`python -m hub2.jobs run`, before the rules) or by hand (`python -m hub2.jobs landing
+[--dry-run] [--client X] [--limit N]`). Rules, all in `config/hub2.yaml` under `landing_pages`:
+
+- only hosts on `approved_hosts` are ever opened (exact host, or `.domain` for its subdomains); the
+  deny list (Egnyte, Zoom, Google Docs, job portals, link trackers) wins. **The list is empty until
+  the data team approves it**, so today every link shows "Not checked: host not on the approved list".
+- one cookie-free GET per distinct URL, exactly as written on the sheet (UTMs kept, nothing repaired),
+  no JavaScript, no forms, no credentials, at most 256 KB read, 10-second timeout, at most 5 redirect
+  hops each checked against the same lists, one request per two seconds per host, a per-run cap and a
+  time budget so the delivery rules never wait; private and loopback addresses are refused.
+- results are cached by exact URL in the store (`landing_checks`) for 24 hours; "couldn't verify"
+  results are retried after 6 hours.
+
+Outcomes (`hub2/rules/landing.py`, prefix LP): **Works** (2xx HTML; the page title or final URL and the
+check time are shown on the row; this means "reached as HTML", not a browser render or attribution
+proof); **LP-BROKEN** per row (invalid URL, 404/410, other error page, redirect loop, not a web page);
+**LP-REDIRECT** per row (redirects off the approved hosts; not followed; team decides); **LP-UNVERIFIED**
+per tab (blocked, rate-limited, server error, timeout, bot challenge, no content type, or not checked
+yet; unchecked, never a pass); **LP-NOT-APPROVED** per host (never opened); **LP-BLANK** per tab (no URL
+at all; kept apart from broken links). LP-BROKEN is `internal` severity, so client-visible totals do
+not move. The client page has a Landing pages panel with the counts.
+
+To switch the check on for a client's public site, add its hosts to `approved_hosts`, for example
+`[www.cottagehealth.org, cottagehealth.org, .adventisthealth.org]`, and run `python -m hub2.jobs landing
+--dry-run` to see what would be fetched.
+
+## The live hub (claude.ai artifact) and where edits live, 2026-12-07
+
+**One live link:** https://claude.ai/artifact/DQyCyytkhiLtX9RBP4gwqx. It is the hub Yaniv uses; the local
+server on port 8788 is the refresh engine behind it, not a second hub.
+
+How it is wired. The page is web2/index.html with the run's results baked in by `scripts/share_hub2.py`
+(every GET the site makes is answered from an embedded snapshot: issues, evidence, plain-English text,
+where-to-look labels, row links, landing-page state). The human side is **not** in the snapshot: notes,
+statuses, owners and agenda edits are written to the artifact's own database (the claude.ai `db`
+capability, declared on publish with `user` for names) and read back live by everyone who can open the
+artifact. Collections: `issues/<issue_key>` (status, owner, version, updated_at, updated_by),
+`events/<issue_key>__<ts>__<rand>` (status / owner / note history, actor id only), `agendas/<client>__<week>`
+(sections and items). Access rules: read at Viewer level, write at Contributor level and above; the
+share menu is the only access control. Saving needs a claude.ai sign-in with access to the artifact;
+a signed-out visitor sees the sign-in page and nothing else.
+
+Why the old copy could not save: it was the same page with `api()` answering from the snapshot and
+throwing on every write, because an artifact page has no server behind it. The local hub saves to
+`data/hub2/live.sqlite` (tables issues, issue_events, agendas, agenda_sections, agenda_items) through
+`hub2/store.py`; that store is not reachable from claude.ai.
+
+Refreshing the live hub (daily, after the 12:00 UTC loader):
+1. Export the live edits from the artifact database (Claude Code: `ArtifactData` list on `issues` and
+   `events` with `out_dir`), then `python scripts/pull_hub_edits.py <dir>` to copy statuses, owners and
+   notes into the local store, so the rules see Verified issues (regression detection).
+2. Pull rows, `python -m hub2.jobs run`, `python -m hub2.jobs violet` as before.
+3. `python scripts/share_hub2.py` and publish data/hub2/share.html to the same URL (Artifact tool,
+   same `file_path`, `url` set to the link). Edits are never in the page, so a republish never
+   overwrites them (verified 2026-12-07: a test status, owner and note survived a republish).
+
+Rollback: before each publish keep the file that is live (data/hub2/share-rollback-<date>-v<N>.html);
+rolling back is publishing that copy to the same URL. The database is untouched by a rollback. To
+return to a read-only page, publish with `capabilities: {}`.
+
+Granting access: Share menu on the artifact, add a person by name, pick Contributor (saves notes and
+statuses) or Viewer (reads only); nothing in the code decides who may write. `--labels-only` on the
+share build leaves out the sheet row links and landing-page details for an audience not cleared for them.

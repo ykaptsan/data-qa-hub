@@ -74,6 +74,7 @@ def load_dir(path: Path | str, as_of: date | None = None, synthetic: bool = Fals
             d.missing.append(name)
         else:
             setattr(d, attr, rows)
+    merge_sheet_rows(d.ads, _read_json(p / "sheet_rows.json"))
     if not fr:
         d.missing.append("facts_refresh")
     if not d.sheet_refresh:
@@ -88,6 +89,24 @@ def load_dir(path: Path | str, as_of: date | None = None, synthetic: bool = Fals
     if sis:
         d.sisense.update(sis)
     return d
+
+
+def merge_sheet_rows(ads: list[dict], rows: list[dict] | None) -> int:
+    """Older ads pulls lack file_id and landing_url (sql/ads.sql carries them now). sheet_rows.json, pulled separately,
+    fills them in by (sheet, tab, row_num, ad_seq). Returns how many ads rows were completed."""
+    if not rows:
+        return 0
+    idx = {(r.get("sheet"), r.get("tab"), r.get("row_num"), r.get("ad_seq")): r for r in rows}
+    n = 0
+    for a in ads:
+        r = idx.get((a.get("sheet"), a.get("tab"), a.get("row_num"), a.get("ad_seq")))
+        if not r:
+            continue
+        for k in ("file_id", "landing_url"):
+            if a.get(k) in (None, "") and r.get(k) not in (None, ""):
+                a[k] = r[k]
+                n += 1
+    return n
 
 
 def load_live(as_of: date | None = None) -> Data:

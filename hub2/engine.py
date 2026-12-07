@@ -57,19 +57,34 @@ def violet_second_opinion(store: Store, client: str, run_id: str, synthetic: boo
         return {"reason": f"skipped ({type(e).__name__})"}
 
 
+def landing_refresh(store: Store, d: Data, run_id: str, synthetic: bool = False) -> dict:
+    """Before the rules: fetch the landing pages the cache lacks (approved hosts only, rate-limited, time-boxed). Never fails the run."""
+    try:
+        from . import landing
+        if synthetic:
+            return {"skipped": "synthetic data: nothing is fetched for fixtures"}
+        if not landing.settings()["enabled"]:
+            return {"skipped": "off"}
+        return landing.refresh(store, d.ads, run_id=run_id)
+    except Exception as e:  # noqa: BLE001
+        log.warning("landing-page refresh skipped: %s", e)
+        return {"reason": f"skipped ({type(e).__name__})"}
+
+
 def run_client(store: Store, data: Data, client: str, today: date | None = None, actor: str = "rule", run_id: str | None = None) -> dict:
     today = today or data.as_of
     run_id = run_id or new_run_id(client)
     store.start_run(run_id, client, data.mode, today.isoformat())
     d = data.for_client(client)
     findings, coverage = [], {}
+    landing_counts = landing_refresh(store, d, run_id, synthetic=bool(getattr(data, "synthetic", False)) or data.mode == "fixture")
     try:
         for mod in rules.ALL:
             name = mod.__name__.rsplit(".", 1)[-1]
-            prefix = {"naming_keys": "NK", "delivery": "DL", "freshness": "FR", "sheet": "NM", "creative": "CR", "pipeline": "PL", "spend": "SP", "performance": "PF"}[name]
+            prefix = {"naming_keys": "NK", "delivery": "DL", "freshness": "FR", "sheet": "NM", "creative": "CR", "pipeline": "PL", "spend": "SP", "performance": "PF", "landing": "LP"}[name]
             t0 = time.time()
             try:
-                if name == "spend":
+                if name in ("spend", "landing"):
                     fs, cov = mod.run(d, client, today, store=store, run_id=run_id)
                 else:
                     fs, cov = mod.run(d, client, today)
@@ -78,6 +93,8 @@ def run_client(store: Store, data: Data, client: str, today: date | None = None,
                 fs, cov = [], {"complete": False, "evaluated": 0, "reason": f"rule error: {e}"}
             cov["seconds"] = round(time.time() - t0, 2)
             cov["findings"] = len(fs)
+            for code, sub in (cov.pop("checks", None) or {}).items():   # a rule may state coverage per check code (see rules/landing.py)
+                coverage[code] = {**sub, "findings": sum(1 for f in fs if f.check == code)}
             coverage[prefix] = cov
             findings += fs
         refresh_rows = [{"source": s, "kind": "delivery", "last_load": r.get("last_load"), "last_date": r.get("last_date"), "status": "ok", "detail": r}
@@ -87,6 +104,7 @@ def run_client(store: Store, data: Data, client: str, today: date | None = None,
         store.record_refresh(run_id, client, refresh_rows)
         counts = store.reconcile(run_id, client, findings, coverage, actor=actor)
         counts["findings"] = len(findings)
+        counts["landing"] = landing_counts
         counts["violet"] = violet_second_opinion(store, client, run_id, synthetic=bool(getattr(data, "synthetic", False)) or data.mode == "fixture")
         counts["by_state"] = {s: sum(1 for f in findings if f.state == s) for s in ("fail", "pending", "unchecked", "pass", "info")}
         store.finish_run(run_id, "success", coverage, counts)

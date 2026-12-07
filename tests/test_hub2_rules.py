@@ -118,4 +118,5 @@ def test_full_fixture_run_persists(tmp_path):
     st = Store(tmp_path / "f.sqlite")
     r = run_client(st, d, C, today=AS_OF)
     assert r["status"] == "success" and r["counts"]["new"] > 15
-    assert all(v["complete"] for k, v in r["coverage"].items() if k != "PL")
+    assert all(v["complete"] for k, v in r["coverage"].items() if k != "PL" and not k.startswith("LP"))
+    assert not r["coverage"]["LP"]["complete"] and "not approved" in r["coverage"]["LP"]["reason"]   # fixtures: demo.invalid is never fetched, so nothing passes

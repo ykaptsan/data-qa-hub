@@ -1,0 +1,200 @@
+source: REPORTING_LEVEL02.DIM_ALL (the naming app's validated market per naming convention), read 2026-12-07; a token is listed
+  only when at least 90% of its DIM_ALL rows carry one MARKET and there are at least 3 rows
+note: 'Position 4 of the naming convention is the market/entity token for every client; position 3 is tried only when position
+  4 has no entry. Tokens are matched case-insensitively. The data team owns this file: add or correct entries here, never
+  in code.'
+clients:
+  adventhealth:
+    position_3:
+      ctv: Chicago
+      glr: Chicago
+      ma: Mid-America
+      rm: Colorado
+    position_4:
+      co: Colorado
+      ctx: Central Texas
+      ga: Georgia
+      glr: Chicago
+      ma: Mid-America
+      nc: North Carolina
+      orl: Orlando
+      rm: Colorado
+      tpa: Tampa
+      txh: Texas Health
+      wfl: West Florida
+  adventist:
+    position_3:
+      adventist: Kern County
+      ahcl: Clear Lake
+      ahcs: Castle
+      ahdl: Delano
+      ahdm: Dameron
+      ahfr: Feather River
+      ahgl: Glendale
+      ahhf: Central Valley Network
+      ahhm: Mendocino County
+      ahkc: Kern County
+      ahlm: Lodi Memorial
+      ahmendo: Mendocino County
+      ahpl: Portland
+      ahro: Rideout
+      ahsh: St. Helena
+      ahsj: San Joaquin
+      ahsr: Sonora
+      ahsv: Simi Valley
+      ahtm: Tillamook
+      ahtv: Tehachapi Valley
+      ahuv: Mendocino County
+      ahvi: West
+      ahwm: White Memorial
+      ashv: Simi Valley
+      blp: Roseville
+      ca: Rideout
+      ccsa: Central Coast
+      cnr: Rideout
+      cvn: Central Valley Network
+      geofencing: Kern County
+      hi: Castle
+      hsn: Castle
+      kcn: Kern County
+      med: Central Valley Network
+      mendo: Mendocino County
+      orthopedics: St. Helena
+      pc: Glendale
+      sys: Roseville
+    position_4:
+      ads: Kern County
+      ahcg: Columbia Gorge
+      ahcl: Clear Lake
+      ahcs: Castle
+      ahgl: Glendale
+      ahhm: Howard Memorial
+      ahkc: Kern County
+      ahlm: Lodi Memorial
+      ahmb: Montebello
+      ahmc: Mendocino Coast
+      ahpl: Portland
+      ahro: Rideout
+      ahsh: St. Helena
+      ahsl: Sierra Vista
+      ahsl,ahtc: Sierra Vista
+      ahsr: Sonora
+      ahsv: Simi Valley
+      ahtc: Twin Cities
+      ahtm: Tillamook
+      ahuv: Ukiah Valley
+      ahwm: White Memorial
+      april: St. Helena
+      bak: Bakersfield
+      br: Portland
+      ccnn: CCN North
+      ccns: CCN South
+      ccnw: CCN Network Wide
+      centralcoast: Central Coast
+      cg: Columbia Gorge
+      cl: Clear Lake
+      clinics: Tillamook
+      clp: Rideout
+      csl: Castle
+      csn: Central Coast
+      cvn: Central Valley Network
+      del: Delano
+      f22: West
+      featherriver: Feather River
+      fr: Feather River
+      gdl: Glendale
+      glendale: Glendale
+      hi: Castle
+      hra: Rideout
+      hsn: Castle
+      img: Mendocino County
+      kc: Kern County
+      march: St. Helena
+      mb: Montebello
+      mc: Mendocino County
+      med: Central Valley Network
+      mendo: Mendocino County
+      mo: Central Valley Network
+      montrose: Glendale
+      neuro: Kern County
+      obgyn: Portland
+      offices: Central Valley Network
+      ped: Lodi Memorial
+      port: Portland
+      rid: Rideout
+      rob: Simi Valley
+      rvl: Roseville
+      seminar: St. Helena
+      sierravista: Sierra Vista
+      siv: Simi Valley
+      sj: San Joaquin
+      son: Sonora
+      static: Rideout
+      sth: St. Helena
+      surg: San Joaquin
+      sys: Roseville
+      ta: Mendocino County
+      tc: Twin Cities
+      tev: Tehachapi Valley
+      til: Tillamook
+      tulare: Tulare
+      webinar: St. Helena
+      wm: White Memorial
+      wmn: St. Helena
+  cottage:
+    position_3:
+      ca: Santa Barbara
+      casb: Santa Barbara
+      cot: Santa Barbara
+      heart24extension: Santa Barbara
+      obgyn: Santa Barbara
+      pcgoleta: Santa Barbara
+      sb: Santa Barbara
+      virtualcare: Santa Barbara
+    position_4:
+      ca: Santa Barbara
+      cardiology: Santa Barbara
+      casb: Santa Barbara
+      ctv: Santa Barbara
+      display: Santa Barbara
+      programmaticdisplay: Santa Barbara
+      sb: Santa Barbara
+  ucm:
+    position_3:
+      il: Chicago
+      v1: Chicago
+    position_4:
+      built: Chicago
+      chi: Chicago
+      dance: Chicago
+      downtown: Chicago
+      homewood: Chicago
+      jul25: Chicago
+      jun25: Chicago
+      leaders: Chicago
+      limping: Chicago
+      moving: Chicago
+      northbrook: Chicago
+      numbness: Chicago
+      nwi: Chicago
+      ordinary: Chicago
+      ready: Chicago
+      recovery: Chicago
+      south: Chicago
+      southland: Chicago
+      specialist: Chicago
+      specialized: Chicago
+      suburbs: Chicago
+  ucsf:
+    position_3:
+      alldev: Berkeley
+      spring: San Francisco
+      ucsf: San Francisco
+    position_4:
+      ber: Berkeley
+      brand: San Francisco
+      burlingame: Burlingame
+      ca: San Francisco
+      cpm: Berkeley
+      sb: Santa Barbara
+      sf: San Francisco

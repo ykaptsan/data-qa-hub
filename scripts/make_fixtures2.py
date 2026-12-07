@@ -30,7 +30,8 @@ def ad(row, nc, channel, campaign, creative, launch, end=None, state="SHOULD_BE_
             "buyer_status_raw": bs, "data_confirmation_raw": dc, "launch_date": launch, "end_date": end, "expected_state": state, "rotation": rotation,
             "creative_name": creative, "naming_convention": nc, "naming_key": nc.lower(), "utm_source": (utm or {}).get("source", "meta-bpd"),
             "utm_medium": (utm or {}).get("medium", "social-paid"), "utm_campaign": (utm or {}).get("campaign", campaign.lower().replace(" ", "-")),
-            "utm_content": None, "sf_campaign_id": None, "load_id": "DEMO-LOAD"}
+            "utm_content": None, "sf_campaign_id": None, "load_id": "DEMO-LOAD",
+            "file_id": "DEMOFILEID00000000000000000000000000", "landing_url": f"https://demo.invalid/{campaign.lower().replace(' ', '-')}?utm_campaign={campaign.lower().replace(' ', '-')}"}
 
 
 def fk(nc, dim_nc=None, source="SM", first=None, last=None, rows=0, imp=0, cost=0.0, imp7=0, dim_client=C, creative=None, variant="NA", campaign=None):

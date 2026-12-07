@@ -310,7 +310,45 @@ HANDLERS = {
     "DL-ZERO": _dl_zero, "DL-STOPPED": _dl_stopped, "DL-WHILE-PAUSED": _dl_while_paused, "DL-AFTER-END": _dl_after_end, "DL-DC-MISSING": _dl_dc_missing,
     "FR-SOURCE-STALE": _fr_source, "FR-SHEET-LOAD": _fr_sheet, "FR-SHEET-EDIT": _fr_edit,
 }
-PREFIX_HANDLERS = {"NM": _nm_generic, "CR": _cr, "PL": _pl, "SP": _sp, "PF": _pf}
+def _lp(i, ev):
+    code = i.get("check", "")
+    url = ev.get("landing_url") or ""
+    if code == "LP-BROKEN":
+        return dict(title="Landing page is broken",
+                    summary=f"The Landing Page URL for {_ad(i)} does not reach a page: {ev.get('reason') or 'see the evidence'}.",
+                    why="People who click the ad land on an error, so every click is paid for nothing until the link is fixed.",
+                    fix=["Open the link from the sheet row yourself to confirm.", "Fix the URL on the sheet (and on the platform if it was trafficked with the same link).",
+                         "If the page was retired on purpose, pause the ad or point it at the replacement page."],
+                    facts=[["Landing URL", url]] if url else [])
+    if code == "LP-REDIRECT":
+        return dict(title="Landing page goes somewhere else",
+                    summary=f"The Landing Page URL for {_ad(i)} redirects to {ev.get('final_url') or 'another site'}, which is not on the approved list. The hub did not follow it.",
+                    why="A redirect to another site can be on purpose (a vendor page) or a retired or hijacked link; a person has to decide which.",
+                    fix=["Open the link and see where it lands.", "If that is the intended page, approve its host in config/hub2.yaml so it is checked from now on.",
+                         "If not, fix the URL on the sheet and the platform."],
+                    facts=[["Landing URL", url], ["Redirects to", ev.get("final_url") or ""]])
+    if code == "LP-UNVERIFIED":
+        return dict(title="Landing pages could not be verified",
+                    summary=(i.get("observed") or "").rstrip(".") + ".",
+                    why="Blocked, rate-limited, timed out or not checked yet. Not a pass; the hub will try again on the next run.",
+                    fix=["If it matters today, open one of the links by hand.", "If the site blocks automated checks, tell DS&A: the site owner can allow the hub's user agent."])
+    if code == "LP-NOT-APPROVED":
+        return dict(title="Landing-page host is not approved for checking",
+                    summary=(i.get("observed") or "").rstrip(".") + ".",
+                    why="The hub only opens hosts the team has approved, so these links are not checked at all.",
+                    fix=["If this is the client's public site, add the host to landing_pages.approved_hosts in config/hub2.yaml.",
+                         "If it is a private destination (a document, a meeting link, a file share), leave it; nothing to fix on the sheet."])
+    if code == "LP-BLANK":
+        return dict(title="Live rows with no Landing Page URL",
+                    summary=(i.get("observed") or "").rstrip(".") + ".",
+                    why="A blank cell is not a broken link. It is right for buys with no click-through; otherwise the sheet is missing the page the ad sends people to.",
+                    fix=["Fill in the Landing Page URL on each row that has a click-through.", "Leave video or audio rows that have none."])
+    return dict(title=i.get("title") or code, summary=i.get("observed") or "", why=i.get("explanation") or "", fix=[])
+
+
+
+PREFIX_HANDLERS = {"NM": _nm_generic, "CR": _cr, "PL": _pl, "SP": _sp, "PF": _pf, "LP": _lp}
+
 
 
 def describe(i: dict) -> dict:

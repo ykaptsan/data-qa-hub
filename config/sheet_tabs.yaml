@@ -1,0 +1,241 @@
+# Tab ids (gid) for every traffic-sheet workbook the loader reads, keyed by the loader's FILE_ID.
+#
+# The loader (DB_BPD_P_RAW.TRACKER) records the workbook id, the tab title and the row number of every
+# ad, but not the tab's gid, and a Google Sheets link needs the gid to open a tab. This file carries
+# that one missing piece. It holds titles and ids only: no cell contents, no passwords.
+#
+# Read on 2026-12-07 from Google Sheets metadata (spreadsheets.get, read-only). The data team owns it:
+# when a tab is renamed or added, update it here, or the hub links to the workbook and says which tab
+# and row to open instead of guessing.
+resolved_on: 2026-12-07
+source: Google Sheets metadata (spreadsheets.get; sheets.properties.title and sheetId only)
+
+workbooks:
+  10U3EBRcpcK8RL6vC6Kqzo-fECiqfVNhKUJGCcLC3MCw:
+    client: Adventist Health
+    title: 2026 Adventist Health - Campaign Tracker & Internal Traffic
+    tabs:
+      Summary: 452486574
+      Campaign Tracker: 1605072070
+      Tracker Revisions: 1959577334
+      Media Change Log: 2110832458
+      SEM Pacing Q2-Q4: 72980671
+      SEM Pacing Q1: 1371799774
+      EOY SEM Pacing: 430821701
+      SEM: 1697445474
+      CCN Network Wide: 1158794711
+      CCN North: 1629194076
+      CCN South: 298815984
+      Lodi: 2002469262
+      Rideout: 93633693
+      Sonora: 619567695
+      Castle: 1859268690
+      Central Coast: 306991555
+      Clear Lake: 1588895422
+      Feather River: 1853320972
+      Mendocino: 841957906
+      St. Helena: 1833580206
+      Columbia Gorge: 1039728490
+      Portland: 89032621
+      Tillamook: 1299554520
+      Glendale: 276198935
+      Systemwide: 1406043005
+      Simi Valley: 798711262
+      White Memorial: 1132613347
+      Zips: 153453708
+  1WHcXChwuzUC2kZiShCHAxnn76BrvZqgI7bnCMSOKtMY:
+    client: Adventist Health
+    title: 2026 Adventist Health - Cadent External Traffic Sheet
+    tabs:
+      Zip Lists: 270130703
+      CCN Network Wide: 1036252056
+      CCN North: 1054756834
+      CCN South: 974655110
+      GSN: 305140294
+      NCN: 1220113886
+      Lodi: 11885890
+      Rideout: 271335783
+      Sonora: 1124127505
+      Castle: 420072106
+      Central Coast: 845003275
+      Clear Lake: 86057036
+      Feather River: 1643424928
+      Mendocino: 1461167240
+      St. Helena: 1097154659
+      Columbia Gorge: 844900055
+      Portland: 742453652
+      OSN: 745882125
+      Tillamook: 30807679
+      Glendale: 423387537
+      SCN: 1253807213
+      Simi Valley: 926094709
+      White Memorial: 295772579
+      System: 364872561
+  1r2lABg_ZGeW-f5MdGStezS17VgSOTi5YW2LO-1EenGE:
+    client: Adventist Health
+    title: 2026 Adventist Health - BrkThru External Traffic Sheet
+    tabs:
+      Zip Lists: 270130703
+      CCN Network Wide: 1036252056
+      CCN North: 447953851
+      CCN South: 63134502
+      Lodi: 11885890
+      Rideout: 271335783
+      Sonora: 1124127505
+      Castle: 420072106
+      Central Coast: 845003275
+      Clear Lake: 86057036
+      Feather River: 1643424928
+      Mendocino: 1461167240
+      St. Helena: 1134526218
+      St. Helena (Seminar): 1109287553
+      St. Helena (Webinar): 749480428
+      Columbia Gorge: 844900055
+      Portland: 742453652
+      Tillamook: 30807679
+      Glendale: 423387537
+      Simi Valley: 926094709
+      White Memorial: 295772579
+  1bhKBGefqKVZm3T_ngWDU3JmTx5MbzQXDDWdKiwHDtHg:
+    client: AdventHealth
+    title: 2026 Advent Health RMR ER - Campaign Tracker
+    tabs:
+      Campaign Tracker: 1605072070
+      Tracker Revisions: 886947200
+      Media Change Log: 1232580322
+      Internal Traffic Sheet | RMR: 0
+      Match Rates: 1696483784
+      Audience Supression: 1022306513
+  1hcPrMnHxIYb0V90Vk2ezxC8UPne6xkZhqW0DTK2sN6Y:
+    client: AdventHealth
+    title: 2026 Advent Health RMR - BrkThru External Traffic Sheet
+    tabs:
+      Trafficking (External): 1601547371
+      Trafficking (Social Display): 1258639325
+      Trafficking (Native): 935655716
+      Trafficking (Rich Media): 890297451
+      Rich Media Previews: 963860145
+  1HlVIcpkvUGRyq4THSqmr541NSnS15HsMwIsdXi1FPY0:
+    client: UCSF Health
+    title: FY27 UCSF Campaign Tracker
+    tabs:
+      Campaign Tracker: 1605072070
+      Revisions: 886947200
+      Media Change Log: 2110832458
+      Billing Tracker (Billed/Actualized): 1968310595
+      Consumers Data Fees Billing (Billed/Actualized): 1160667213
+      Provider Data Fees Billing (Billed/Actualized): 1867228872
+      Dental Data Fees Billing (Billed/Actualized): 1605983456
+      Internal Traffic Sheet (Adjust to Market Name): 531193828
+      Avery Pacing Notes: 742764807
+      Geography: 788242308
+      POPC: 580039731
+      Orthopedic Menopause Webinar: 2116269205
+      Cancer Preference: 1017560519
+      Breast Cancer: 93633693
+      Dentistry: 881977353
+      SEM: 810027921
+      SEM NC: 1224721020
+      SEM Pacing: 590253193
+      LIVE SEM Pacing: 1167183301
+      Budget Buckets: 99278642
+      SEM Campaign Mapping: 1563040565
+      Google Ads Upload: 1878336391
+      YouTube NC: 511244797
+  13NQtmInrmCKwRq2xs4iwerPFaaL_ie7Q41euszw1S_c:
+    client: UCSF Health
+    title: FY27 UCSF - BrkThru External Traffic Sheet
+    tabs:
+      Reporting Tracker: 661460131
+      POPC: 1531364362
+      Cancer Preference local: 271335783
+      Dentistry: 1720158564
+      Breast Cancer: 1943213212
+      Geo: 270130703
+  1RxPR4FiACX1O0F8ciFzL4mpRO-fGEJvm7srRDcN8mMs:
+    client: UCSF Health
+    title: FY27 UCSF - Cadent External Traffic Sheet
+    tabs:
+      External Traffic Sheet (Adjust to Market Name): 271335783
+      BOPC - Cancer: 1984956900
+      BOPC - Imaging: 1818918456
+      BOPC - Orthopedics: 1047499588
+      Geo: 270130703
+  1mMCa79R7av0AR6t86D_LHzNDiWptW4SOrXeIrKvBIM8:
+    client: UChicago Medicine
+    title: 2026 UCM - Campaign Tracker & Internal Traffic
+    tabs:
+      Campaign Tracker: 1605072070
+      Audience sizes: 1685520098
+      Social Consolidated Campaign Tracker: 1682680692
+      Revisions: 886947200
+      Media Change Log: 2110832458
+      SEM - Relaunch Pacing: 1795129085
+      SEM Pacing: 256000214
+      Primary Care_Adult PC/Geriatrics: 1093575233
+      Primary Care_Urgent Care: 187420386
+      Primary Care_Peds: 1699159043
+      Cancer: 638228149
+      Ingalls Memorial: 820133531
+      OBGYN: 1681232177
+      Ortho: 1100606828
+      Digestive - IBD: 861717599
+      Transplant: 685189577
+      Digestive Diseases: 313962683
+      SEM: 815488710
+  15G35pQc2y-HqrJZAaM8TwGSrw565jf7Yb2K-euZZ2DM:
+    client: UChicago Medicine
+    title: 2026 UCM - Brkthru External Traffic
+    tabs:
+      Acension St. Joe_Cancer: 667508526
+      Interim Brand: 808043385
+      Transplant: 50946050
+      Primary Care Adult: 1481930034
+      Primary Care Peds: 269880357
+      Primary Care Urgent Care: 1789784892
+      Cancer: 638228149
+      OBGYN: 1045390234
+      Ingalls: 985476617
+      Orthopedics: 233895441
+      Heart: 975952810
+  1kzPIcxwpuMW7SQXox5Rpn2XXspJw_65dAyDeIN-u-Nw:
+    client: Cottage Health
+    title: 2026 Cottage - Campaign Tracker & Internal Traffic
+    tabs:
+      Campaign Tracker: 1605072070
+      Revisions: 886947200
+      Media Change Log: 2110832458
+      MTD: 93633693
+      Advancement: 609689483
+      Heart: 1857668320
+      Primary Care: 1994882506
+      Breast Health - Dr. Choi: 858057248
+      Neuro: 2142358192
+      Virtual Care: 1851672355
+      OBGYN: 1240030022
+      Pediatrics: 1093575233
+      SYVCH: 348416790
+      Urgent Care: 1028881956
+      Trauma: 963031346
+      Nursing: 672265831
+      Brand: 1754931073
+      Recruitment: 1156496672
+      Peds: 1551448268
+      SEM: 1990883413
+  1zwg3w3y4TcvXkO_7jt-SUbsYlyQY_GGJcp-gc7K9eMQ:
+    client: Cottage Health
+    title: 2026 Cottage - Cadent External Traffic Sheet
+    tabs:
+      MTD: 271335783
+      Advancement: 1850262540
+      Heart: 949088562
+      Primary Care: 493336112
+      Virtual Care: 189729076
+      SYVCH: 1671375061
+      Urgent Care: 1627353283
+      Brand: 1584333224
+      OBGYN: 822320860
+      "Pediatrics ": 24146905     # the tab title carries a trailing space in the workbook
+      Trauma: 786929153
+      2026 Zip list: 493328371
+      Copy of Copy of Zip Lists: 696293536

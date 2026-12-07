@@ -11,7 +11,7 @@ from fastapi import Depends, FastAPI, Header, HTTPException, Query
 from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse
 
 from . import agenda as ag
-from . import config, plain
+from . import config, landing, plain, sheetlink, where
 from .ingest import load
 from .rules import naming_keys
 from .store import WORKFLOW, Store
@@ -41,10 +41,13 @@ CHECK_LABELS = {
     "PL-SISENSE-TIEOUT": "Sisense UCM Investment tie-out to Snowflake Ad Cost", "PL-SISENSE-CUBE": "Sisense cube build freshness",
     "SP-PACING": "Spend pacing against plan", "SP-PLAN-CHANGED": "Tracker plan changed since first captured", "SP-LIST-SPEND": "UCSF list spending (tracked separately)",
     "PF-KPI-BREAK": "Weekly KPI broke from its baseline", "PF-NEXTDOOR": "Nextdoor performance (off until the KPI is confirmed)", "PF-REACH": "Reach is not in the data",
+    "LP-BROKEN": "Landing page is broken (invalid, not found, error page, redirect loop or not a web page)", "LP-REDIRECT": "Landing page redirects off the approved hosts",
+    "LP-UNVERIFIED": "Landing page could not be verified (blocked, rate-limited, timed out)", "LP-NOT-APPROVED": "Landing-page host is not on the approved list (never opened)",
+    "LP-BLANK": "Live row has no Landing Page URL",
 }
 CHECK_NAMES = {
     "NK": "Naming keys, both directions", "DL": "Delivery and status", "FR": "Freshness", "NM": "Naming and UTMs on the sheet",
-    "CR": "Creative names and variants", "PL": "Pipeline and Sisense", "SP": "Spend and pacing", "PF": "Performance",
+    "CR": "Creative names and variants", "PL": "Pipeline and Sisense", "SP": "Spend and pacing", "PF": "Performance", "LP": "Landing pages",
 }
 
 
@@ -98,9 +101,10 @@ def make_app(mode: str = "live", data_path: str | None = None, store: Store | No
             "sheets": src.get("sheets", []), "dashboards": src.get("dashboards", []),
             "verified_live": client in [config.hub2()["verified_slice"]["client"]] or not d.synthetic,
             "verified_slice": config.hub2()["verified_slice"],
-            "attention": [{**i, "plain": plain.describe(i)} for i in issues if i["status"] != "Verified" and i["machine_state"] == "fail" and i["severity"] == "client_visible"][:8],
+            "attention": _attention(issues),
             "creatives": _creatives(d),
             "pipeline": _pipeline(d),
+            "landing_pages": _landing(d, store),
         }
 
     @app.get("/api/issues")
@@ -113,15 +117,19 @@ def make_app(mode: str = "live", data_path: str | None = None, store: Store | No
             raise HTTPException(404, "Unknown client or no access")
         rows = store.issues(clients, {"platform": platform, "campaign": campaign, "check": check, "status": status, "state": state,
                                       "severity": severity, "owner": owner, "needs_team_input": needs_team_input, "regressed": regressed,
-                                      "open_only": open_only, "q": q, "violet": violet})
+                                      "open_only": open_only, "q": None, "violet": violet})
+        for r in rows:
+            r["plain"] = plain.describe(r)
+        where.annotate(rows, {r["issue_key"]: (r["plain"].get("title") or r["title"]) for r in rows})
+        if q:
+            ql = q.lower()
+            rows = [r for r in rows if any(ql in str(v or "").lower() for v in (r["title"], r["observed"], r["campaign"], json.dumps(r["grain"]), r["plain"].get("title"))) or where.matches(r, q)]
         today = date.today()
         if age:
             lo, hi = {"today": (0, 1), "week": (0, 7), "older": (7, 10_000), "month": (30, 10_000)}.get(age, (0, 10_000))
             rows = [r for r in rows if lo <= (today - date.fromisoformat(r["first_seen"][:10])).days < hi]
         if overdue:
             rows = [r for r in rows if r["status"] != "Verified" and (today - date.fromisoformat(r["first_seen"][:10])).days >= 7 and r["machine_state"] in ("fail", "unknown")]
-        for r in rows:
-            r["plain"] = plain.describe(r)
         return {"issues": rows, "total": len(rows)}
 
     @app.get("/api/issues/{key}")
@@ -130,6 +138,12 @@ def make_app(mode: str = "live", data_path: str | None = None, store: Store | No
         if not i or i["client"] not in sc["clients"]:
             raise HTTPException(404, "No such issue")
         i["plain"] = plain.describe(i)
+        siblings = store.issues([i["client"]])
+        for s in siblings:
+            s["plain"] = plain.describe(s)
+        where.annotate(siblings, {s["issue_key"]: (s["plain"].get("title") or s["title"]) for s in siblings})
+        i["where"] = next((s["where"] for s in siblings if s["issue_key"] == key), where.resolve(i))
+        i["sheet_rows"] = _sheet_rows(i, data().for_client(i["client"]), store)
         return i
 
     @app.post("/api/issues/{key}")
@@ -228,6 +242,13 @@ def make_app(mode: str = "live", data_path: str | None = None, store: Store | No
     return app
 
 
+def _attention(issues: list[dict]) -> list[dict]:
+    """Client-visible failing issues for the Start here cards, with the where-to-look prefix worked out across the whole client."""
+    rows = [{**i, "plain": plain.describe(i)} for i in issues]
+    where.annotate(rows, {r["issue_key"]: (r["plain"].get("title") or r["title"]) for r in rows})
+    return [r for r in rows if r["status"] != "Verified" and r["machine_state"] == "fail" and r["severity"] == "client_visible"][:8]
+
+
 def _slug(s: str) -> str:
     import re
     return re.sub(r"[^a-z0-9]+", "-", s.lower()).strip("-")
@@ -280,6 +301,75 @@ def _by_platform(issues: list[dict]) -> list[dict]:
             if i["machine_state"] == "fail":
                 d["failing"] += 1
     return sorted(out.values(), key=lambda x: -x["failing"])
+
+
+def _sheet_rows(i: dict, d, store: Store) -> list[dict]:
+    """Evidence rows -> links to the exact traffic-sheet row, plus the cached landing-page result for the row's URL.
+    Resolved at read time from the current load and config/sheet_tabs.yaml; the stored evidence stays as the rule wrote it."""
+    rows = sheetlink.resolve_rows((i.get("evidence") or {}).get("rows") or [], d.ads)
+    s = landing.settings()
+    urls = sorted({a["landing_url"].strip() for r in rows for a in r["ads"] if a.get("landing_url") and a["landing_url"].strip()})
+    cache = store.landing_get(urls) if urls else {}
+    key = (i.get("grain") or {}).get("naming_key")
+    for r in rows:
+        ads = [a for a in r["ads"] if not key or a.get("naming_key") == key] or r["ads"]
+        seen, out = set(), []
+        for a in ads:
+            u = (a.get("landing_url") or "").strip()
+            if u in seen:
+                continue
+            seen.add(u)
+            out.append(_landing_result(u, cache.get(u), s))
+        r["landing"] = out
+        r["loaded"] = (ads[0].get("load_id") if ads else None)
+        r.pop("ads", None)
+    return rows
+
+
+def _landing_result(url: str, r: dict | None, s: dict) -> dict:
+    """{url, status, label, detail, final_url, title, checked_at}. The status words are the page's: works / broken /
+    unverified / redirect / not_approved / blank. Approval is re-checked at read time, so a host taken off the list stops showing results."""
+    if not url:
+        return {"url": "", "status": "blank", "label": "No landing page URL on this row", "detail": "", "checked_at": None}
+    r = landing.judge(url, r, s)
+    lab = {"works": "Works", "broken": "Broken link", "unverified": "Couldn't verify", "redirect": "Unexpected redirect", "not_approved": "Not checked"}.get(r["status"], r["status"])
+    if r["status"] == "unverified" and not r.get("checked_at"):
+        lab = "Not checked yet"
+        if not s["enabled"]:
+            r = {**r, "reason": r["reason"] + "; landing-page checks are off"}
+    detail = r.get("reason") or ""
+    if r["status"] == "works":
+        detail = r.get("title") or r.get("final_url") or ""
+        if (r.get("hops") or 0) > 0 and r.get("final_url") and r.get("final_url") != url:
+            detail = (detail + " · " if detail else "") + f"after {r['hops']} redirect{'s' if r['hops'] != 1 else ''} to {r['final_url']}"
+    return {"url": url, "status": r["status"], "label": lab, "detail": detail, "final_url": r.get("final_url"), "title": r.get("title"),
+            "http_status": r.get("http_status"), "checked_at": r.get("checked_at")}
+
+
+def _landing(d, store: Store) -> dict:
+    """Counts for the client page: live rows by landing-page outcome. Unchecked rows are never counted as working."""
+    s = landing.settings()
+    live = [a for a in d.ads if (a.get("expected_state") or "") == "SHOULD_BE_LIVE"]
+    urls = landing.urls_in_scope(live)
+    cache = store.landing_get(urls) if urls else {}
+    counts = {"works": 0, "broken": 0, "redirect": 0, "unverified": 0, "not_approved": 0, "blank": 0}
+    hosts: dict[str, int] = {}
+    latest = None
+    for a in live:
+        u = (a.get("landing_url") or "").strip()
+        if not u:
+            counts["blank"] += 1
+            continue
+        r = landing.judge(u, cache.get(u), s)
+        st = r.get("status") or "unverified"
+        counts[st if st in counts else "unverified"] += 1
+        if st == "not_approved":
+            h = landing.host_of(u) or "(invalid)"
+            hosts[h] = hosts.get(h, 0) + 1
+        if r.get("checked_at") and (latest is None or r["checked_at"] > latest):
+            latest = r["checked_at"]
+    return {"enabled": s["enabled"], "approved_hosts": s["approved_hosts"], "live_rows": len(live), "distinct_urls": len(urls), "counts": counts,
+            "hosts_not_approved": sorted(hosts.items(), key=lambda x: -x[1]), "last_checked": latest}
 
 
 def _pipeline(d) -> list[dict]:

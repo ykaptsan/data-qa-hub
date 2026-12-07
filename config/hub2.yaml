@@ -106,3 +106,23 @@ violet:
   max_per_run: 40
   pause_seconds: 2
   retry_unanswered_hours: 24
+
+# Landing-page check (2026-12-07): one cookie-free HTTP GET per distinct Landing Page URL on live rows, inside the
+# daily refresh, judged by hub2/landing.py. Only hosts listed under approved_hosts are ever opened; everything else
+# shows as "not checked: host not on the approved list". A host entry is exact; a leading dot ('.example.org')
+# approves that domain and its subdomains. The deny list wins. Nothing here is approved yet: the list is empty
+# until the data team signs off, so today every link reads "not checked". Observed hosts on the sheets, for that
+# decision: info/quiz/www.adventisthealth.org, campaign.adventhealth.com, www.cottagehealth.org, cottagehealth.org,
+# www.cottagevirtualcare.org, www/care.ucsfhealth.org, ucsfhealth.org, www.uchicagomedicine.org.
+landing_pages:
+  enabled: true
+  approved_hosts: []
+  deny_hosts: [bpdadvertising.egnyte.com, .egnyte.com, .zoom.us, docs.google.com, drive.google.com, .oraclecloud.com, link.edgepilot.com]
+  timeout_seconds: 10
+  max_redirects: 5
+  max_bytes: 262144
+  per_host_seconds: 2
+  cache_hours: 24          # a result is reused for identical URLs this long
+  retry_hours: 6           # a 'could not verify' result is retried sooner
+  max_per_run: 300
+  max_seconds: 240         # time budget per run; the delivery rules never wait on this

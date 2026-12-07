@@ -51,6 +51,9 @@ CREATE TABLE IF NOT EXISTS agenda_items (
 CREATE TABLE IF NOT EXISTS plan_snapshots (
   client TEXT NOT NULL, campaign TEXT NOT NULL, captured_at TEXT NOT NULL, run_id TEXT NOT NULL, gross_budget REAL, net_budget REAL,
   launch_date TEXT, end_date TEXT, source TEXT NOT NULL, PRIMARY KEY(client, campaign, captured_at));
+CREATE TABLE IF NOT EXISTS landing_checks (
+  url TEXT PRIMARY KEY, host TEXT, status TEXT NOT NULL, reason TEXT, final_url TEXT, title TEXT, http_status INTEGER, hops INTEGER,
+  content_type TEXT, checked_at TEXT NOT NULL, run_id TEXT);
 CREATE TABLE IF NOT EXISTS source_refresh (
   run_id TEXT NOT NULL, client TEXT NOT NULL, source TEXT NOT NULL, kind TEXT NOT NULL, last_load TEXT, last_date TEXT,
   status TEXT NOT NULL, detail TEXT NOT NULL DEFAULT '{}', PRIMARY KEY(run_id, client, source));
@@ -388,6 +391,30 @@ class Store:
             for r in rows:
                 c.execute("INSERT OR REPLACE INTO source_refresh(run_id, client, source, kind, last_load, last_date, status, detail) VALUES (?,?,?,?,?,?,?,?)",
                           (run_id, client, r["source"], r["kind"], r.get("last_load"), r.get("last_date"), r["status"], json.dumps(r.get("detail") or {}, default=str)))
+
+    # ------------------------------------------------------- landing-page results (cache by exact URL)
+    def landing_get(self, urls: list[str]) -> dict:
+        if not urls:
+            return {}
+        out = {}
+        with self.read() as c:
+            for i in range(0, len(urls), 400):
+                chunk = urls[i:i + 400]
+                for r in c.execute("SELECT * FROM landing_checks WHERE url IN (%s)" % ",".join("?" * len(chunk)), chunk).fetchall():
+                    out[r["url"]] = dict(r)
+        return out
+
+    def landing_put(self, r: dict) -> None:
+        with self.tx() as c:
+            c.execute("""INSERT OR REPLACE INTO landing_checks(url, host, status, reason, final_url, title, http_status, hops, content_type, checked_at, run_id)
+                         VALUES (?,?,?,?,?,?,?,?,?,?,?)""",
+                      (r["url"], r.get("host"), r["status"], r.get("reason"), r.get("final_url"), r.get("title"), r.get("http_status"), r.get("hops"),
+                       r.get("content_type"), r["checked_at"], r.get("run_id")))
+
+    def landing_latest(self) -> str | None:
+        with self.read() as c:
+            r = c.execute("SELECT max(checked_at) AS m FROM landing_checks").fetchone()
+        return r["m"] if r else None
 
     def refresh_for(self, run_id: str, client: str) -> list[dict]:
         with self.read() as c:

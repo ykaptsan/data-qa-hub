@@ -5,6 +5,8 @@
     python -m hub2.jobs run --mode live --client "Cottage Health"         # query Snowflake (hub login)
     python -m hub2.jobs runs                                              # last runs per client
     python -m hub2.jobs violet --client "Cottage Health" --limit 20       # ask Violet about issues that lack her verdict (paid runs)
+    python -m hub2.jobs landing --dry-run                                  # which landing pages would be fetched (approved hosts only)
+    python -m hub2.jobs landing --client "Cottage Health" --limit 50       # fetch what the cache lacks, outside a run
     python -m hub2.jobs serve --port 8788                                 # the review website
 """
 from __future__ import annotations
@@ -36,6 +38,13 @@ def main(argv=None) -> int:
     v.add_argument("--severity", action="append", default=None, help="client_visible (default), internal, warning")
     v.add_argument("--dry-run", action="store_true", help="list how many would be asked, ask nothing")
     v.add_argument("--store", default=None)
+    lp = sub.add_parser("landing")
+    lp.add_argument("--mode", choices=["from_dir", "fixture"], default="from_dir")
+    lp.add_argument("--path", default=None)
+    lp.add_argument("--client", action="append", default=None)
+    lp.add_argument("--limit", type=int, default=None)
+    lp.add_argument("--dry-run", action="store_true", help="count by host what would be fetched; open nothing")
+    lp.add_argument("--store", default=None)
     s = sub.add_parser("serve")
     s.add_argument("--port", type=int, default=config.hub2().get("port", 8788))
     s.add_argument("--mode", choices=["live", "fixture"], default="live", help="which store the website reads")
@@ -54,6 +63,15 @@ def main(argv=None) -> int:
         res = violet_check.run(Store(a.store, mode="live"), a.client, limit=a.limit, severities=a.severity, dry_run=a.dry_run)
         print(json.dumps(res))
         return 0 if not res.get("reason") else 1
+    if a.cmd == "landing":
+        from . import landing
+        from .ingest import load
+        data = load(a.mode, a.path)
+        st = Store(a.store, mode="fixture" if a.mode == "fixture" else "live")
+        ads = [x for x in data.ads if not a.client or x.get("client") in a.client]
+        res = landing.refresh(st, ads, run_id="manual", limit=a.limit, dry_run=a.dry_run or a.mode == "fixture")
+        print(json.dumps(res, indent=1))
+        return 0
     if a.cmd == "runs":
         st = Store(mode="live")
         for c in config.clients():

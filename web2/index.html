@@ -187,9 +187,13 @@ tbody td:first-child a { white-space: normal; display: inline-block; max-width: 
 .pill.fail { background: var(--fail); color: var(--fail-ink); } .pill.cv { background: var(--fail-bg); color: var(--fail); } .pill.in { background: var(--warn-bg); color: var(--warn); }
 .pill.pend { background: var(--pend-bg); color: var(--pend); } .pill.pass { background: var(--pass-bg); color: var(--pass); } .pill.warn { background: var(--warn-bg); color: var(--warn); }
 .pill.st { background: var(--accent-soft); color: var(--ink); } .pill.reg { background: var(--fail); color: var(--fail-ink); }
-/* workflow status colours: Open red, Investigating amber, Waiting on confirmation blue, Ready for verification purple, Verified green */
-.s-open { background: var(--fail-bg) !important; color: var(--fail) !important; } .s-inv { background: var(--warn-bg) !important; color: var(--warn) !important; }
-.s-wait { background: var(--pend-bg) !important; color: var(--pend) !important; } .s-ready { background: var(--ready-bg) !important; color: var(--ready) !important; } .s-ver { background: var(--pass-bg) !important; color: var(--pass) !important; }
+/* workflow status colours on the whole card / row (Yaniv 2026-12-07): Open keeps the severity colour; Investigating amber, Waiting on confirmation blue,
+   Ready for verification purple, Verified green. The status pill itself keeps its plain look. */
+.icard.s-inv { background: var(--warn-bg); } .icard.s-inv .glyph { background: var(--warn-dot); color: #07284c; }
+.icard.s-wait { background: var(--pend-bg); } .icard.s-wait .glyph { background: var(--pend-dot); color: #fff; }
+.icard.s-ready { background: var(--ready-bg); } .icard.s-ready .glyph { background: var(--ready); color: #fff; }
+.icard.s-ver { background: var(--pass-bg); } .icard.s-ver .glyph { background: var(--pass); color: #fff; }
+tr.s-inv td { background: var(--warn-bg); } tr.s-wait td { background: var(--pend-bg); } tr.s-ready td { background: var(--ready-bg); } tr.s-ver td { background: var(--pass-bg); }
 .band .pill.st { background: var(--band-soft); color: #fff; }
 .toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .toolbar label { display: inline-flex; gap: 6px; align-items: center; font-size: 14px; }
@@ -267,7 +271,7 @@ details.panel > summary { font-size: 16px; }
 <script>
 const S = { me: null, overview: null, client: '', view: 'overview', drafts: {}, renderToken: 0, lastHash: null };
 const VIOLET = { agrees: ['Violet agrees', 'pass'], disagrees: ['Violet disagrees', 'warn'], unanswered: ['Violet: no answer', 'na'] };
-const stCls = (s) => ({ 'Open': 's-open', 'Investigating': 's-inv', 'Waiting on confirmation': 's-wait', 'Ready for verification': 's-ready', 'Verified': 's-ver' }[s] || '');
+const stCls = (s) => ({ 'Investigating': 's-inv', 'Waiting on confirmation': 's-wait', 'Ready for verification': 's-ready', 'Verified': 's-ver' }[s] || '');
 const vpill = (i) => (i.violet_verdict && VIOLET[i.violet_verdict] ? ` <span class="pill ${VIOLET[i.violet_verdict][1]}">${VIOLET[i.violet_verdict][0]}</span>` : '');
 const ptitle = (i) => (i.plain && i.plain.title) || i.title;
 const wtitle = (i) => (i.where && i.where.text ? `<span class="where">${esc(i.where.text)}:</span> ` : '') + esc(ptitle(i));
@@ -396,7 +400,7 @@ function sheetRowCard(r) {
 }
 function issueCards(rows, showClient) {
   if (!rows.length) return '<p class="empty">Nothing client-visible is failing.</p>';
-  return `<div class="icards">${rows.map((i) => `<a class="icard ${SEV[i.severity]?.[1] || ''}" href="#/issue/${i.issue_key}"><span class="glyph" aria-hidden="true">${esc(i.check.split('-')[0])}</span><span><b>${wtitle(i)}</b><small>${esc([showClient ? i.client : '', i.platform, i.campaign].filter(Boolean).join(' · '))} · ${esc(family(i.check))}${i.regressed ? ' · regressed' : ''}${i.needs_team_input ? ' · needs the team' : ''}${vpill(i)}</small></span><span class="st ${stCls(i.status)}">${esc(i.status)}</span></a>`).join('')}</div>`;
+  return `<div class="icards">${rows.map((i) => `<a class="icard ${SEV[i.severity]?.[1] || ''} ${stCls(i.status)}" href="#/issue/${i.issue_key}"><span class="glyph" aria-hidden="true">${esc(i.check.split('-')[0])}</span><span><b>${wtitle(i)}</b><small>${esc([showClient ? i.client : '', i.platform, i.campaign].filter(Boolean).join(' · '))} · ${esc(family(i.check))}${i.regressed ? ' · regressed' : ''}${i.needs_team_input ? ' · needs the team' : ''}${vpill(i)}</small></span><span class="st">${esc(i.status)}</span></a>`).join('')}</div>`;
 }
 async function client() {
   const c = S.client; const cs = slug(c);
@@ -478,8 +482,8 @@ function issueTable(rows, showClient, caption) {
     const cells = [...(showClient ? [esc(i.client)] : []),
       `<span class="pill ${SEV[i.severity]?.[1] || ''}">${SEV[i.severity]?.[0] || esc(i.severity)}</span> ${i.regressed ? '<span class="pill reg">regressed</span>' : ''}`,
       `<a href="${href}">${wtitle(i)}</a><br><small style="color:var(--muted)">${esc([i.platform, i.campaign].filter(Boolean).join(' · '))}${i.needs_team_input ? ' · needs team input' : ''} · <span class="pill ${STATE[i.machine_state]?.[1] || ''}">${STATE[i.machine_state]?.[0] || i.machine_state}</span></small>`,
-      `<span title="${esc(i.check)}">${esc(family(i.check))}</span><br><small style="color:var(--muted)">${esc(checkLabel(i.check))}</small>`, `<span class="pill st ${stCls(i.status)}">${esc(i.status)}</span>${vpill(i)}`, esc(i.owner || '—'), dshort(i.first_seen), dshort(i.last_seen)];
-    return { cls: 'link', attrs: ` onclick="if(event.target.tagName!=='A')location.hash='${href}'"`, cells };
+      `<span title="${esc(i.check)}">${esc(family(i.check))}</span><br><small style="color:var(--muted)">${esc(checkLabel(i.check))}</small>`, `<span class="pill st">${esc(i.status)}</span>${vpill(i)}`, esc(i.owner || '—'), dshort(i.first_seen), dshort(i.last_seen)];
+    return { cls: `link ${stCls(i.status)}`, attrs: ` onclick="if(event.target.tagName!=='A')location.hash='${href}'"`, cells };
   }), { hideCaption: true });
 }
 async function issues() {
@@ -529,7 +533,7 @@ async function issue() {
   return band({ back: { href: `#/client/${slug(i.client)}/issues?open_only=true`, label: 'Back to the list' },
       eyebrow: `<a href="#/client/${slug(i.client)}">${esc(i.client)}</a>${i.where && i.where.text ? ` · <span class="where" style="color:inherit">${esc(i.where.text)}</span>` : ''} · ${esc([i.platform, i.campaign].filter(Boolean).join(' · '))} · ${esc(family(i.check))}`,
       title: esc(ptitle(i)), lede: esc((i.plain && i.plain.summary) || i.explanation || ''),
-      extra: `<div class="pills"><span class="pill ${SEV[i.severity]?.[1] || ''}">${SEV[i.severity]?.[0]}</span><span class="pill ${STATE[i.machine_state]?.[1] || ''}">${STATE[i.machine_state]?.[0]}</span><span class="pill st ${stCls(i.status)}">${esc(i.status)}</span>${vpill(i)}</div>` })
+      extra: `<div class="pills"><span class="pill ${SEV[i.severity]?.[1] || ''}">${SEV[i.severity]?.[0]}</span><span class="pill ${STATE[i.machine_state]?.[1] || ''}">${STATE[i.machine_state]?.[0]}</span><span class="pill st">${esc(i.status)}</span>${vpill(i)}</div>` })
   + `<div class="content">
   ${S.me && S.me.hub && S.me.hub.saves === false ? `<div class="banner warn">Changes cannot be saved from this view: ${esc(S.me.hub.error || 'no connection to the hub database')}. Sign in to claude.ai with an account that has access to this hub.</div>` : ''}
   ${i.regressed ? '<div class="banner fail"><b>Regression.</b> This issue was Verified and the rule detected it again. Ownership and history were kept.</div>' : ''}
@@ -595,7 +599,7 @@ async function agenda() {
       actions: `<nav class="actions" aria-label="Week"><a class="cta ghost" href="#/client/${cs}/agenda/${iso(prev)}">‹ Previous week</a><a class="cta ghost" href="#/client/${cs}/agenda/${weeks.current}">This week</a><a class="cta ghost" href="#/client/${cs}/agenda/${iso(next)}">Next week ›</a></nav>` })
   + `<div class="content">
   ${groups.map(([g, keys]) => `<div class="panel"><h2>${esc(g)}</h2>${keys.map((k) => { const s = sec(k); return `<div class="sec"><header><h3 id="sec-h-${k}">${esc(s.heading)}${s.owner ? ` <span class="owner">${esc(s.owner)}</span>` : ''}</h3><small style="color:var(--muted)">${s.updated_at ? `edited by ${esc(s.updated_by)} ${ago(s.updated_at)}` : s.prefill ? 'pre-filled from the sheet' : ''}</small></header><p class="prompt" id="sec-p-${k}">${esc(s.prompt)}</p>
-      ${k === 'flags' ? `<div class="events" style="margin-bottom:8px">${a.issues.length ? a.issues.map((i) => `<div class="ev"><a href="#/issue/${i.issue_key}"><b>${esc(ptitle(i))}</b></a> <span class="pill st ${stCls(i.status)}">${esc(i.status)}</span> <span class="pill ${SEV[i.severity]?.[1] || ''}">${SEV[i.severity]?.[0]}</span><small>${esc(i.check)} · ${esc([i.platform, i.campaign].filter(Boolean).join(' · '))} · owner ${esc(i.owner || 'unassigned')} · first seen ${dshort(i.first_seen)} <button type="button" class="btn small" data-rm="${i.issue_key}" aria-label="Remove ${esc(i.title)} from the agenda">remove</button></small></div>`).join('') : '<div class="ev" style="color:var(--muted)">No issues brought in yet. Open an issue and use "Bring into this week\'s agenda", or pick from <a href="#/client/' + cs + '/issues?open_only=true">open issues</a>.</div>'}</div>` : ''}
+      ${k === 'flags' ? `<div class="events" style="margin-bottom:8px">${a.issues.length ? a.issues.map((i) => `<div class="ev"><a href="#/issue/${i.issue_key}"><b>${esc(ptitle(i))}</b></a> <span class="pill st">${esc(i.status)}</span> <span class="pill ${SEV[i.severity]?.[1] || ''}">${SEV[i.severity]?.[0]}</span><small>${esc(i.check)} · ${esc([i.platform, i.campaign].filter(Boolean).join(' · '))} · owner ${esc(i.owner || 'unassigned')} · first seen ${dshort(i.first_seen)} <button type="button" class="btn small" data-rm="${i.issue_key}" aria-label="Remove ${esc(i.title)} from the agenda">remove</button></small></div>`).join('') : '<div class="ev" style="color:var(--muted)">No issues brought in yet. Open an issue and use "Bring into this week\'s agenda", or pick from <a href="#/client/' + cs + '/issues?open_only=true">open issues</a>.</div>'}</div>` : ''}
       <textarea id="sec-t-${k}" data-sec="${k}" aria-labelledby="sec-h-${k}" aria-describedby="sec-p-${k}">${esc(S.drafts[`${c}|${a.week}|${k}`] ?? (s.saved ? s.text : s.prefill))}</textarea>
       <p class="banner inline fail" data-msg="${k}" hidden></p>
       <div class="row" style="margin-top:6px"><button type="button" class="btn" data-save="${k}" aria-label="Save section: ${esc(s.heading)}">Save section</button></div></div>`; }).join('')}</div>`).join('')}
@@ -628,7 +632,7 @@ function keyPage() {
   + `<div class="content"><div class="keycols">
     <section class="panel"><h2>Severity</h2><p class="def">Who could notice.</p>${pills([['<span class="pill cv">Client-visible</span>', 'a client could see it on a dashboard or in a report'], ['<span class="pill in">Internal</span>', 'wrong on our side, not visible to the client yet'], ['<span class="pill warn">Warning</span>', 'worth a look, no action required'], ['<span class="pill">Info</span>', 'a fact the hub records, not a problem']])}</section>
     <section class="panel"><h2>Detection</h2><p class="def">What the rule found on its last complete run.</p>${pills([['<span class="pill fail">Failing</span>', 'the rule still detects it'], ['<span class="pill pend">Pending</span>', 'inside the 48-hour lag or waiting for the source refresh'], ['<span class="pill na">Unchecked</span>', 'the hub could not verify it (a mapping or approval is missing); never a pass'], ['<span class="pill pass">No longer detected</span>', 'the rule ran with full coverage and did not find it'], ['<span class="pill na">Not re-evaluated</span>', 'the last run could not run this rule']])}</section>
-    <section class="panel"><h2>Workflow</h2><p class="def">Set by people, kept across runs.</p>${pills([...WF.map((w, n) => [`<span class="pill st ${stCls(w)}">${w}</span>`, ['new, nobody has looked yet', 'someone is on it', 'waiting on a client or partner answer', 'fixed, needs a second pair of eyes', 'confirmed fixed'][n]]), ['<span class="pill reg">regressed</span>', 'was Verified, then detected again']])}</section>
+    <section class="panel"><h2>Workflow</h2><p class="def">Set by people, kept across runs.</p>${pills([...WF.map((w, n) => [`<span class="pill st">${w}</span>`, ['new, nobody has looked yet', 'someone is on it', 'waiting on a client or partner answer', 'fixed, needs a second pair of eyes', 'confirmed fixed'][n]]), ['<span class="pill reg">regressed</span>', 'was Verified, then detected again']])}</section>
     <section class="panel"><h2>Violet's second opinion</h2><p class="def">Asked once about each ${esc((S.me?.violet?.severities || []).join(', ').replace(/_/g, '-') || 'client-visible')} issue that is failing, and again if it regresses. Shown, never used to hide a flag.</p>${pills([['<span class="pill pass">Violet agrees</span>', 'she found the same thing in V_THIRDBASE_DAILY'], ['<span class="pill warn">Violet disagrees</span>', 'she reads it differently; bring it to the call'], ['<span class="pill na">Violet: no answer</span>', 'she could not say; asked again after a day']])}</section>
     ${Object.entries(fams).map(([p, n]) => `<section class="panel"><h2><span class="mono" style="font-size:13px;color:var(--accent)">${p}</span> ${esc(n)}</h2><p class="def">${esc(famNote[p] || '')}</p><dl class="codes">${fam(p) || '<dd>No rules yet.</dd>'}</dl></section>`).join('')}
   </div></div>`;

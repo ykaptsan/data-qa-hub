@@ -117,3 +117,15 @@ def test_notes_can_be_edited_and_keep_who_and_when(tmp_path):
     import pytest
     with pytest.raises(KeyError):
         st.update_note(key, 999999, actor="Yaniv", note="x")
+
+
+def test_issue_list_puts_failing_first_and_no_longer_detected_last(tmp_path):
+    st = Store(tmp_path / "s.sqlite")
+    st.start_run("r1", "Cottage Health", "fixture", AS_OF.isoformat())
+    st.reconcile("r1", "Cottage Health", [fnd(key="old-fixed"), fnd(key="still-failing"), fnd(key="verified")], {"NK": {"complete": True}})
+    st.update_issue(fnd(key="verified").issue_key, actor="Yaniv", status="Verified")
+    st.start_run("r2", "Cottage Health", "fixture", AS_OF.isoformat())
+    st.reconcile("r2", "Cottage Health", [fnd(key="still-failing"), fnd(key="verified"), fnd(key="new-warning", sev="warning")], {"NK": {"complete": True}})
+    keys = [i["grain"]["naming_key"] for i in st.issues(["Cottage Health"])]
+    # still failing (client-visible before warning), then the fixed one, then Verified last even though it is still detected
+    assert keys == ["still-failing", "new-warning", "old-fixed", "verified"]

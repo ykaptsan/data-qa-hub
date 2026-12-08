@@ -85,6 +85,10 @@ function snapIssues(qs) {
   if (g('q')) { const q = g('q').toLowerCase(); rows = rows.filter((i) => [i.title, i.observed, i.campaign, JSON.stringify(i.grain || {}), i.plain && i.plain.title, i.where && i.where.text].some((v) => String(v ?? '').toLowerCase().includes(q))); }
   if (g('age')) { const [lo, hi] = ({ today: [0, 1], week: [0, 7], older: [7, 1e4], month: [30, 1e4] })[g('age')] || [0, 1e4]; rows = rows.filter((i) => { const d = days(i.first_seen); return lo <= d && d < hi; }); }
   if (g('overdue') === 'true') rows = rows.filter((i) => i.status !== 'Verified' && days(i.first_seen) >= 7 && ['fail', 'unknown'].includes(i.machine_state));
+  // same order as hub2/store.py issues(): failing first, no longer detected last, Verified at the bottom; severity, then age
+  const SEVR = { client_visible: 0, internal: 1, warning: 2 }, STR = { fail: 0, pass: 2 };
+  const rank = (i) => [i.status === 'Verified' ? 1 : 0, STR[i.machine_state] ?? 1, SEVR[i.severity] ?? 3];
+  rows.sort((a, b) => { const x = rank(a), y = rank(b); for (let k = 0; k < 3; k++) if (x[k] !== y[k]) return x[k] - y[k]; return String(a.first_seen).localeCompare(String(b.first_seen)); });
   return { issues: rows, total: rows.length };
 }
 function counts(rows) {

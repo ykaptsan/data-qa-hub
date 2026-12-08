@@ -254,7 +254,12 @@ class Store:
             q += " AND status<>'Verified'"
         if f.get("q"):
             q += " AND (title LIKE ? OR observed LIKE ? OR campaign LIKE ? OR grain LIKE ?)"; args += [f"%{f['q']}%"] * 4
-        q += " ORDER BY CASE severity WHEN 'client_visible' THEN 0 WHEN 'internal' THEN 1 WHEN 'warning' THEN 2 ELSE 3 END, first_seen"
+        # What needs a person first: still failing, then pending / not re-evaluated, then no longer detected (Yaniv,
+        # 2026-12-08: fixed issues are not a priority); Verified last; severity and age break ties. Mirrored in
+        # scripts/share_hub2.py snapIssues.
+        q += (" ORDER BY CASE WHEN status='Verified' THEN 1 ELSE 0 END,"
+              " CASE machine_state WHEN 'fail' THEN 0 WHEN 'pass' THEN 2 ELSE 1 END,"
+              " CASE severity WHEN 'client_visible' THEN 0 WHEN 'internal' THEN 1 WHEN 'warning' THEN 2 ELSE 3 END, first_seen")
         with self.read() as c:
             rows = c.execute(q, args).fetchall()
         return [_issue(r) for r in rows]

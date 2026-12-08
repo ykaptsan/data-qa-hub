@@ -41,7 +41,7 @@ SECTIONS = [
 GROUP_OF = {k: g for g, _, keys in GROUPS for k in keys}
 HEADS = {k: h for k, h, _, _ in SECTIONS}
 
-SHEET_CHECKS = ("NK-NO-DELIVERY", "DL-DC-MISSING", "DL-AFTER-END", "DL-WHILE-PAUSED", "DL-STOPPED", "NK-NO-MAPPING", "NK-CROSS-CLIENT", "NM-")
+SHEET_CHECKS = ("NK-NO-DELIVERY", "DL-DC-MISSING", "DL-BS-BLANK", "DL-AFTER-END", "DL-WHILE-PAUSED", "DL-STOPPED", "NK-NO-MAPPING", "NK-CROSS-CLIENT", "NM-")
 CAP = 8
 
 
@@ -107,10 +107,17 @@ def agenda_line(i: dict) -> str:
     bs = ev.get("buyer_status") or "blank"
     src_view = "REPORTING_LEVEL02.V_FACTS_AD"
     if code == "NK-NO-DELIVERY":
-        s = (f"{lead}the traffic sheet has it launching {md(ev.get('launch_date'))} with Buyer Status {bs}, but Snowflake has no delivery under this name"
-             + (f", while a look-alike name ({lk['name']}) is delivering ({lk.get('note')}). Are these the same ad? If so, it needs linking in the naming app."
-                if lk else ". Can we confirm it's live and that the name on the platform matches the sheet, character for character?"))
+        s = f"{lead}the traffic sheet has it launching {md(ev.get('launch_date'))} with Buyer Status {bs}, but Snowflake has no delivery under this name"
+        if lk:
+            s += f", while a look-alike name ({lk['name']}) is delivering ({lk.get('note')}). Are these the same ad? If so, it needs linking in the naming app."
+        elif bs == "blank":
+            s += ". Media and AM: is this ad live, paused, or did it never launch? Once Buyer Status is set on the sheet we can confirm it."
+        else:
+            s += ". Can we confirm it's live and that the name on the platform matches the sheet, character for character?"
         return s + sources(ev.get("rows") or [], src_view)
+    if code == "DL-BS-BLANK":
+        return (f"{lead}delivering since {md(ev.get('first_delivery'))} ({_n(ev.get('impressions_last_7d'))} impressions in the last 7 days), but Buyer Status on the sheet is blank. "
+                "Media: please set it so the sheet matches." + sources(ev.get("rows") or [], src_view))
     if code == "DL-STOPPED":
         s = (f"{lead}live on the sheet, but nothing has delivered since {md(ev.get('last_delivery'))}"
              + (f"; a look-alike name ({lk['name']}) took over ({lk.get('note')}). Same ad renamed?" if lk else ". Did it end early or pause? If so, let's update Buyer Status and the end date."))

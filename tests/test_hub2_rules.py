@@ -71,6 +71,16 @@ def test_delivery_cases(data):
     assert any("Paused" in f.evidence["naming_convention_raw"] for f in b["DL-WHILE-PAUSED"])
     assert any("NoDc" in f.evidence["naming_convention_raw"] for f in b["DL-DC-MISSING"])
     assert not any("JustLaunched" in f.evidence.get("naming_convention_raw", "") for f in b.get("DL-DC-MISSING", []))   # inside the lag
+    bs = [f for f in b["DL-BS-BLANK"]]
+    assert [f.evidence["naming_convention_raw"].split("_")[6] for f in bs] == ["NoBs"]   # delivering with Buyer Status blank; the no-data row goes to NK-NO-DELIVERY instead
+    assert bs[0].severity == "internal" and "Media" in bs[0].explanation
+
+
+def test_no_delivery_with_blank_buyer_status_asks_media_and_am(data):
+    fs, _ = naming_keys.run(data, C, AS_OF)
+    f = next(x for x in fs if x.check == "NK-NO-DELIVERY" and "NoBsNoData" in x.evidence["naming_convention_raw"])
+    assert f.state == "fail" and f.title.startswith("Launched on the sheet with Buyer Status blank")
+    assert "ask Media and the AM" in f.explanation
 
 
 def test_freshness_stale_source(data):

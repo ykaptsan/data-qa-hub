@@ -5,6 +5,7 @@
   DL-AFTER-END     delivery after the sheet end date
   DL-WHILE-PAUSED  impressions in the last 7 days while the sheet says paused or cancelled
   DL-DC-MISSING    live, launched past the lag, and the DS&A Data Confirmation cell is blank
+  DL-BS-BLANK      delivering, launched past the lag, and the Media-owned Buyer Status cell is blank (the sheet was not updated)
 Missing delivery records are NK-NO-DELIVERY (naming_keys.py); this module never double-reports them.
 """
 from __future__ import annotations
@@ -18,7 +19,7 @@ from ..ingest import parse_date
 from .common import eligibility, in_scope, platform_scope, sheet_ref, source_refresh
 from .naming_keys import delivering_pool, lookalikes
 
-RULE_VERSION = "1.1"
+RULE_VERSION = "1.2"
 SRC = "TRACKER.V_TRACKER_TRAFFIC_ADS + REPORTING_LEVEL02.V_FACTS_AD"
 
 
@@ -112,6 +113,20 @@ def run(data, client: str, today: date) -> tuple[list[Finding], dict]:
                                    expected=f"No delivery after {latest_end.isoformat()}" + (f" (latest of {len(rows_k)} flights on the sheet)." if len(rows_k) > 1 else "."),
                                    observed=f"Last delivery {last.isoformat()}, {imp7:,} impressions in the last 7 days.",
                                    evidence={**ev, "flights": len(rows_k), "latest_end_date": latest_end.isoformat()}, explanation="Spend past the end date is the client's money; small trickles are stragglers.", **base))
+        # Buyer Status (Media owned) blank on a launched row that is delivering: the sheet was not updated, so it cannot be
+        # trusted for this ad until Media fills it in (Yaniv, 2026-12-08). Without delivery the no-delivery flag asks instead.
+        # Every sheet row for the key counts (the same ad is often trafficked on several rows or tabs), not only the first.
+        bs_rows = [x for x in rows_k if (x.get("expected_state") or "") == "SHOULD_BE_LIVE" and not (x.get("buyer_status_raw") or "").strip()
+                   and parse_date(x.get("launch_date")) and parse_date(x.get("launch_date")) <= today - timedelta(days=max(1, round(lag / 24)))]
+        if delivered and bs_rows:
+            x0 = bs_rows[0]
+            out.append(Finding(check="DL-BS-BLANK", grain={"platform": platform, "naming_key": k}, window="flight", state="fail", severity="internal",
+                               title="Delivering, but Buyer Status on the sheet is blank",
+                               expected="Media sets Buyer Status (Live, Paused, Ended, ...) when the ad launches.",
+                               observed=f"Launched {x0.get('launch_date')}, delivering since {ev.get('first_delivery')} ({ev.get('impressions_last_7d') or 0:,} impressions in the last 7 days); "
+                                        f"Buyer Status empty on {len(bs_rows)} sheet row{'s' if len(bs_rows) != 1 else ''}.",
+                               evidence={**ev, "launch_date": x0.get("launch_date"), "end_date": x0.get("end_date"), "buyer_status": None, "rows": [sheet_ref(x) for x in bs_rows]},
+                               explanation="The data shows the ad running; the traffic sheet does not say so. Media needs to update the sheet.", **base))
         # Data Confirmation (DS&A owned) on launched rows
         if state in ("SHOULD_BE_LIVE", "PAUSED") and launch and launch <= today - timedelta(days=max(1, round(lag / 24))) and not (r.get("data_confirmation_raw") or "").strip():
             out.append(Finding(check="DL-DC-MISSING", grain={"platform": platform, "naming_key": k}, window="flight", state="fail", severity="internal",

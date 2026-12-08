@@ -129,6 +129,17 @@ def _nk_no_delivery(i, ev):
             summary=f"The sheet says {_ad(i)} launched on {launch or 'an unknown date'} and is live, but Snowflake has no delivery under the sheet's name." + ask,
             why="The names are not aligned, so the client's dashboard shows this ad under the other name, and nothing under the name the sheet expects.",
             fix=lk_fix)
+    if not (ev.get("buyer_status") or "").strip() and i.get("machine_state") != "pending":
+        return dict(
+            title="Launched on the sheet with Buyer Status blank, and no delivery in Snowflake",
+            summary=f"The sheet has {_ad(i)} launching on {launch or 'an unknown date'}, but Buyer Status was never filled in and Snowflake has no delivery for its name"
+                    + (f". Delivery data runs through {thru}, so the usual lag has passed." if thru else ".")
+                    + " Nobody can confirm its status until Media updates the sheet.",
+            why="With Buyer Status blank the sheet does not say whether the ad is live, paused or never launched, and the data shows nothing. Media and the AM have to answer.",
+            fix=["Ask Media and the AM: is this ad live, paused, or did it never launch?",
+                 "Media: set Buyer Status on the sheet to match the answer (and the dates, if they moved).",
+                 "If it is live, compare the ad's name on the platform with the Naming Convention cell, character by character; fix whichever side is wrong.",
+                 "If the name matches and it is spending, tell DS&A: the feed may be missing it."])
     return dict(
         title="Live on the sheet, but no delivery in Snowflake",
         summary=f"The sheet says {_ad(i)} launched on {launch or 'an unknown date'} and is live, but Snowflake has no delivery for its name"
@@ -235,6 +246,14 @@ def _dl_dc_missing(i, ev):
                 summary=f"{_ad(i).capitalize()} launched on {_d(ev.get('launch_date'))} and the Data Confirmation cell is still blank.",
                 why="Nobody has confirmed that data is flowing for this ad.",
                 fix=["Check that delivery is arriving for this ad.", "Set Data Confirmation on the sheet to Data Flowing, or Troubleshooting with a note."])
+
+
+def _dl_bs_blank(i, ev):
+    return dict(title="Delivering, but Buyer Status on the sheet is blank",
+                summary=f"{_ad(i).capitalize()} has been delivering since {_d(ev.get('first_delivery'))} ({_n(ev.get('impressions_last_7d'))} impressions in the last 7 days), but the Buyer Status cell on the sheet was never filled in.",
+                why="The data shows the ad running while the traffic sheet does not say so; the sheet cannot be trusted for this row until Media updates it.",
+                fix=["Media: set Buyer Status on the sheet to Live (or whatever the ad's real state is).",
+                     "Check the launch and end dates on the row while you are there."])
 
 
 def _fr_source(i, ev):
@@ -367,7 +386,7 @@ def violet(i: dict) -> dict | None:
 HANDLERS = {
     "NK-NO-DELIVERY": _nk_no_delivery, "NK-NO-MAPPING": _nk_no_mapping, "NK-AMBIGUOUS": _nk_ambiguous, "NK-CROSS-CLIENT": _nk_cross_client,
     "NK-MISSING-TRACKER": _nk_missing_tracker, "NK-SHEET-DUP": _nk_sheet_dup,
-    "DL-ZERO": _dl_zero, "DL-STOPPED": _dl_stopped, "DL-WHILE-PAUSED": _dl_while_paused, "DL-AFTER-END": _dl_after_end, "DL-DC-MISSING": _dl_dc_missing,
+    "DL-ZERO": _dl_zero, "DL-STOPPED": _dl_stopped, "DL-WHILE-PAUSED": _dl_while_paused, "DL-AFTER-END": _dl_after_end, "DL-DC-MISSING": _dl_dc_missing, "DL-BS-BLANK": _dl_bs_blank,
     "FR-SOURCE-STALE": _fr_source, "FR-SHEET-LOAD": _fr_sheet, "FR-SHEET-EDIT": _fr_edit,
 }
 def _lp(i, ev):

@@ -21,7 +21,7 @@ def test_every_known_check_has_a_fix():
 
 
 def test_no_delivery_reads_plainly():
-    d = plain.describe(issue("NK-NO-DELIVERY"))
+    d = plain.describe(issue("NK-NO-DELIVERY", evidence={**issue("NK-NO-DELIVERY")["evidence"], "buyer_status": "Live"}))
     assert d["title"] == "Live on the sheet, but no delivery in Snowflake"
     assert "Nov 2, 2026" in d["summary"] and "Nov 22, 2026" in d["summary"]
     assert d["where"] == ["2026 Campaign Tracker, Virtual Care tab, row 14"]
@@ -57,3 +57,16 @@ def test_violet_answer_in_plain_words():
     assert "the loaded traffic sheet" in v["text"]
     assert plain.describe(issue("NK-NO-DELIVERY"))["violet"] is None
     assert plain.violet_plain("AGREE\nI found 0 rows too.") == "I found 0 rows too."
+
+
+def test_no_delivery_with_blank_buyer_status_asks_media_and_am():
+    d = plain.describe(issue("NK-NO-DELIVERY", evidence={**issue("NK-NO-DELIVERY")["evidence"], "buyer_status": ""}))
+    assert d["title"].startswith("Launched on the sheet with Buyer Status blank")
+    assert "until Media updates the sheet" in d["summary"]
+    assert d["fix"][0].startswith("Ask Media and the AM")
+
+
+def test_delivering_with_blank_buyer_status_tells_media_to_update_the_sheet():
+    d = plain.describe(issue("DL-BS-BLANK", evidence={**issue("NK-NO-DELIVERY")["evidence"], "buyer_status": "", "first_delivery": "2026-11-03"}))
+    assert d["title"] == "Delivering, but Buyer Status on the sheet is blank"
+    assert "Nov 3, 2026" in d["summary"] and d["fix"][0].startswith("Media: set Buyer Status")

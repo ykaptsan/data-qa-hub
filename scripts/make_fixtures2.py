@@ -102,6 +102,12 @@ def main() -> int:
     nc = "FBStatic_COT_CA_SB_NA_DemoHeart_NoDc_1200x1200_LearnMore_NA_ENG"
     ads.append(ad(18, nc, "Meta", "Demo Heart", "No Dc", D(5), dc=None))
     facts.append(fk(nc, first=D(4), last=D(1), rows=4, imp=8000, imp7=8000, creative="No Dc", campaign="Demo Heart"))
+    nc = "FBStatic_COT_CA_SB_NA_DemoHeart_NoBs_1200x1200_LearnMore_NA_ENG"
+    ads.append(ad(23, nc, "Meta", "Demo Heart", "No Bs", D(6), bs=""))                     # delivering, Buyer Status blank (DL-BS-BLANK)
+    facts.append(fk(nc, first=D(5), last=D(1), rows=5, imp=9000, imp7=9000, creative="No Bs", campaign="Demo Heart"))
+    nc = "FBStatic_COT_CA_SB_NA_DemoHeart_NoBsNoData_1200x1200_LearnMore_NA_ENG"
+    ads.append(ad(24, nc, "Meta", "Demo Heart", "No Bs No Data", D(6), bs=""))             # Buyer Status blank and nothing delivered (NK-NO-DELIVERY, ask Media and AM)
+    facts.append(fk(nc, creative="No Bs No Data", campaign="Demo Heart"))
     # 14. creative rotation: new creative inside a running campaign in the next 30 days (agenda prefill) and a launch
     nc = "FBStatic_COT_CA_SB_NA_DemoHeart_NextWave_1200x1200_LearnMore_NA_ENG"
     ads.append(ad(19, nc, "Meta", "Demo Heart", "Next Wave", (AS_OF + timedelta(days=9)).isoformat(), state="SCHEDULED", bs="Pending", dc=None))

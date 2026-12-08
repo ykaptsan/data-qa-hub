@@ -26,6 +26,7 @@ CHECK_LABELS = {
     "DL-ZERO": "Delivery rows exist but every one has zero impressions", "DL-STOPPED": "Live on the sheet, delivery stopped",
     "DL-WHILE-PAUSED": "Paused or cancelled on the sheet, still delivering", "DL-AFTER-END": "Delivering after the sheet end date",
     "DL-DC-MISSING": "Launched, Data Confirmation is blank",
+    "DL-BS-BLANK": "Delivering, but Buyer Status on the sheet is blank",
     "FR-SOURCE-STALE": "Delivery source is stale or has no refresh evidence", "FR-SHEET-LOAD": "Sheet loader run failed or a sheet did not load",
     "FR-SHEET-EDIT": "How long since the sheet was last edited",
     "NM-UTM-MISMATCH": "UTM does not match the approved mapping", "NM-UTM-MAPPING": "UTM-to-dimension mapping not approved yet",

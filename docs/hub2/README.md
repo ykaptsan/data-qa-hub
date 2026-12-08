@@ -300,6 +300,18 @@ numbers and column letters (so a bullet cites "Performance Marketing F26:G26"), 
 
 Refresh: re-pull the tab with the Sheets connector, rewrite the raw file, run. Nothing is written to the sheet.
 
+### Buyer Status blank (2026-12-08)
+
+Yaniv: a launched row whose Buyer Status cell is blank means Media did not update the traffic sheet, so the sheet
+cannot confirm the ad either. Two wordings, by whether delivery exists:
+- No delivery: the NK-NO-DELIVERY flag becomes "Launched on the sheet with Buyer Status blank, and no delivery in
+  Snowflake"; the fix and the agenda line ask Media and the AM whether the ad is live, paused or never launched, and
+  say nothing can be confirmed until the sheet is updated.
+- Delivering: new DL-BS-BLANK (internal) "Delivering, but Buyer Status on the sheet is blank": Media needs to set it.
+  Every sheet row for the naming key counts (the same ad is often on several rows or tabs), so a key whose Core row
+  says Live but whose Cadent rows are blank is flagged with those rows listed. On 2026-12-08: 5 such keys, all
+  Adventist Cadent OSN; 19 no-delivery flags carry the blank wording (UCSF 14, Cottage 4, Adventist 1).
+
 ### Add to doc (2026-12-08)
 
 The agenda page's **Add to doc** writes the agenda into the client's DS&A and Media Sync Google Doc

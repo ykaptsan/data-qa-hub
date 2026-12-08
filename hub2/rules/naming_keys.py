@@ -150,8 +150,11 @@ def run(data, client: str, today: date) -> tuple[list[Finding], dict]:
             lk = lookalikes(r0.get("naming_convention"), pool)
             title = {"fail": "Live and mapped, but no delivery record", "pending": "No delivery yet (inside the 48-hour lag)",
                      "unchecked": "Delivery not judged: refresh not verified"}[st]
+            bs_blank = not (r0.get("buyer_status_raw") or "").strip()
             if lk and st == "fail":
                 title = "Live and mapped, no delivery under its name; a look-alike name is delivering"
+            elif bs_blank and st == "fail":   # Media never set Buyer Status, so the sheet cannot confirm the ad either (Yaniv, 2026-12-08)
+                title = "Launched on the sheet with Buyer Status blank, and no delivery record"
             out.append(Finding(check="NK-NO-DELIVERY", grain={"platform": platform, "naming_key": k}, window="launch", state=st, severity=sev,
                                title=title,
                                expected=f"At least one V_FACTS_AD row within {max(1, round(lag / 24)) + src_window} days of launch.",
@@ -162,7 +165,8 @@ def run(data, client: str, today: date) -> tuple[list[Finding], dict]:
                                          "data_confirmation": r0.get("data_confirmation_raw"), "eligibility": why, "rows": [sheet_ref(x) for x in rs],
                                          **({"lookalikes": lk} if lk else {})},
                                refresh=refresh, explanation="The sheet says this ad is live, Snowflake has never seen it deliver."
-                               + (" A nearly identical name is delivering; if it is the same ad, the two need linking." if lk else ""), **base))
+                               + (" A nearly identical name is delivering; if it is the same ad, the two need linking." if lk else "")
+                               + (" Buyer Status is blank, so the sheet cannot confirm it either: ask Media and the AM." if bs_blank and not lk else ""), **base))
 
     # 4b. cross-client: a handful are listed one by one; a whole sub-brand rolls up into one issue
     for (platform, oc), items in cross.items():

@@ -48,7 +48,7 @@ def test_candidates_client_visible_failing_not_verified(store):
     store.update_issue(keys["a"], "me", status="Verified")
     store.reconcile("r2", "C", [finding({"k": "a"}), finding({"k": "b"}, severity="internal"), finding({"k": "d"})], cov)
     c = store.violet_candidates(["C"], ["client_visible"], 24, 10)
-    assert {d["grain"]["k"] for d in c} == {"a", "d"}          # a regressed (still client-visible, failing), d is new; b internal, c unchecked
+    assert {d["grain"]["k"] for d in c} == {"d"}               # a stays Verified (never re-asked), d is new; b internal, c unchecked
     assert store.violet_candidates(["C"], ["client_visible", "internal"], 24, 10)[-1]["grain"]["k"] == "b"   # client-visible first
 
 
@@ -68,10 +68,10 @@ def test_run_stores_verdicts_and_never_hides(store, monkeypatch):
     assert "Client: C." in fake.prompts[0] and "NK-NO-DELIVERY" not in fake.prompts[0] and "Live and mapped" in fake.prompts[0]
     # second pass: nothing new to ask (the unanswered one waits retry_unanswered_hours)
     assert vcx.run(store, ["C"], client_obj=FakeViolet([]))["asked"] == 0
-    # it is asked again after a regression
+    # a Verified issue stays Verified and is not asked again, even when the rule still detects it (Yaniv, 2026-12-08)
     store.update_issue(rows[0]["issue_key"], "me", status="Verified")
     store.reconcile("r2", "C", [finding({"k": "a"}), finding({"k": "b"})], {"NK": {"complete": True}})
-    assert [d["grain"]["k"] for d in store.violet_candidates(["C"], ["client_visible"], 24, 10)] == ["a"]
+    assert [d["grain"]["k"] for d in store.violet_candidates(["C"], ["client_visible"], 24, 10)] == []
 
 
 def test_run_skips_cleanly_when_violet_down(store):

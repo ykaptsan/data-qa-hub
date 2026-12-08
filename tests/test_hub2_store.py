@@ -38,7 +38,8 @@ def test_rerun_dedupes_and_keeps_human_edits(tmp_path):
     assert st.issue(key)["machine_state"] == "unknown"
 
 
-def test_regression_reopens_verified(tmp_path):
+def test_verified_stays_verified_when_still_detected(tmp_path):
+    """Yaniv, 2026-12-08: once a person marks an issue Verified it does not come back up on its own."""
     st = Store(tmp_path / "b.sqlite")
     st.start_run("r1", "C", "fixture", AS_OF.isoformat())
     st.reconcile("r1", "C", [fnd(client="C", key="z")], {"NK": {"complete": True}})
@@ -48,8 +49,14 @@ def test_regression_reopens_verified(tmp_path):
     st.start_run("r2", "C", "fixture", AS_OF.isoformat())
     c = st.reconcile("r2", "C", [fnd(client="C", key="z")], {"NK": {"complete": True}})
     i = st.issue(key)
-    assert c["regressed"] == 1 and i["status"] == "Open" and i["regressed"] and i["owner"] == "Media"
-    assert [e["kind"] for e in i["events"]].count("regressed") == 1 and [e["to_value"] for e in i["events"] if e["kind"] == "status"] == ["Ready for verification", "Verified"]
+    assert c["regressed"] == 0 and c["still_detected"] == 1 and i["status"] == "Verified" and not i["regressed"] and i["owner"] == "Media"
+    assert i["machine_state"] == "fail"                                   # the machine view is honest, the human status is kept
+    kinds = [e["kind"] for e in i["events"]]
+    assert kinds.count("still_detected") == 1 and "regressed" not in kinds
+    assert [e["to_value"] for e in i["events"] if e["kind"] == "status"] == ["Ready for verification", "Verified"]
+    st.start_run("r3", "C", "fixture", AS_OF.isoformat())
+    st.reconcile("r3", "C", [fnd(client="C", key="z")], {"NK": {"complete": True}})
+    assert [e["kind"] for e in st.issue(key)["events"]].count("still_detected") == 1   # one line per Verified stretch, not per run
 
 
 def test_status_transitions_are_validated(tmp_path):

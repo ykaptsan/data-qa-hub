@@ -157,7 +157,8 @@ class Store:
     # ------------------------------------------------------------ reconcile
     def reconcile(self, run_id: str, client: str, findings: list, coverage: dict, actor: str = "rule") -> dict:
         """Idempotent upsert of a run's findings. Human fields (status, owner, notes) are never touched
-        except the one rule the brief asks for: a Verified issue that fails again reopens and is marked regressed."""
+        including Verified: since 2026-12-08 (Yaniv) a Verified issue that the rule still detects stays Verified and only gets a
+        'still_detected' line in its history; nothing reopens on its own."""
         ts = now_iso()
         counts = {"new": 0, "repeat": 0, "regressed": 0, "passing": 0, "unknown": 0, "pending": 0, "unchecked": 0}
         seen: set[str] = set()
@@ -195,13 +196,16 @@ class Store:
                 else:
                     regressed = 0
                     status = cur["status"]
+                    counts["repeat"] += 1
                     if row["state"] == "fail" and cur["status"] == "Verified":
-                        status = "Open"; regressed = 1
-                        c.execute("INSERT INTO issue_events(issue_key, ts, actor, kind, from_value, to_value, note, run_id) VALUES (?,?,?,?,?,?,?,?)",
-                                  (key, ts, actor, "regressed", "Verified", "Open", "Verified problem detected again by the rule.", run_id))
-                        counts["regressed"] += 1
-                    else:
-                        counts["repeat"] += 1
+                        # Yaniv, 2026-12-08: a Verified issue stays Verified even when the rule still detects it; only a person
+                        # reopens it. The history gets one line per Verified stretch so the fact is not lost.
+                        last = c.execute("SELECT kind FROM issue_events WHERE issue_key=? ORDER BY id DESC LIMIT 1", (key,)).fetchone()
+                        if not last or last["kind"] != "still_detected":
+                            c.execute("INSERT INTO issue_events(issue_key, ts, actor, kind, from_value, to_value, note, run_id) VALUES (?,?,?,?,?,?,?,?)",
+                                      (key, ts, actor, "still_detected", "Verified", "Verified",
+                                       "The rule still detects this after it was marked Verified. Kept Verified; reopen it by hand if that is wrong.", run_id))
+                        counts["still_detected"] = counts.get("still_detected", 0) + 1
                     c.execute("""UPDATE issues SET title=?, expected=?, observed=?, evidence=?, source=?, refresh=?, rule_version=?, severity=?,
                                  explanation=?, machine_state=?, last_seen=?, last_run_id=?, status=?, regressed=CASE WHEN ?=1 THEN 1 ELSE regressed END,
                                  regressions=regressions+?, needs_team_input=?, updated_at=?, version=version+1 WHERE issue_key=?""",

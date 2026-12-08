@@ -48,7 +48,8 @@ could not run is marked incomplete and its open issues are *not* marked as passi
 
 Issue identity: `sha1(client, check, business grain, anchored window)`, identity version 1. Reruns
 update the same row (last seen, evidence, rule version) and never touch owner, notes or status. A
-Verified issue that fails again reopens as Open with a `regressed` event and keeps its owner.
+Verified issue the rule still detects stays Verified (Yaniv, 2026-12-08: nothing comes back up unless a person
+reopens it); its history gets one `still_detected` line per Verified stretch, and Violet is not asked again.
 Human statuses: Open, Investigating, Waiting on confirmation, Ready for verification, Verified.
 Machine state beside it: failing / pending / unchecked / no longer detected / not re-evaluated.
 
@@ -104,7 +105,7 @@ optional variant absent (skipped) and present variant mismatch · creative name 
 typo · missing UTM mapping (Unchecked) vs mismatch despite feed agreement · full budget without a
 plan-to-date (Unchecked) with plan snapshot · performance break needing verification · reach
 unavailable · rerun dedupe · workflow edits survive reruns · incomplete coverage never passes ·
-regression reopens a Verified issue · client isolation in the API · agenda per client and week with
+a Verified issue stays Verified when still detected · client isolation in the API · agenda per client and week with
 issue references. Rendered UI checked on desktop and at phone width.
 
 Which checks run on real data vs fixtures: all eight rule modules run on the real pulls for all five
@@ -227,7 +228,7 @@ throwing on every write, because an artifact page has no server behind it. The l
 Refreshing the live hub (daily, after the 12:00 UTC loader):
 1. Export the live edits from the artifact database (Claude Code: `ArtifactData` list on `issues` and
    `events` with `out_dir`), then `python scripts/pull_hub_edits.py <dir>` to copy statuses, owners and
-   notes into the local store, so the rules see Verified issues (regression detection).
+   notes into the local store, so the rules see the current statuses (Verified issues are never reopened by a run).
 2. Pull rows, `python -m hub2.jobs run`, `python -m hub2.jobs violet` as before.
 3. `python scripts/share_hub2.py` and publish data/hub2/share.html to the same URL (Artifact tool,
    same `file_path`, `url` set to the link). Edits are never in the page, so a republish never

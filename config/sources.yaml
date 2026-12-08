@@ -11,9 +11,10 @@ snowflake:
   ncwa_database: DB_BPD_NCWA          # naming-convention web app (DS_DIM_BPD)
 
 clients:
-  Adventist Health:          # Adventist Health West
+  Adventist Health:          # Adventist Health West. Not a client in 2027 (Yaniv, 2026-12-08): no DS&A and Media Sync doc, no "Add to doc"
     delivery_client: Adventist Health
     naming_spec: adventist
+    sync_doc_note: Adventist Health is not a client in 2027, so there is no DS&A and Media Sync doc and no Add to doc for it.
     sheets:
       - {id: 10U3EBRcpcK8RL6vC6Kqzo-fECiqfVNhKUJGCcLC3MCw, label: Core tracker, kind: INTERNAL, loaded: true}
       - {id: 1WHcXChwuzUC2kZiShCHAxnn76BrvZqgI7bnCMSOKtMY, label: Cadent external, kind: PARTNER, partner: Cadent, loaded: true}
@@ -32,6 +33,9 @@ clients:
       - {id: 1r1N2D14v8ArvJdDo4y1d5D3kEyE9miS-AeAlsAFNbO0, label: WFD BrkThru external, kind: PARTNER, partner: BrkThru, loaded: false}
       - {id: 1UWIcO4AgoZu_qV3CxGuLcUwfztbTu3YeMYVr42KosM8, label: CFD/EFD 2027, kind: INTERNAL, loaded: false}
       - {id: 1VBg0-DrDm9IMTABEywtjKkSRRDuimGSkbL5WqjZCX-A, label: GA 2027, kind: INTERNAL, loaded: false}
+    # sync_doc:                                       # "Add to doc" target once the AdventHealth DS&A and Media Sync doc exists (Yaniv, 2026-12-08): same tab layout as UChicago's
+    #   id: <Google Doc id>
+    #   title: AdventHealth DS&A and Media Sync — Weekly Agenda
     dashboards:
       - {id: 69cabc70a63c04003051b755, label: CFD}
       - {id: 69cabc9ca63c04003051b7fd, label: WFD}
@@ -44,6 +48,9 @@ clients:
       - {id: 1HlVIcpkvUGRyq4THSqmr541NSnS15HsMwIsdXi1FPY0, label: FY27 tracker, kind: INTERNAL, loaded: true}
       - {id: 13NQtmInrmCKwRq2xs4iwerPFaaL_ie7Q41euszw1S_c, label: FY27 BrkThru external, kind: PARTNER, partner: BrkThru, loaded: true}
       - {id: 1RxPR4FiACX1O0F8ciFzL4mpRO-fGEJvm7srRDcN8mMs, label: FY27 Cadent external, kind: PARTNER, partner: Cadent, loaded: true}
+    # sync_doc:                                       # "Add to doc" target once the UCSF DS&A and Media Sync doc exists (Yaniv, 2026-12-08): same tab layout as UChicago's
+    #   id: <Google Doc id>
+    #   title: UCSF DS&A and Media Sync — Weekly Agenda
     dashboards:
       - {id: 69de8d14a63c040030521f68, label: UCSF client dashboard}
 

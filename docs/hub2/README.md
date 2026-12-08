@@ -317,5 +317,7 @@ earlier-dated tab is deleted as carried over, a bullet written fresh this week s
 there is not written twice, so a second click changes nothing. When everything under a prompt goes, one bullet is kept
 and emptied (its newline carries the bullet formatting) and the lines are written into it. Edits go in descending index
 order in one batchUpdate so nothing shifts. Flags are written as one bullet each with the latest note and status inline.
-`doc_lines` on the agenda payload is what gets written. Tested on a throwaway copy of the Cottage doc each time the
-logic changed (the copy is trashed afterwards).
+`doc_lines` on the agenda payload is what gets written. Tested on throwaway copies of the Cottage and UChicago docs each
+time the logic changed (the copies are trashed afterwards). Clients: Cottage and UChicago today; UCSF and AdventHealth
+have commented `sync_doc` stubs in config/sources.yaml waiting for their doc ids; Adventist Health gets none (not a
+client in 2027, `sync_doc_note` says so on the agenda page).

@@ -210,9 +210,10 @@ def make_app(mode: str = "live", data_path: str | None = None, store: Store | No
         groups = [{"key": g, "heading": gh, "sections": keys} for g, gh, keys in ag.GROUPS]
         sd = config.sources()["clients"].get(client, {}).get("sync_doc") or {}
         doc = {"id": sd.get("id"), "title": sd.get("title"), "url": f"https://docs.google.com/document/d/{sd['id']}/edit"} if sd.get("id") else None
+        no_doc_reason = None if doc else (config.sources()["clients"].get(client, {}).get("sync_doc_note") or None)   # e.g. Adventist: not a client in 2027
         return {**a, "client_short": ag.SHORT.get(client, client), "groups": groups, "sections": secs, "issues": issues,
                 "markdown": ag.render_markdown(client, a, text, issues, url), "slack": ag.render_slack(client, a, text, issues),
-                "doc": doc, "doc_lines": ag.doc_lines(text, issues), "share_url": f"/#/client/{_slug(client)}/agenda/{wk.isoformat()}"}
+                "doc": doc, "no_doc_reason": no_doc_reason, "doc_lines": ag.doc_lines(text, issues), "share_url": f"/#/client/{_slug(client)}/agenda/{wk.isoformat()}"}
 
     @app.put("/api/clients/{client}/agenda/{week}/sections/{key}")
     def agenda_section(client: str, week: str, key: str, body: dict, sc: dict = Depends(scope)):

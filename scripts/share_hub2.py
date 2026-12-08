@@ -62,11 +62,18 @@ function ov(i) {
   const d = HUB.issues[i.issue_key];
   return d ? { ...i, status: d.status ?? i.status, owner: d.owner ?? i.owner, version: d.version ?? i.version, updated_at: d.updated_at ?? i.updated_at, verified_at: d.verified_at ?? i.verified_at, regressed: d.status === 'Verified' ? false : i.regressed } : i;
 }
+/* Is this issue on its client's agenda for the current week? Database edits win over the snapshot. */
+function onAgenda(client, key) {
+  const c = SNAP.clients[client]; if (!c) return false;
+  const wk = (c.agenda_weeks || {}).current; if (!wk) return false;
+  const d = HUB.agendas[agId(client, wk)]; const items = d && d.items ? d.items : ((c.agendas[wk] || {}).items || []);
+  return items.some((it) => it.issue_key === key);
+}
 function snapIssues(qs) {
   const g = (k) => qs.get(k) || '';
   const today = new Date(); today.setHours(0, 0, 0, 0);
   const days = (s) => Math.floor((today - new Date(String(s).slice(0, 10) + 'T00:00:00')) / 864e5);
-  let rows = SNAP.issues.filter((i) => SNAP.me.clients.includes(i.client)).map(ov);
+  let rows = SNAP.issues.filter((i) => SNAP.me.clients.includes(i.client)).map(ov).map((i) => ({ ...i, on_agenda: onAgenda(i.client, i.issue_key) }));
   for (const k of ['client', 'platform', 'campaign', 'status', 'owner']) if (g(k)) rows = rows.filter((i) => i[k] === g(k));
   if (g('check')) rows = rows.filter((i) => String(i.check).startsWith(g('check')));
   if (g('violet')) rows = rows.filter((i) => g('violet') === 'not_asked' ? i.violet_verdict == null : i.violet_verdict === g('violet'));

@@ -130,6 +130,14 @@ def make_app(mode: str = "live", data_path: str | None = None, store: Store | No
             rows = [r for r in rows if lo <= (today - date.fromisoformat(r["first_seen"][:10])).days < hi]
         if overdue:
             rows = [r for r in rows if r["status"] != "Verified" and (today - date.fromisoformat(r["first_seen"][:10])).days >= 7 and r["machine_state"] in ("fail", "unknown")]
+        # Already on this week's agenda? One lookup per client (Yaniv, 2026-12-08: say it in the list, not only on the issue page).
+        wk = ag.week_of().isoformat()
+        on: dict[str, set] = {}
+        for r in rows:
+            if r["client"] not in on:
+                a = store.agenda(r["client"], wk, wk, create=False)
+                on[r["client"]] = {it["issue_key"] for it in (a or {}).get("items", [])}
+            r["on_agenda"] = r["issue_key"] in on[r["client"]]
         return {"issues": rows, "total": len(rows)}
 
     @app.get("/api/issues/{key}")

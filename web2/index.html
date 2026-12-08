@@ -493,16 +493,31 @@ function lpPanel(lp, link) {
     <p class="def" style="margin-top:10px">${lp.live_rows} live rows, ${lp.distinct_urls} distinct URLs. ${lp.approved_hosts && lp.approved_hosts.length ? `Approved hosts: ${esc(lp.approved_hosts.join(', '))}.` : 'No hosts are approved yet, so nothing has been opened.'}${hosts ? ` Waiting on approval: ${hosts}.` : ''}${lp.last_checked ? ` Last checked ${esc(dtime(lp.last_checked))}.` : ''}${lp.enabled ? '' : ' Checks are switched off.'}</p></section>`;
 }
 /* ---------------- issues ---------------- */
-function issueTable(rows, showClient, caption) {
-  const cols = [...(showClient ? [{label:'Client'}] : []), {label:'Severity'}, {label:'Issue'}, {label:'Check'}, {label:'Status'}, {label:'Owner'}, {label:'First seen'}, {label:'Last seen'}];
+function issueTable(rows, showClient, caption, selectable = false) {
+  /* selectable: a checkbox per row and an "Add to agenda" button, so a whole list can go onto this week's agenda
+     without opening each issue (Yaniv, 2026-12-08). */
+  const cols = [...(selectable ? [{label:'Pick', cls:'pick'}] : []), ...(showClient ? [{label:'Client'}] : []), {label:'Severity'}, {label:'Issue'}, {label:'Check'}, {label:'Status'}, {label:'Owner'}, {label:'First seen'}, {label:'Last seen'}, ...(selectable ? [{label:'Agenda', cls:'ag'}] : [])];
   return tbl(caption || 'Issues', cols, rows.map((i) => {
     const href = `#/issue/${i.issue_key}`;
-    const cells = [...(showClient ? [esc(i.client)] : []),
+    const cells = [...(selectable ? [`<input type="checkbox" class="pick" data-key="${esc(i.issue_key)}" data-client="${esc(i.client)}" aria-label="Select: ${esc(ptitle(i))}">`] : []),
+      ...(showClient ? [esc(i.client)] : []),
       `<span class="pill ${SEV[i.severity]?.[1] || ''}">${SEV[i.severity]?.[0] || esc(i.severity)}</span> ${i.regressed ? '<span class="pill reg">regressed</span>' : ''}`,
       `<a href="${href}">${wtitle(i)}</a><br><small style="color:var(--muted)">${esc([i.platform, i.campaign].filter(Boolean).join(' · '))}${i.needs_team_input ? ' · needs team input' : ''}${lkpill(i)} · <span class="pill ${STATE[i.machine_state]?.[1] || ''}">${STATE[i.machine_state]?.[0] || i.machine_state}</span></small>`,
-      `<span title="${esc(i.check)}">${esc(family(i.check))}</span><br><small style="color:var(--muted)">${esc(checkLabel(i.check))}</small>`, `<span class="pill st">${esc(i.status)}</span>${vpill(i)}`, esc(i.owner || '—'), dshort(i.first_seen), dshort(i.last_seen)];
-    return { cls: `link ${stCls(i.status)}`, attrs: ` onclick="if(event.target.tagName!=='A')location.hash='${href}'"`, cells };
+      `<span title="${esc(i.check)}">${esc(family(i.check))}</span><br><small style="color:var(--muted)">${esc(checkLabel(i.check))}</small>`, `<span class="pill st">${esc(i.status)}</span>${vpill(i)}`, esc(i.owner || '—'), dshort(i.first_seen), dshort(i.last_seen),
+      ...(selectable ? [i.on_agenda ? `<span class="pill pass" title="Already on this week's agenda for ${esc(i.client)}">On this week's agenda</span>` : `<button type="button" class="btn small" data-agenda="${esc(i.issue_key)}" data-client="${esc(i.client)}">Add to agenda</button>`] : [])];
+    return { cls: `link ${stCls(i.status)}`, attrs: ` onclick="if(!['A','INPUT','BUTTON','LABEL'].includes(event.target.tagName))location.hash='${href}'"`, cells };
   }), { hideCaption: true });
+}
+/* Put issues on this week's agenda, one client at a time; the agenda endpoint ignores an issue that is already there. */
+async function addToAgenda(items) {
+  const byClient = {};
+  for (const it of items) (byClient[it.client] = byClient[it.client] || []).push(it.key);
+  let n = 0;
+  for (const [client, keys] of Object.entries(byClient)) {
+    const wk = (await api(`/clients/${encodeURIComponent(client)}/agenda`)).current;
+    for (const key of keys) { await api(`/clients/${encodeURIComponent(client)}/agenda/${wk}/items`, { method: 'POST', body: JSON.stringify({ issue_key: key }) }); n++; }
+  }
+  return n;
 }
 async function issues() {
   const q = S.qs; const c = S.client;
@@ -530,10 +545,28 @@ async function issues() {
     <span style="flex-basis:100%"></span>
     ${toggle('open_only', 'Still open')} ${toggle('needs_team_input', 'Needs team input')} ${toggle('overdue', 'Overdue (7+ days)')} ${toggle('regressed', 'Regressed')}
   </form></search></section>
-  <section class="panel">${issueTable(r.issues, !c, 'Matching issues')}</section></div>`;
+  <section class="panel">
+    <div class="row bulk" style="align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:8px"><label class="row" style="gap:6px;align-items:center"><input type="checkbox" id="pick-all" aria-label="Select every issue in this list"> Select all</label><span id="pick-n" class="def" style="margin:0">0 selected</span><button type="button" class="btn lime" id="agenda-bulk" disabled>Add selected to this week's agenda</button><span class="def" style="margin:0">Each issue goes onto its own client's agenda for the current week.</span></div>
+    ${issueTable(r.issues, !c, 'Matching issues', true)}</section></div>`;
 }
 function bindIssues() {
   const base = S.client ? `#/client/${slug(S.client)}/issues` : '#/issues';
+  const picks = () => [...document.querySelectorAll('input.pick')];
+  const chosen = () => picks().filter((p) => p.checked).map((p) => ({ key: p.dataset.key, client: p.dataset.client }));
+  const sync = () => { const n = chosen().length; const all = picks().length; $('#pick-n').textContent = `${n} selected`; $('#agenda-bulk').disabled = n === 0; $('#pick-all').checked = all > 0 && n === all; $('#pick-all').indeterminate = n > 0 && n < all; };
+  picks().forEach((p) => p.onchange = sync);
+  $('#pick-all').onchange = () => { picks().forEach((p) => p.checked = $('#pick-all').checked); sync(); };
+  $('#agenda-bulk').onclick = async () => {
+    const items = chosen(); if (!items.length) return;
+    $('#agenda-bulk').disabled = true;
+    try { const n = await addToAgenda(items); toast(`Added ${plural(n, 'issue')} to this week's agenda`); render(false); }
+    catch (err) { toast('Not added to the agenda: ' + err.message, true); sync(); }
+  };
+  document.querySelectorAll('button[data-agenda]').forEach((b) => b.onclick = async () => {
+    b.disabled = true;
+    try { await addToAgenda([{ key: b.dataset.agenda, client: b.dataset.client }]); toast("Added to this week's agenda"); render(false); }
+    catch (err) { b.disabled = false; toast('Not added to the agenda: ' + err.message, true); }
+  });
   $('#filters').onsubmit = (e) => { e.preventDefault(); const p = new URLSearchParams(S.qs); document.querySelectorAll('#filters [data-f]').forEach((s) => { if (s.value) p.set(s.dataset.f, s.value); else p.delete(s.dataset.f); }); const qv = $('#q').value.trim(); if (qv) p.set('q', qv); else p.delete('q'); location.hash = base + (p.toString() ? '?' + p.toString() : ''); };
   document.querySelectorAll('#filters [data-t]').forEach((b) => b.onclick = () => { const p = new URLSearchParams(S.qs); if (p.get(b.dataset.t) === 'true') p.delete(b.dataset.t); else p.set(b.dataset.t, 'true'); S.refocus = `[data-t="${b.dataset.t}"]`; location.hash = base + '?' + p.toString(); });
 }

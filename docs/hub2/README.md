@@ -282,3 +282,20 @@ with the doc's prompt lines under each. `hub2/agenda.py`:
   copy and the live hub all use it (`agenda_line` is on the issue detail and in the share snapshot).
 - Dates are written 12/7 like the docs; the client is named the short way (UChicago, Cottage, Adventist, UCSF).
 - Sections keep their keys, so saved sections from before still show; `new_tactics` was folded into launching.
+
+### The client's internal status sheet as a source (2026-12-08)
+
+`config/sources.yaml` → client → `status_sheet` names the tracker tab (UChicago: INTERNAL UCM Status Sheet, Performance
+Marketing). The hub reads a pulled copy at `data/live/status_sheets/<name>.raw.json`: the Sheets API values for the tab
+(`get_values` on the range in the config) wrapped as `{client, spreadsheet_id, title, tab, range, pulled_at, values}`.
+`hub2/status_sheet.py` finds the header row, carries program area, project number and name down, keeps the sheet's row
+numbers and column letters (so a bullet cites "Performance Marketing F26:G26"), and:
+
+- campaign rows (program area with "campaign", status In-Market / In Progress / Forecasted / w/ client / At Risk; not
+  On Hold, Pending, Completed, and not recos, memos or budgets) become launching bullets next to what the traffic
+  sheet has for the matched campaigns, or ending bullets when the next steps mention a pause or end with a date;
+- a row about a campaign the traffic sheet already drafted is appended to that bullet as "Status sheet: …";
+- matching needs the whole campaign name, or two shared words; one generic word (Cancer, Ortho, Joint) never matches;
+- Reporting rows in progress (dashboard, logins, OKR, monthly report) become Data or dashboard flags bullets.
+
+Refresh: re-pull the tab with the Sheets connector, rewrite the raw file, run. Nothing is written to the sheet.

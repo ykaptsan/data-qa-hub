@@ -35,6 +35,7 @@ class Data:
     facts_refresh: dict = field(default_factory=dict)      # data_source -> {last_load, last_date, ...}
     sheet_refresh: dict = field(default_factory=dict)      # {load_status, finished_at, sheets: [...]}
     sisense: dict = field(default_factory=dict)            # {last_build: {...}, tieout: {...}} when available
+    status_sheets: list[dict] = field(default_factory=list)   # parsed internal status sheets (hub2.status_sheet), per client
     missing: list[str] = field(default_factory=list)       # datasets that could not be read
     synthetic: bool = False
 
@@ -51,6 +52,7 @@ class Data:
         d.weekly_kpi = [{**k, "client": client} for k in self.weekly_kpi if k.get("client") in (client, *dcs)]
         d.loader_issues = [i for i in self.loader_issues if i.get("client") == client]
         d.lead_utms = [u for u in self.lead_utms if u.get("client") == client]
+        d.status_sheets = [s for s in self.status_sheets if s.get("client") == client]
         return d
 
 
@@ -88,6 +90,12 @@ def load_dir(path: Path | str, as_of: date | None = None, synthetic: bool = Fals
     sis = _read_json(p / "sisense_status.json")
     if sis:
         d.sisense.update(sis)
+    # internal status sheets (project trackers), one raw pull per file; optional, never 'missing'
+    for f in sorted((p / "status_sheets").glob("*.raw.json")) if (p / "status_sheets").is_dir() else []:
+        raw = _read_json(f)
+        if raw and raw.get("client"):
+            from .status_sheet import parse
+            d.status_sheets.append(parse(raw))
     return d
 
 

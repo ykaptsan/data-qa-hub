@@ -59,6 +59,12 @@ clients:
       - {id: 1m2-thmC3mz-WTKVcv4mNbOQdZ5L3702n9ML1SpsGAvs, label: Doximity external, kind: PARTNER, partner: Doximity, loaded: false}
       - {id: 1crrgIh55n5QPBlOL_5HYUuIE8z21m1HXdXISqmExBhU, label: Medscape external, kind: PARTNER, partner: Medscape, loaded: false}
       - {id: 1kbqNXIC5knLmtx2EZHnfog_cbcVqDwg6tUcKQUMCX_Y, label: BPD + UCM tracker, kind: INTERNAL, loaded: false}
+    status_sheet:                                     # internal project tracker the agenda drafts read (Yaniv, 2026-12-08); pulled by hand, see docs/hub2/README.md
+      id: 1YNDtATYJ3GNB1AepG2VF0pApuxfuvXX_xE5uFtfQ558
+      title: INTERNAL UCM Status Sheet
+      tab: Performance Marketing
+      range: "'Performance Marketing'!A1:N200"
+      file: data/live/status_sheets/ucm_performance_marketing.raw.json
     dashboards:
       - {id: 6a68db0de57060681f276f30, label: UChicago Campaign Trend DB}   # confirmed by Yaniv 2026-11-11
 

@@ -216,6 +216,21 @@ def prefill(data_client, client: str, week: date, issues: list[dict] | None = No
         if last_end and start <= last_end <= end10:
             chans = sorted({r.get("channel") or "" for r in rows if parse_date(r.get("end_date")) == last_end})
             ending.append(f"{camp}: {', '.join(c for c in chans if c) or 'the campaign'} ends {md(last_end)} ({len(rows)} ad{'s' if len(rows) != 1 else ''} on the sheet). Is that still the plan?" + sources(rows))
+    # The client's internal status sheet, where the hub has a pull of it: campaign rows next to what the traffic sheet
+    # shows, and reporting rows for the DS&A flags. A status row about a campaign the sheet already drafted is appended
+    # to that bullet instead of becoming a second one.
+    status_flags: list[str] = []
+    for sheet in getattr(data_client, "status_sheets", None) or []:
+        from .status_sheet import bullet as status_bullet, draft as status_draft
+        sd = status_draft(sheet, ads, week, today)
+        for section, target in (("launching", launching), ("ending", ending)):
+            for e in sd[section]:
+                hit = next((n for n, b in enumerate(target) if any(b.startswith(c + ":") for c in e["camps"])), None)
+                if hit is not None:   # the sheet already drafted this campaign: add what the status sheet says to that bullet
+                    target[hit] = target[hit].rstrip() + f" Status sheet: {e['said'].replace('the status sheet says ', '', 1)}." + (f" {e['ask']}" if e.get("ask") else "") + f" (Source: {e['sources']}.)"
+                else:
+                    target.append(status_bullet(e))
+        status_flags.extend(status_bullet(e) for e in sd["flags"])
     out = {
         "launching": _bullets(launching, "Nothing on the sheet launches in the next 30 days. Is anything penciled in that isn't on the sheet yet?"),
         "rotations": _bullets(rotations, "Do we have any creative rotations coming up across campaigns?"),
@@ -266,6 +281,7 @@ def prefill(data_client, client: str, week: date, issues: list[dict] | None = No
     lb = (sis.get("last_build") or {}) if isinstance(sis, dict) else {}
     if isinstance(lb, dict) and (lb.get("finished_at") or lb.get("last_build")):
         flags.append(f"Sisense cube last built {str(lb.get('finished_at') or lb.get('last_build'))[:16].replace('T', ' ')} UTC. (Source: Sisense build log.)")
+    flags.extend(status_flags)
     out["flags"] = "\n".join(f"- {x}" for x in flags)
 
     # Team input needed: open issues the hub marked as needing the team

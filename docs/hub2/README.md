@@ -309,7 +309,13 @@ click asks the viewer to allow it). The local site has no Google access and says
 
 How it writes: the Docs API cannot create a tab, so the person duplicates the Agenda Template tab and names it with the
 meeting date ("December 7th, 2026"). The hub reads the doc, picks the tab whose date falls in the agenda's week, finds
-each prompt line ("Campaigns launching in the next 30 days:") and inserts the section's lines into the empty bullet under
-it (after the last bullet when some are already written; as new bullets when there is none), then fills "Client [ ]"
-and "Meeting date [ ]". Inserts go in descending index order in one batchUpdate so nothing shifts. Flags are written as
-one bullet each with the latest note and status inline. `doc_lines` on the agenda payload is what gets written.
+each prompt line ("Campaigns launching in the next 30 days:") and writes the section's lines as bullets under it, then
+fills "Client [ ]" and "Meeting date" (from the tab's name, since Cottage meets on Tuesday and the hub's week starts
+Monday). Since 2026-12-08 (Yaniv: "delete the bullets from the previous week if I have to duplicate it myself") the
+write is a replace, not an append: under every prompt the hub knows, a bullet whose text also appears in any
+earlier-dated tab is deleted as carried over, a bullet written fresh this week stays, and a hub line that is already
+there is not written twice, so a second click changes nothing. When everything under a prompt goes, one bullet is kept
+and emptied (its newline carries the bullet formatting) and the lines are written into it. Edits go in descending index
+order in one batchUpdate so nothing shifts. Flags are written as one bullet each with the latest note and status inline.
+`doc_lines` on the agenda payload is what gets written. Tested on a throwaway copy of the Cottage doc each time the
+logic changed (the copy is trashed afterwards).

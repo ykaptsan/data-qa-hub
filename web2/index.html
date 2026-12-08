@@ -730,39 +730,60 @@ async function addToDoc(a) {
   const meet = new Date(a.meeting_date + 'T00:00:00Z'); const wanted = `${MONTHS[meet.getUTCMonth()]} ${ordinal(meet.getUTCDate())}, ${meet.getUTCFullYear()}`;
   if (!tab) throw new Error(`No tab for the week of ${esc(a.week)} in the doc yet. In the doc, right-click the Agenda Template tab → Duplicate, rename it "${esc(wanted)}" (any date in that week works), then click Add to doc again. The Docs API cannot create tabs. Open the doc: ${docUrl}`);
   const tabId = tab.tabProperties.tabId;
+  const mdate = tabDate(tab.tabProperties.title) || meet;   // the tab is named with the meeting date (Cottage meets Tuesday, the hub's week starts Monday)
   const body = ((tab.documentTab || {}).body || {}).content || [];
   const paras = body.filter((el) => el.paragraph).map((el) => ({ start: el.startIndex, end: el.endIndex, text: (el.paragraph.elements || []).map((x) => (x.textRun || {}).content || '').join('').replace(/\n$/, ''), bullet: !!el.paragraph.bullet }));
   const norm = (s) => String(s || '').toLowerCase().replace(/[:\s]+$/, '').replace(/\s+/g, ' ').trim();
-  const requests = []; let filled = 0, skipped = [];
-  for (const sec of a.doc_lines || []) {
-    if (!sec.lines || !sec.lines.length) continue;
-    const pi = paras.findIndex((p) => norm(p.text) === norm(sec.heading));
-    if (pi < 0) { skipped.push(sec.heading); continue; }
-    let last = pi; while (last + 1 < paras.length && paras[last + 1].bullet) last++;
-    const target = paras[last];
-    const text = sec.lines.join('\n');
-    if (last === pi) {            // no bullet paragraph under the prompt: add lines after it and make them bullets
-      requests.push({ insertText: { text: '\n' + text, location: { index: target.end - 1, tabId } } });
-      requests.push({ createParagraphBullets: { range: { startIndex: target.end, endIndex: target.end + text.length, tabId }, bulletPreset: 'BULLET_DISC_CIRCLE_SQUARE' } });
-    } else if (!target.text.trim()) {   // the template's empty bullet
-      requests.push({ insertText: { text, location: { index: target.end - 1, tabId } } });
-    } else {                       // bullets already written: add after the last one
-      requests.push({ insertText: { text: '\n' + text, location: { index: target.end - 1, tabId } } });
-    }
-    filled++;
+  // Under every prompt the hub knows: bullets carried over from an earlier week's tab (the person duplicated last week's
+  // tab instead of the template) are deleted, bullets written fresh this week stay, and lines already there are not
+  // written twice. Yaniv, 2026-12-08: "delete the bullets from the previous week if I have to duplicate it myself".
+  const paraList = (t) => (((t.documentTab || {}).body || {}).content || []).filter((el) => el.paragraph);
+  const paraText = (el) => (el.paragraph.elements || []).map((x) => (x.textRun || {}).content || '').join('').replace(/\n$/, '');
+  const prev = new Set();
+  for (const t of tabs) {
+    if (t === tab) continue;
+    const d = tabDate(t.tabProperties && t.tabProperties.title);
+    if (d && d >= wk) continue;        // only earlier weeks (and the template, whose bullets are empty) count as carried over
+    for (const el of paraList(t)) if (el.paragraph.bullet) { const x = norm(paraText(el)); if (x) prev.add(x); }
   }
-  if (!filled) throw new Error('Nothing to write: every section is empty.');
-  // later indices first, so earlier inserts do not shift the ones still to come; the replacements go last (they shift text)
-  const idx = (r) => r.insertText ? r.insertText.location.index : (r.createParagraphBullets ? r.createParagraphBullets.range.startIndex : -1);
-  const groupsOf = []; for (let i = 0; i < requests.length; i++) { if (requests[i].insertText) groupsOf.push(requests[i + 1] && requests[i + 1].createParagraphBullets ? [requests[i], requests[++i]] : [requests[i]]); }
-  groupsOf.sort((x, y) => idx(y[0]) - idx(x[0]));
-  const ordered = groupsOf.flat();
+  const reqs = []; let filled = 0, cleared = 0, skipped = [];
+  for (const sec of a.doc_lines || []) {
+    const pi = paras.findIndex((p) => norm(p.text) === norm(sec.heading));
+    if (pi < 0) { if ((sec.lines || []).length) skipped.push(sec.heading); continue; }
+    let last = pi; while (last + 1 < paras.length && paras[last + 1].bullet) last++;
+    const under = paras.slice(pi + 1, last + 1);
+    const stale = under.filter((p) => !p.text.trim() || prev.has(norm(p.text)));
+    const kept = under.filter((p) => !stale.includes(p));
+    const have = new Set(kept.map((p) => norm(p.text)));
+    const lines = (sec.lines || []).filter((l) => !have.has(norm(l)));
+    const text = lines.join('\n');
+    if (stale.some((p) => p.text.trim())) cleared++;
+    if (!under.length) {           // no bullet paragraph under the prompt: add lines after it and make them bullets
+      if (!lines.length) continue;
+      const at = paras[pi].end - 1;
+      reqs.push({ at, ord: 1, r: { insertText: { text: '\n' + text, location: { index: at, tabId } } } });
+      reqs.push({ at, ord: 2, r: { createParagraphBullets: { range: { startIndex: at + 1, endIndex: at + 1 + text.length, tabId }, bulletPreset: 'BULLET_DISC_CIRCLE_SQUARE' } } });
+    } else if (!kept.length) {     // everything under the prompt goes: keep one bullet, emptied (its newline keeps the bullet), and write into it
+      const first = under[0], tail = under[under.length - 1];
+      if (under.length > 1 || first.text.trim()) reqs.push({ at: first.start, ord: 0, r: { deleteContentRange: { range: { startIndex: first.start, endIndex: tail.end - 1, tabId } } } });
+      if (lines.length) reqs.push({ at: first.start, ord: 1, r: { insertText: { text, location: { index: first.start, tabId } } } });
+    } else {                       // some bullets stay: drop the stale ones whole, add the new lines after the last kept bullet
+      for (const p of stale) reqs.push({ at: p.start, ord: 0, r: { deleteContentRange: { range: { startIndex: p.start, endIndex: p.end, tabId } } } });
+      const lastKept = kept[kept.length - 1];
+      if (lines.length) reqs.push({ at: lastKept.end - 1, ord: 1, r: { insertText: { text: '\n' + text, location: { index: lastKept.end - 1, tabId } } } });
+    }
+    if (lines.length) filled++;
+  }
+  if (!filled && !cleared) throw new Error('Nothing to write: every section is empty or already in the doc.');
+  // later indices first, so earlier edits do not shift the ones still to come; the replacements go last (they shift text)
+  reqs.sort((x, y) => (y.at - x.at) || (x.ord - y.ord));
+  const ordered = reqs.map((x) => x.r);
   ordered.push({ replaceAllText: { containsText: { text: 'Client( or market)? \\[ \\]', matchCase: false, searchByRegex: true }, replaceText: `Client: ${a.client_short || a.client}`, tabsCriteria: { tabIds: [tabId] } } });
-  ordered.push({ replaceAllText: { containsText: { text: 'Meeting date \\[ \\]', matchCase: false, searchByRegex: true }, replaceText: `Meeting date: ${meet.getUTCMonth() + 1}/${meet.getUTCDate()}/${meet.getUTCFullYear()}`, tabsCriteria: { tabIds: [tabId] } } });
+  ordered.push({ replaceAllText: { containsText: { text: 'Meeting date:? ?(\\[ \\]|\\d{1,2}/\\d{1,2}/\\d{4})', matchCase: false, searchByRegex: true }, replaceText: `Meeting date: ${mdate.getUTCMonth() + 1}/${mdate.getUTCDate()}/${mdate.getUTCFullYear()}`, tabsCriteria: { tabIds: [tabId] } } });
   try { await mcp.callTool('Google Docs', 'update_doc', { documentId: a.doc.id, requests: ordered }); }
   catch (e) { throw new Error(explain(e)); }
   const tabUrl = `https://docs.google.com/document/d/${encodeURIComponent(a.doc.id)}/edit?tab=${encodeURIComponent(tabId)}`;
-  return `Added ${filled} section${filled === 1 ? '' : 's'} to the "${esc(tab.tabProperties.title)}" tab. <a href="${tabUrl}" target="_blank" rel="noopener noreferrer">Open the tab</a>.${skipped.length ? ` Not found in that tab: ${esc(skipped.join(', '))}.` : ''}`;
+  return `Wrote ${filled} section${filled === 1 ? '' : 's'} to the "${esc(tab.tabProperties.title)}" tab${cleared ? `, removing last week's bullets under ${cleared} prompt${cleared === 1 ? '' : 's'}` : ''}. <a href="${tabUrl}" target="_blank" rel="noopener noreferrer">Open the tab</a>.${skipped.length ? ` Not found in that tab: ${esc(skipped.join(', '))}.` : ''}`;
 }
 
 /* ---------------- key: what the codes mean ---------------- */

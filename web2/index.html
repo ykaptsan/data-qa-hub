@@ -783,7 +783,8 @@ async function addToDoc(a) {
   try { await mcp.callTool('Google Docs', 'update_doc', { documentId: a.doc.id, requests: ordered }); }
   catch (e) { throw new Error(explain(e)); }
   const tabUrl = `https://docs.google.com/document/d/${encodeURIComponent(a.doc.id)}/edit?tab=${encodeURIComponent(tabId)}`;
-  return `Wrote ${filled} section${filled === 1 ? '' : 's'} to the "${esc(tab.tabProperties.title)}" tab${cleared ? `, removing last week's bullets under ${cleared} prompt${cleared === 1 ? '' : 's'}` : ''}. <a href="${tabUrl}" target="_blank" rel="noopener noreferrer">Open the tab</a>.${skipped.length ? ` Not found in that tab: ${esc(skipped.join(', '))}.` : ''}`;
+  const wrote = filled ? `Wrote ${filled} section${filled === 1 ? '' : 's'} to` : 'Every hub line was already in';
+  return `${wrote} the "${esc(tab.tabProperties.title)}" tab${cleared ? `; removed last week's bullets under ${cleared} prompt${cleared === 1 ? '' : 's'}` : ''}. <a href="${tabUrl}" target="_blank" rel="noopener noreferrer">Open the tab</a>.${skipped.length ? ` Not found in that tab: ${esc(skipped.join(', '))}.` : ''}`;
 }
 
 /* ---------------- key: what the codes mean ---------------- */

@@ -108,6 +108,10 @@ def main() -> int:
     nc = "FBStatic_COT_CA_SB_NA_DemoHeart_NoBsNoData_1200x1200_LearnMore_NA_ENG"
     ads.append(ad(24, nc, "Meta", "Demo Heart", "No Bs No Data", D(6), bs=""))             # Buyer Status blank and nothing delivered (NK-NO-DELIVERY, ask Media and AM)
     facts.append(fk(nc, creative="No Bs No Data", campaign="Demo Heart"))
+    for sz in ("300x250", "728x90", "160x600"):                                           # 13b. one sheet row, three sizes, none delivering: one grouped flag
+        nc = f"Display_COT_CA_SB_NA_DemoHeart_Trio_{sz}_NA_NA_ENG"
+        ads.append(ad(25, nc, "Programmatic Display", "Demo Heart", "Trio", D(20)))
+        facts.append(fk(nc, creative="Trio", campaign="Demo Heart"))
     # 14. creative rotation: new creative inside a running campaign in the next 30 days (agenda prefill) and a launch
     nc = "FBStatic_COT_CA_SB_NA_DemoHeart_NextWave_1200x1200_LearnMore_NA_ENG"
     ads.append(ad(19, nc, "Meta", "Demo Heart", "Next Wave", (AS_OF + timedelta(days=9)).isoformat(), state="SCHEDULED", bs="Pending", dc=None))

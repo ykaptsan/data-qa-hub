@@ -101,6 +101,8 @@ def agenda_line(i: dict) -> str:
     ev = i.get("evidence") or {}
     P = i.get("plain") or {}
     where = (i.get("where") or {}).get("text") or ""
+    if ev.get("sizes") and (i.get("grain") or {}).get("group") == "sizes":
+        where = f"{where} ({len(ev['sizes'])} sizes: {', '.join(map(str, ev['sizes']))})" if where else f"{len(ev['sizes'])} sizes"
     lead = f"{where}: " if where else ""
     code = i.get("check") or ""
     lk = (ev.get("lookalikes") or [{}])[0] if ev.get("lookalikes") else None

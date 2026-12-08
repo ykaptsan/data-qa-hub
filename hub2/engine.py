@@ -8,7 +8,7 @@ import time
 import uuid
 from datetime import date, datetime, timezone
 
-from . import config, rules
+from . import config, grouping, rules
 from .ingest import Data, load
 from .store import Store
 
@@ -115,6 +115,7 @@ def run_client(store: Store, data: Data, client: str, today: date | None = None,
                 coverage[code] = {**sub, "findings": sum(1 for f in fs if f.check == code)}
             coverage[prefix] = cov
             findings += fs
+        findings = grouping.group_by_sheet_row(findings, d)   # one flag per sheet cell when the sizes broke the same way
         refresh_rows = [{"source": s, "kind": "delivery", "last_load": r.get("last_load"), "last_date": r.get("last_date"), "status": "ok", "detail": r}
                         for s, r in sorted(d.facts_refresh.items())]
         refresh_rows += [{"source": s.get("label"), "kind": "sheet", "last_load": (d.sheet_refresh or {}).get("finished_at"), "last_date": s.get("sheet_modified_at"),

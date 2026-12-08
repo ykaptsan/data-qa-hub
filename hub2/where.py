@@ -56,7 +56,7 @@ def creative_of(client: str, naming_key: str | None, campaign: str = "") -> str:
     pos = CREATIVE_POS.get(config.client_spec_key(client), 7)
     toks = [parts[pos - 1] if len(parts) >= pos else "", parts[pos] if len(parts) > pos else ""]
     camp = re.sub(r"[^a-z0-9]", "", (campaign or "").lower())
-    out = [t for t in toks if t and t.upper() != "NA" and re.sub(r"[^a-z0-9]", "", t.lower()) != camp]
+    out = [t for t in toks if t and t.upper() != "NA" and t != "*" and re.sub(r"[^a-z0-9]", "", t.lower()) != camp]
     return " ".join(out)
 
 

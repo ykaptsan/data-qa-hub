@@ -300,6 +300,16 @@ numbers and column letters (so a bullet cites "Performance Marketing F26:G26"), 
 
 Refresh: re-pull the tab with the Sheets connector, rewrite the raw file, run. Nothing is written to the sheet.
 
+### One flag per sheet cell (2026-12-08)
+
+Yaniv: the sizes of one creative sit in one traffic-sheet cell, so they do not need separate flags. `hub2/grouping.py`
+runs on every rule's findings before reconciling: when a naming key sits on exactly one sheet row and that row's keys
+differ in exactly one token (the size or duration), findings with the same check, state, severity and title merge
+into one issue. Its key is the naming key with that token replaced by "*", computed from every key on the row, so it
+is stable however many sizes are failing on a given day. The grouped issue carries `sizes`, `count`, `members`,
+summed impressions and the union of rows; the text says "the 6 Display ReTargeting ads in ... (970x250, ..., one sheet
+row)". Per-size issues that existed before the change go to "no longer detected" and the grouped one starts Open.
+
 ### Buyer Status blank (2026-12-08)
 
 Yaniv: a launched row whose Buyer Status cell is blank means Media did not update the traffic sheet, so the sheet

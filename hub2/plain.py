@@ -48,6 +48,10 @@ def _name(i: dict) -> str:
 def _ad(i: dict) -> str:
     """'the Meta ad in Virtual Care' style handle, without the long name."""
     p, c = i.get("platform") or "", i.get("campaign") or ""
+    sizes = (i.get("evidence") or {}).get("sizes") if (i.get("grain") or {}).get("group") == "sizes" else None
+    if sizes:
+        n = len(sizes)
+        return f"the {n} {p} ads in {c}".replace("  ", " ") + f" ({', '.join(sizes)}, one sheet row)" if (p or c) else f"these {n} ads ({', '.join(sizes)}, one sheet row)"
     if p and c:
         return f"the {p} ad in {c}"
     if p:
@@ -62,6 +66,8 @@ def _facts(i: dict) -> list[list[str]]:
     f = []
     if _name(i) != "this ad":
         f.append(["Ad name", _name(i)])
+    if ev.get("sizes") and (i.get("grain") or {}).get("group") == "sizes":
+        f.append(["Sizes on this sheet row", ", ".join(map(str, ev["sizes"]))])
     for key, label, fn in (("launch_date", "Launch date", _d), ("end_date", "End date", _d), ("first_delivery", "First delivery", _d),
                            ("last_delivery", "Last delivery", _d), ("impressions", "Impressions in flight", _n),
                            ("impressions_last_7d", "Impressions, last 7 days", _n), ("buyer_status", "Buyer Status on the sheet", str),

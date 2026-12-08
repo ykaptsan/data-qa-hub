@@ -127,5 +127,5 @@ def test_issue_list_puts_failing_first_and_no_longer_detected_last(tmp_path):
     st.start_run("r2", "Cottage Health", "fixture", AS_OF.isoformat())
     st.reconcile("r2", "Cottage Health", [fnd(key="still-failing"), fnd(key="verified"), fnd(key="new-warning", sev="warning")], {"NK": {"complete": True}})
     keys = [i["grain"]["naming_key"] for i in st.issues(["Cottage Health"])]
-    # still failing (client-visible before warning), then the fixed one, then Verified last even though it is still detected
-    assert keys == ["still-failing", "new-warning", "old-fixed", "verified"]
+    # severity blocks first (all client-visible, then warning); inside a block: still failing, then no longer detected, Verified last
+    assert keys == ["still-failing", "old-fixed", "verified", "new-warning"]

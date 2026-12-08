@@ -24,6 +24,7 @@ try { document.querySelector('meta[name="color-scheme"]').content = localStorage
   --pass: light-dark(#3d7a10, #8fd44a); --pass-bg: light-dark(#e2f3cb, #1d3314);
   --fail: light-dark(#b33a2b, #f28b80); --fail-ink: light-dark(#fff, #1a0e0c); --fail-bg: light-dark(#fdecea, #3a1a17); --fail-dot: light-dark(#e34935, #f28b80);
   --warn: light-dark(#8f560a, #e8b45c); --warn-bg: light-dark(#fff4e0, #33260e); --warn-dot: light-dark(#f5a623, #e8b45c);
+  --int: light-dark(#1f4d8f, #9cc0f5); --int-bg: light-dark(#e4eefb, #152640); --int-dot: light-dark(#3a76c9, #9cc0f5);   /* Internal severity: blue, so it never reads as Warning (Yaniv, 2026-12-08) */
   --na: light-dark(#5b6472, #9b9db0); --na-bg: light-dark(#e9ecf0, #252b38); --na-dot: light-dark(#9bb1bc, #9b9db0);
   --pend: light-dark(#1c5fa8, #8fbdf0); --pend-bg: light-dark(#e0ecf9, #172a40); --pend-dot: light-dark(#3b82f6, #8fbdf0);
   --ready: light-dark(#5b3fa6, #c4b0f0); --ready-bg: light-dark(#ece6fa, #2a2144);
@@ -117,9 +118,9 @@ main { min-width: 0; padding-bottom: 60px; }
 /* issue cards (B) */
 .icards { display: grid; gap: 10px; }
 .icard { text-decoration: none; color: inherit; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 14px; align-items: center; padding: 12px 14px; border-radius: var(--r); background: var(--accent-soft); min-height: 64px; }
-.icard.cv { background: var(--fail-bg); } .icard.in { background: var(--warn-bg); }
+.icard.cv { background: var(--fail-bg); } .icard.in { background: var(--int-bg); }
 .icard .glyph { width: 40px; height: 40px; border-radius: 12px; background: var(--accent); color: var(--accent-ink); display: inline-flex; align-items: center; justify-content: center; font: 900 12px/1 var(--f-mono); letter-spacing: .02em; flex: none; }
-.icard.cv .glyph { background: var(--fail); color: var(--fail-ink); } .icard.in .glyph { background: var(--warn-dot); color: #07284c; }
+.icard.cv .glyph { background: var(--fail); color: var(--fail-ink); } .icard.in .glyph { background: var(--int-dot); color: #fff; }
 .icard b { font-size: 15px; line-height: 1.3; display: block; }
 .icard small { font-size: 12.5px; color: var(--muted); display: block; margin-top: 2px; }
 .icard .st { font-size: 12px; font-weight: 700; background: var(--surface); padding: 6px 12px; border-radius: 999px; white-space: nowrap; }
@@ -184,7 +185,7 @@ tbody td:first-child a { white-space: normal; display: inline-block; max-width: 
   td[data-label]::before { content: attr(data-label) ": "; font-weight: 700; color: var(--muted); font-size: 12px; }
 }
 .pill { font-size: 12px; font-weight: 700; padding: 2px 9px; border-radius: 999px; background: var(--na-bg); color: var(--na); white-space: nowrap; display: inline-block; }
-.pill.fail { background: var(--fail); color: var(--fail-ink); } .pill.cv { background: var(--fail-bg); color: var(--fail); } .pill.in { background: var(--warn-bg); color: var(--warn); }
+.pill.fail { background: var(--fail); color: var(--fail-ink); } .pill.cv { background: var(--fail-bg); color: var(--fail); } .pill.in { background: var(--int-bg); color: var(--int); }
 .pill.pend { background: var(--pend-bg); color: var(--pend); } .pill.pass { background: var(--pass-bg); color: var(--pass); } .pill.warn { background: var(--warn-bg); color: var(--warn); }
 .pill.st { background: var(--accent-soft); color: var(--ink); } .pill.reg { background: var(--fail); color: var(--fail-ink); } .pill.lk { background: var(--warn-bg); color: var(--warn); }
 .lk-names { display: grid; gap: 6px; margin-top: 8px; font-family: var(--f-mono); font-size: 12.5px; word-break: break-all; } .lk-names .lbl { font-family: var(--f-body); font-size: 12px; color: var(--muted); display: block; }

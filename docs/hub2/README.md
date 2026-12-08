@@ -308,7 +308,10 @@ differ in exactly one token (the size or duration), findings with the same check
 into one issue. Its key is the naming key with that token replaced by "*", computed from every key on the row, so it
 is stable however many sizes are failing on a given day. The grouped issue carries `sizes`, `count`, `members`,
 summed impressions and the union of rows; the text says "the 6 Display ReTargeting ads in ... (970x250, ..., one sheet
-row)". Per-size issues that existed before the change go to "no longer detected" and the grouped one starts Open.
+row)". Per-size issues that existed before the change go to "no longer detected". `scripts/hub2_carry_over_sizes.py`
+carried their statuses, owners and notes onto the grouped issues once (SQLite with --apply, the live hub through the
+batch files it writes for the ArtifactData tool); identical changes made on several sizes became one event naming them.
+The live page shows an event once even when a refresh copied it into SQLite as well.
 
 ### Buyer Status blank (2026-12-08)
 

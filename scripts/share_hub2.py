@@ -117,6 +117,9 @@ async function issueDetail(key) {
   if (HUB.db) {
     try { const q = await HUB.db.collection('events').where('issue_key', '==', key).get(); q.docs.forEach((x) => { if (x.exists) events.push({ ...x.data(), _id: x.id }); }); } catch (e) { HUB.err = e.code || 'unavailable'; }
   }
+  // the same note or change can sit in both the snapshot (copied down into SQLite by a refresh) and the database: show it once, the database copy first
+  const sig = (e) => [e.kind, e.note || '', e.to_value || '', e.from_value || ''].join('|'); const seen = new Set();
+  events = events.filter((e) => !!e._id).concat(events.filter((e) => !e._id)).filter((e) => { const k = sig(e); if (seen.has(k)) return false; seen.add(k); return true; });
   const ps = await names(events.map((e) => e.actor_id));
   events = events.map((e) => e.actor_id ? { ...e, actor: (ps[e.actor_id] && ps[e.actor_id].name) || 'Someone' } : e).sort((a, b) => String(a.ts).localeCompare(String(b.ts)));
   return { ...i, events, status: d ? d.status ?? i.status : i.status };

@@ -164,10 +164,16 @@ async function agendaView(client, week) {
   const items = d.items ? d.items : base.items;
   const issues = [];
   for (const it of items) { const i = SNAP.issues.find((x) => x.issue_key === it.issue_key); if (i) { const full = await issueDetail(i.issue_key); issues.push({ ...full, latest_note: latestNote(full.events) }); } }
-  const line = (i) => ((i.where && i.where.text) ? i.where.text + ': ' : '') + ((i.plain && i.plain.title) || i.title);
+  const line = (i) => i.agenda_line || (((i.where && i.where.text) ? i.where.text + ': ' : '') + ((i.plain && i.plain.title) || i.title));
+  const mdd = (s) => { const x = String(s || '').slice(0, 10); const m = x.match(/^(\d{4})-(\d{2})-(\d{2})$/); return m ? `${+m[2]}/${+m[3]}` : x; };
+  const mdy = (s) => { const x = String(s || '').slice(0, 10); const m = x.match(/^(\d{4})-(\d{2})-(\d{2})$/); return m ? `${+m[2]}/${+m[3]}/${m[1]}` : x; };
   const text = {}; secs.forEach((s) => { text[s.key] = s.saved ? s.text : s.prefill; });
-  const md = ['# ' + client + ' - DS&A and Media Sync, week of ' + week, ''].concat(secs.map((s) => '## ' + s.heading + '\n' + (s.key === 'flags' && issues.length ? issues.map((i) => '- [' + i.status + '] ' + line(i) + ' (owner ' + (i.owner || 'unassigned') + ')' + (i.latest_note ? '\n  - Latest: ' + i.latest_note.note + ' (' + (i.latest_note.actor || 'someone') + ', ' + String(i.latest_note.ts || '').slice(0, 10) + ')' : '')).join('\n') + (text[s.key] ? '\n' + text[s.key] : '') : (text[s.key] || '_nothing noted_')) + '\n')).join('\n');
-  const slack = ['*' + client + ' - DS&A and Media Sync, week of ' + week + '*'].concat(secs.map((s) => '*' + s.heading + '*\n' + (s.key === 'flags' && issues.length ? issues.map((i) => '• [' + i.status + '] ' + line(i) + ' (owner ' + (i.owner || 'unassigned') + ')' + (i.latest_note ? '\n    ↳ ' + i.latest_note.note : '')).join('\n') : (text[s.key] || '-')))).join('\n\n');
+  const heads = {}; secs.forEach((s) => { heads[s.key] = s.heading; });
+  const groups = base.groups || [{ heading: 'Agenda', sections: secs.map((s) => s.key) }];
+  const flagLines = (b, sub) => issues.map((i) => b + line(i) + (i.latest_note && i.latest_note.note ? '\n' + sub + 'Latest (' + (i.latest_note.actor || 'someone') + ', ' + mdd(i.latest_note.ts) + '): ' + i.latest_note.note : '') + '\n' + sub + 'Status: ' + i.status + '; owner ' + (i.owner || 'unassigned') + '; hub issue ' + i.issue_key + '.').join('\n');
+  const title = 'Client: ' + (base.client_short || client) + '     Meeting date: ' + mdy(base.meeting_date);
+  const md = ['# DS&A and Media Sync', '## Weekly agenda', title, ''].concat(groups.map((g) => '### ' + g.heading + '\n' + g.sections.filter((k) => heads[k]).map((k) => heads[k] + ':\n' + (k === 'flags' ? (((text[k] || '').trim() ? text[k].trim() + '\n' : '') + (issues.length ? flagLines('- ', '  - ') : '- No flags brought in this week.')) : ((text[k] || '').trim() || '- '))).join('\n') + '\n')).join('\n');
+  const slack = ['*DS&A and Media Sync, ' + (base.client_short || client) + ', ' + mdy(base.meeting_date) + '*'].concat(groups.map((g) => { const blocks = g.sections.filter((k) => heads[k]).map((k) => { let body = (text[k] || '').trim(); if (k === 'flags') body = [body, issues.length ? flagLines('• ', '    ↳ ') : ''].filter(Boolean).join('\n'); return body ? '_' + heads[k] + '_\n' + body.split('- ').join('• ') : ''; }).filter(Boolean); return blocks.length ? '*' + g.heading + '*\n' + blocks.join('\n') : ''; }).filter(Boolean)).join('\n\n');
   return { ...base, sections: secs, items, issues, markdown: md, slack, version: d.version || base.version, updated_at: d.updated_at || base.updated_at };
 }
 async function writeAgenda(client, week, mutate) {
@@ -222,7 +228,7 @@ def snapshot(mode: str = "live") -> dict:
         d = j(f"/issues/{i['issue_key']}")
         obs = [{k: o.get(k) for k in ("state", "observed_at", "run_id", "observed")} for o in d.get("observations", [])]
         if d.get("events") or len(obs) > 1 or d.get("sheet_rows"):  # history, "N observations across runs", and the traffic-sheet row links
-            snap["issue"][i["issue_key"]] = {"events": d.get("events", []), "observations": obs, "sheet_rows": d.get("sheet_rows") or []}
+            snap["issue"][i["issue_key"]] = {"events": d.get("events", []), "observations": obs, "sheet_rows": d.get("sheet_rows") or [], "agenda_line": d.get("agenda_line") or ""}
     for c in me["clients"]:
         cq = c.replace(" ", "%20")
         weeks = j(f"/clients/{cq}/agenda")

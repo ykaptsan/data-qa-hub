@@ -264,3 +264,21 @@ aligned with a name on the other, the flag must say so and ask whether the two a
 - The hub never merges the two on its own: that stays `config/aliases.yaml`, approved by a person.
 - On the Dec 7 data: 7 no-delivery flags (5 Rideout Access display, 2 Cottage Julia90) and 8 unsheeted flags carry a
   look-alike. Tests: `tests/test_hub2_lookalike.py`, the fixture pair `..._SB_..._NeverDelivered` / `..._GV_...`.
+
+## The weekly agenda drafts the media sync (2026-12-08)
+
+Yaniv fills in the DS&A and Media Sync docs himself now, so the hub drafts each week's agenda in the doc's own shape
+(the UChicago agenda of December 7, 2026 is the working example): four headings, Client and market context (AMs),
+Campaign activity and optimization (Media), Traffic Sheet and dashboard QA (DS&A), Shared discussion and follow-ups,
+with the doc's prompt lines under each. `hub2/agenda.py`:
+
+- `prefill` writes one bullet per campaign launching (per channel, with the date, and a question when the launch date
+  has passed but the sheet still says it is not live), per rotation, per campaign ending; the Traffic Sheet section
+  from the hub's sheet checks (no delivery, Data Confirmation to update, delivering after end, paused but delivering,
+  not in the naming app, loader problems, last edits); Performance from the week-over-week check; the Snowflake
+  coverage line under Data or dashboard flags; Team input from issues that need the team.
+- `agenda_line(issue)` is the sentence for a flag: where to look, what the sheet says, what the data says, the question
+  for the team, then "(Sources: sheet, tab, row; Snowflake view)". The agenda page, the Markdown (Doc) copy, the Slack
+  copy and the live hub all use it (`agenda_line` is on the issue detail and in the share snapshot).
+- Dates are written 12/7 like the docs; the client is named the short way (UChicago, Cottage, Adventist, UCSF).
+- Sections keep their keys, so saved sections from before still show; `new_tactics` was folded into launching.

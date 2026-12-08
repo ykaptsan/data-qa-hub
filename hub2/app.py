@@ -152,6 +152,7 @@ def make_app(mode: str = "live", data_path: str | None = None, store: Store | No
         where.annotate(siblings, {s["issue_key"]: (s["plain"].get("title") or s["title"]) for s in siblings})
         i["where"] = next((s["where"] for s in siblings if s["issue_key"] == key), where.resolve(i))
         i["sheet_rows"] = _sheet_rows(i, data().for_client(i["client"]), store)
+        i["agenda_line"] = ag.agenda_line(i)
         return i
 
     @app.post("/api/issues/{key}")
@@ -188,20 +189,28 @@ def make_app(mode: str = "live", data_path: str | None = None, store: Store | No
         wk = ag.week_of(date.fromisoformat(week))
         a = store.agenda(client, wk.isoformat(), wk.isoformat())
         d = data().for_client(client)
-        pre = ag.prefill(d, client, wk)
+        # the drafts read the client's open issues (plain wording + where to look), the same rows the issue queue shows
+        open_rows = store.issues([client], {"open_only": True})
+        for r in open_rows:
+            r["plain"] = plain.describe(r)
+        where.annotate(open_rows, {r["issue_key"]: (r["plain"].get("title") or r["title"]) for r in open_rows})
+        pre = ag.prefill(d, client, wk, issues=open_rows)
         issues = [store.issue(it["issue_key"]) for it in a["items"]]
         issues = [{**i, "plain": plain.describe(i), "latest_note": ag.latest_note(i.get("events"))} for i in issues if i]
         for i in issues:
             i["where"] = where.resolve(i)
+            i["agenda_line"] = ag.agenda_line(i)
         secs = []
         for key, head, who, prompt in ag.SECTIONS:
             s = a["sections"].get(key)
-            secs.append({"key": key, "heading": head, "owner": who, "prompt": prompt, "prefill": pre.get(key, ""), "text": (s or {}).get("text", ""),
+            secs.append({"key": key, "heading": head, "group": ag.GROUP_OF.get(key), "owner": who, "prompt": prompt, "prefill": pre.get(key, ""), "text": (s or {}).get("text", ""),
                          "saved": s is not None, "updated_by": (s or {}).get("updated_by"), "updated_at": (s or {}).get("updated_at")})
         text = {s["key"]: (s["text"] if s["saved"] else s["prefill"]) for s in secs}
         url = next((f"https://docs.google.com/spreadsheets/d/{sh['id']}" for sh in config.sources()["clients"].get(client, {}).get("sheets", []) if sh.get("kind") == "INTERNAL"), "")
-        return {**a, "sections": secs, "issues": issues, "markdown": ag.render_markdown(client, a, text, issues, url),
-                "slack": ag.render_slack(client, a, text, issues), "share_url": f"/#/client/{_slug(client)}/agenda/{wk.isoformat()}"}
+        groups = [{"key": g, "heading": gh, "sections": keys} for g, gh, keys in ag.GROUPS]
+        return {**a, "client_short": ag.SHORT.get(client, client), "groups": groups, "sections": secs, "issues": issues,
+                "markdown": ag.render_markdown(client, a, text, issues, url), "slack": ag.render_slack(client, a, text, issues),
+                "share_url": f"/#/client/{_slug(client)}/agenda/{wk.isoformat()}"}
 
     @app.put("/api/clients/{client}/agenda/{week}/sections/{key}")
     def agenda_section(client: str, week: str, key: str, body: dict, sc: dict = Depends(scope)):

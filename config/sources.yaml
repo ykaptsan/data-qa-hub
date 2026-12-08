@@ -59,6 +59,9 @@ clients:
       - {id: 1m2-thmC3mz-WTKVcv4mNbOQdZ5L3702n9ML1SpsGAvs, label: Doximity external, kind: PARTNER, partner: Doximity, loaded: false}
       - {id: 1crrgIh55n5QPBlOL_5HYUuIE8z21m1HXdXISqmExBhU, label: Medscape external, kind: PARTNER, partner: Medscape, loaded: false}
       - {id: 1kbqNXIC5knLmtx2EZHnfog_cbcVqDwg6tUcKQUMCX_Y, label: BPD + UCM tracker, kind: INTERNAL, loaded: false}
+    sync_doc:                                         # the DS&A and Media Sync doc "Add to doc" writes into (Yaniv, 2026-12-08); one tab per meeting, duplicated from the Agenda Template tab
+      id: 1xn9PKUn1MwEOIYh_ogcOugvAiTviSnpXbUm7wV4Cf7k
+      title: UChicago DS&A and Media Sync — Weekly Agenda
     status_sheet:                                     # internal project tracker the agenda drafts read (Yaniv, 2026-12-08); pulled by hand, see docs/hub2/README.md
       id: 1YNDtATYJ3GNB1AepG2VF0pApuxfuvXX_xE5uFtfQ558
       title: INTERNAL UCM Status Sheet
@@ -75,6 +78,9 @@ clients:
       - {id: 1kzPIcxwpuMW7SQXox5Rpn2XXspJw_65dAyDeIN-u-Nw, label: 2026 tracker, kind: INTERNAL, loaded: true}
       - {id: 1zwg3w3y4TcvXkO_7jt-SUbsYlyQY_GGJcp-gc7K9eMQ, label: Cadent external, kind: PARTNER, partner: Cadent, loaded: true}
       - {id: 1g7cEFiCvB9SVeNw71AjWZFuLwIK-xI9QarUxNQok96g, label: Audio external, kind: PARTNER, partner: Audacy, loaded: false}
+    sync_doc:                                         # the DS&A and Media Sync doc "Add to doc" writes into (Yaniv, 2026-12-08)
+      id: 1fz2EcjiAoX1gQoizVRCE97eoQTs_xqrulwpvBnh7FAM
+      title: Cottage DS&A and Media Sync — Weekly Agenda
     dashboards:
       - {id: 6a2842ace57060681f26632f, label: Cottage Campaign Trend DB}   # was unlabelled; title read from Sisense 2026-11-11
 

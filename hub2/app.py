@@ -208,9 +208,11 @@ def make_app(mode: str = "live", data_path: str | None = None, store: Store | No
         text = {s["key"]: (s["text"] if s["saved"] else s["prefill"]) for s in secs}
         url = next((f"https://docs.google.com/spreadsheets/d/{sh['id']}" for sh in config.sources()["clients"].get(client, {}).get("sheets", []) if sh.get("kind") == "INTERNAL"), "")
         groups = [{"key": g, "heading": gh, "sections": keys} for g, gh, keys in ag.GROUPS]
+        sd = config.sources()["clients"].get(client, {}).get("sync_doc") or {}
+        doc = {"id": sd.get("id"), "title": sd.get("title"), "url": f"https://docs.google.com/document/d/{sd['id']}/edit"} if sd.get("id") else None
         return {**a, "client_short": ag.SHORT.get(client, client), "groups": groups, "sections": secs, "issues": issues,
                 "markdown": ag.render_markdown(client, a, text, issues, url), "slack": ag.render_slack(client, a, text, issues),
-                "share_url": f"/#/client/{_slug(client)}/agenda/{wk.isoformat()}"}
+                "doc": doc, "doc_lines": ag.doc_lines(text, issues), "share_url": f"/#/client/{_slug(client)}/agenda/{wk.isoformat()}"}
 
     @app.put("/api/clients/{client}/agenda/{week}/sections/{key}")
     def agenda_section(client: str, week: str, key: str, body: dict, sc: dict = Depends(scope)):

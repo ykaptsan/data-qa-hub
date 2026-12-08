@@ -299,3 +299,17 @@ numbers and column letters (so a bullet cites "Performance Marketing F26:G26"), 
 - Reporting rows in progress (dashboard, logins, OKR, monthly report) become Data or dashboard flags bullets.
 
 Refresh: re-pull the tab with the Sheets connector, rewrite the raw file, run. Nothing is written to the sheet.
+
+### Add to doc (2026-12-08)
+
+The agenda page's **Add to doc** writes the agenda into the client's DS&A and Media Sync Google Doc
+(`config/sources.yaml` → client → `sync_doc`). It runs on the live hub only, through the viewer's own Google Docs
+connector (the artifact declares `mcp: {servers: [{server: "Google Docs", tools: [read_doc, update_doc]}]}`; the first
+click asks the viewer to allow it). The local site has no Google access and says so; Copy as Markdown is the fallback.
+
+How it writes: the Docs API cannot create a tab, so the person duplicates the Agenda Template tab and names it with the
+meeting date ("December 7th, 2026"). The hub reads the doc, picks the tab whose date falls in the agenda's week, finds
+each prompt line ("Campaigns launching in the next 30 days:") and inserts the section's lines into the empty bullet under
+it (after the last bullet when some are already written; as new bullets when there is none), then fills "Client [ ]"
+and "Meeting date [ ]". Inserts go in descending index order in one batchUpdate so nothing shifts. Flags are written as
+one bullet each with the latest note and status inline. `doc_lines` on the agenda payload is what gets written.

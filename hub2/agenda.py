@@ -302,6 +302,24 @@ def _flag_lines(issues: list[dict], bullet: str = "- ", sub: str = "  - ") -> li
     return out
 
 
+def doc_lines(sections_text: dict[str, str], issues: list[dict]) -> list[dict]:
+    """What "Add to doc" writes under each prompt line of the sync doc: one flat bullet per line, in section order.
+    Flags carry their latest note and status inline, since the doc's bullets have no nesting."""
+    out = []
+    for k, h, _, _ in SECTIONS:
+        lines = [x.lstrip("-• ").strip() for x in (sections_text.get(k) or "").splitlines() if x.strip(" -•")]
+        if k == "flags":
+            for i in issues:
+                ln = i.get("latest_note") or {}
+                line = i.get("agenda_line") or agenda_line(i)
+                if ln.get("note"):
+                    line += f" Latest ({ln.get('actor') or 'someone'}, {md(str(ln.get('ts') or '')[:10])}): {ln['note']}"
+                line += f" [{i.get('status')}; owner {i.get('owner') or 'unassigned'}; hub {i.get('issue_key')}]"
+                lines.append(line)
+        out.append({"key": k, "heading": h, "lines": lines})
+    return out
+
+
 def render_markdown(client: str, agenda: dict, sections_text: dict[str, str], issues: list[dict], sheet_url: str = "") -> str:
     out = ["# DS&A and Media Sync", "## Weekly agenda", f"Client: {SHORT.get(client, client)}     Meeting date: {mdy(agenda['meeting_date'])}"
            + (f"     Traffic Sheet: {sheet_url}" if sheet_url else ""), ""]

@@ -22,7 +22,30 @@ from .engine import run_all
 from .store import Store
 
 
+def load_env(path=None) -> int:
+    """Read KEY=VALUE lines from the repo's .env into the environment (existing variables win). No dependency, no
+    logging of values: the file holds the Sisense secret name and the Violet settings, never a secret itself.
+    Why: on 2026-12-08 a run launched from a plain shell skipped the Sisense cube check because SISENSE_SECRET_NAME
+    was only in .env, and five 'cube build not verified' flags appeared for nothing."""
+    import os
+    from pathlib import Path
+    p = Path(path) if path else Path(__file__).resolve().parent.parent / ".env"
+    if not p.exists():
+        return 0
+    n = 0
+    for line in p.read_text().splitlines():
+        line = line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        k, v = line.split("=", 1)
+        k = k.strip().removeprefix("export ").strip(); v = v.strip().strip('"').strip("'")
+        if k and k not in os.environ:
+            os.environ[k] = v; n += 1
+    return n
+
+
 def main(argv=None) -> int:
+    load_env()
     ap = argparse.ArgumentParser(prog="hub2")
     sub = ap.add_subparsers(dest="cmd", required=True)
     r = sub.add_parser("run")

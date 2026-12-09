@@ -1,7 +1,10 @@
 """Snowflake access. Credentials come from the environment only.
 
-Set: SNOWFLAKE_ACCOUNT, SNOWFLAKE_USER, SNOWFLAKE_WAREHOUSE, SNOWFLAKE_ROLE and
-either SNOWFLAKE_PASSWORD or SNOWFLAKE_AUTHENTICATOR=externalbrowser (SSO).
+Set: SNOWFLAKE_ACCOUNT, SNOWFLAKE_USER, SNOWFLAKE_WAREHOUSE, SNOWFLAKE_ROLE and one of
+  SNOWFLAKE_PRIVATE_KEY_PATH   key-pair auth for the hub's service user (PKCS#8 .p8 file, kept
+                               outside the repo, e.g. ~/.snowflake/qa-hub/rsa_key.p8); checked first
+  SNOWFLAKE_PASSWORD           password + MFA (the MFA approval is cached locally)
+  SNOWFLAKE_AUTHENTICATOR      externalbrowser (SSO); not enabled on this account
 """
 import os
 from functools import lru_cache
@@ -20,7 +23,11 @@ def _connect():
         role=os.environ.get("SNOWFLAKE_ROLE"),
         database=os.environ.get("SNOWFLAKE_DATABASE", "DB_BPD_P_RAW"),
     )
-    if os.environ.get("SNOWFLAKE_AUTHENTICATOR"):
+    if os.environ.get("SNOWFLAKE_PRIVATE_KEY_PATH"):
+        kw["private_key_file"] = os.path.expanduser(os.environ["SNOWFLAKE_PRIVATE_KEY_PATH"])
+        if os.environ.get("SNOWFLAKE_PRIVATE_KEY_PASSPHRASE"):
+            kw["private_key_file_pwd"] = os.environ["SNOWFLAKE_PRIVATE_KEY_PASSPHRASE"]
+    elif os.environ.get("SNOWFLAKE_AUTHENTICATOR"):
         kw["authenticator"] = os.environ["SNOWFLAKE_AUTHENTICATOR"]
     else:
         kw["password"] = os.environ["SNOWFLAKE_PASSWORD"]

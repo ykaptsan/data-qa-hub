@@ -30,7 +30,7 @@ pip install -r requirements.txt
 # Snowflake — your normal login. SSO:
 export SNOWFLAKE_ACCOUNT=jorpyye-pt10457
 export SNOWFLAKE_USER=<your user>
-export SNOWFLAKE_AUTHENTICATOR=externalbrowser
+export SNOWFLAKE_AUTHENTICATOR=externalbrowser   # or, for the service user: SNOWFLAKE_PRIVATE_KEY_PATH=~/.snowflake/qa-hub/rsa_key.p8
 export SNOWFLAKE_WAREHOUSE=<your warehouse>
 export SNOWFLAKE_ROLE=<your role>
 

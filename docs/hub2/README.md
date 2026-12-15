@@ -355,3 +355,14 @@ extras (status_sheets/, ucm_sisense_tieout.json, sheet_rows.json) as last pulled
 pull the live hub's edits (db_list issues/events → scripts/pull_hub_edits.py), `scripts/pull_live.py`,
 `python -m hub2.jobs run --mode from_dir --path data/live`, `scripts/share_hub2.py`, publish to the same artifact.
 First run this way: 2026-12-14 (artifact version 31). Violet runs on prod (VIOLET_GATEWAY_ENV=prod, the hub's own user).
+
+## Cloud daily refresh (2026-12-14)
+Repo: https://github.com/ykaptsan/data-qa-hub (private, Yaniv's account). Cloud scheduled task "Data QA Hub daily refresh (cloud)",
+8:30 AM America/New_York, environment "Yaniv Cloud", model Sonnet, https://claude.ai/code/routines/trig_01RMkhpzLU6FZZQyMrRBV51h.
+The run has no disk of its own, so the hub's state (data/hub2/live.sqlite and data/live/) lives on the orphan branch `hub-state`,
+always one commit: `scripts/cloud_refresh.sh` restores it, runs `scripts/refresh_hub2.sh`, snapshots the store with SQLite's
+backup API, checks integrity, and force-pushes the branch with a lease on the commit it started from. `seed` publishes the laptop's
+state as the first commit (done 2026-12-14); `restore` brings the cloud's state down to the laptop before working on it locally.
+Secrets are environment variables on the cloud environment (SNOWFLAKE_PRIVATE_KEY holds the PEM text; VIOLET_GATEWAY_KEY the
+prod key); hub/snowflake_client.py and hub/violet_client.py read them. The local scheduled task in the desktop app is the
+fallback while the cloud one is being proven; only one of the two should be enabled, or the two states drift.

@@ -60,5 +60,14 @@ case "$MODE" in
     fi
     ./scripts/refresh_hub2.sh
     publish "$START" ;;
-  *) echo "usage: $0 [full|seed|restore]"; exit 2 ;;
+  sync)
+    # Laptop side of the split (the cloud session has no artifact tools): take the state the cloud run left, apply the
+    # live hub's edits, build share.html for the desktop task to publish, and push the state back so the edits persist.
+    restore
+    pyb=.venv/bin/python; [ -x "$pyb" ] || { python3 -m venv .venv && .venv/bin/pip install -q -r requirements.txt; }
+    if [ -n "$EDITS" ]; then .venv/bin/python scripts/pull_hub_edits.py "$EDITS"; fi
+    if [ -f .env ]; then set -a; source .env; set +a; fi
+    .venv/bin/python scripts/share_hub2.py 2>&1 | grep -v -e FutureWarning -e "options = self" -e TestClient | tail -1
+    publish "$START" ;;
+  *) echo "usage: $0 [full|seed|restore|sync [edits-dir]]"; exit 2 ;;
 esac

@@ -346,3 +346,12 @@ order in one batchUpdate so nothing shifts. Flags are written as one bullet each
 time the logic changed (the copies are trashed afterwards). Clients: Cottage and UChicago today; UCSF and AdventHealth
 have commented `sync_doc` stubs in config/sources.yaml waiting for their doc ids; Adventist Health gets none (not a
 client in 2027, `sync_doc_note` says so on the agenda page).
+
+## Daily refresh with the service user (2026-12-14)
+Snowflake user TRAFFIC_SHEETS_SVC (role dsa_analyst, warehouse MONITORING_WH) logs in with a key pair
+(`SNOWFLAKE_PRIVATE_KEY_PATH` in .env; the .p8 lives outside the repo). `python scripts/pull_live.py` writes the nine
+Snowflake datasets into data/live in about 80 seconds, in the shapes `hub2.ingest.load_dir` reads, and leaves the
+extras (status_sheets/, ucm_sisense_tieout.json, sheet_rows.json) as last pulled. The refresh is then:
+pull the live hub's edits (db_list issues/events → scripts/pull_hub_edits.py), `scripts/pull_live.py`,
+`python -m hub2.jobs run --mode from_dir --path data/live`, `scripts/share_hub2.py`, publish to the same artifact.
+First run this way: 2026-12-14 (artifact version 31). Violet runs on prod (VIOLET_GATEWAY_ENV=prod, the hub's own user).

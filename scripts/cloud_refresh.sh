@@ -34,7 +34,7 @@ src.backup(dst); src.close()
 ok = dst.execute("pragma integrity_check").fetchone()[0]; dst.close()
 sys.exit(0 if ok == "ok" else (print("snapshot integrity check failed:", ok) or 1))
 PY
-  export GIT_INDEX_FILE=$(mktemp)
+  export GIT_INDEX_FILE=$(mktemp); rm -f "$GIT_INDEX_FILE"   # git wants a path that does not exist yet, not an empty file
   git add -f data/live
   git rm -q --cached -r --ignore-unmatch 'data/live/*.tmp' 2>/dev/null || true
   git update-index --add --cacheinfo "100644,$(git hash-object -w data/hub2/state-snapshot.sqlite),data/hub2/live.sqlite"

@@ -3,6 +3,8 @@
 Set: SNOWFLAKE_ACCOUNT, SNOWFLAKE_USER, SNOWFLAKE_WAREHOUSE, SNOWFLAKE_ROLE and one of
   SNOWFLAKE_PRIVATE_KEY_PATH   key-pair auth for the hub's service user (PKCS#8 .p8 file, kept
                                outside the repo, e.g. ~/.snowflake/qa-hub/rsa_key.p8); checked first
+  SNOWFLAKE_PRIVATE_KEY        the same key as PEM text (for a container whose secrets are env vars only);
+                               newlines may be literal or written as \n
   SNOWFLAKE_PASSWORD           password + MFA (the MFA approval is cached locally)
   SNOWFLAKE_AUTHENTICATOR      externalbrowser (SSO); not enabled on this account
 """
@@ -27,6 +29,12 @@ def _connect():
         kw["private_key_file"] = os.path.expanduser(os.environ["SNOWFLAKE_PRIVATE_KEY_PATH"])
         if os.environ.get("SNOWFLAKE_PRIVATE_KEY_PASSPHRASE"):
             kw["private_key_file_pwd"] = os.environ["SNOWFLAKE_PRIVATE_KEY_PASSPHRASE"]
+    elif os.environ.get("SNOWFLAKE_PRIVATE_KEY"):
+        from cryptography.hazmat.primitives import serialization
+        pem = os.environ["SNOWFLAKE_PRIVATE_KEY"].replace("\\n", "\n").strip().encode()
+        pw = os.environ.get("SNOWFLAKE_PRIVATE_KEY_PASSPHRASE")
+        key = serialization.load_pem_private_key(pem, password=pw.encode() if pw else None)
+        kw["private_key"] = key.private_bytes(serialization.Encoding.DER, serialization.PrivateFormat.PKCS8, serialization.NoEncryption())
     elif os.environ.get("SNOWFLAKE_AUTHENTICATOR"):
         kw["authenticator"] = os.environ["SNOWFLAKE_AUTHENTICATOR"]
     else:

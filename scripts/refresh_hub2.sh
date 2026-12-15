@@ -8,13 +8,16 @@
 # Prints one summary line per step; exits non-zero on the first failure. Never prints credentials.
 set -euo pipefail
 cd "$(dirname "$0")/.."
+if [ ! -x .venv/bin/python ]; then   # fresh container: make the venv (about a minute)
+  python3 -m venv .venv && .venv/bin/pip install -q -r requirements.txt
+fi
 PY=.venv/bin/python
 LOGDIR=data/hub2/logs; mkdir -p "$LOGDIR" data/hub2/backups
 STAMP=$(date +%Y-%m-%d-%H%M)
 LOG="$LOGDIR/refresh-$STAMP.log"
 exec > >(tee -a "$LOG") 2>&1
 echo "== hub2 refresh $STAMP"
-set -a; source .env; set +a
+if [ -f .env ]; then set -a; source .env; set +a; fi   # laptop; a container gets the same names as env vars
 if [ -f data/hub2/live.sqlite ]; then
   cp data/hub2/live.sqlite "data/hub2/backups/live-$STAMP-before-refresh.sqlite"
   ls -t data/hub2/backups/live-*-before-refresh.sqlite | tail -n +8 | xargs -I{} rm -f {}

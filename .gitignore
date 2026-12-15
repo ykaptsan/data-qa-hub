@@ -5,3 +5,4 @@ data/decisions.json
 .env
 data/live/
 data/hub2/
+data/live-*/

@@ -1,7 +1,9 @@
 """Bring the edits people made on the live hub (the claude.ai artifact's database) back into the local store before a refresh.
 
-    python scripts/pull_hub_edits.py <dir>      # <dir> holds issues/*.json and events/*.json exported with the ArtifactData tool
-                                                # (action list, out_dir=<dir>) for https://claude.ai/artifact/DQyCyytkhiLtX9RBP4gwqx
+    python scripts/pull_hub_edits.py <dir>      # <dir> holds either issues/*.json and events/*.json (one document per file), or
+                                                # issues.jsonl and events.jsonl (one document per line, as the claude-artifacts
+                                                # db_list tool prints them: {"data": {...}, "id": "...", ...}) for
+                                                # https://claude.ai/artifact/DQyCyytkhiLtX9RBP4gwqx
 
 Why: the daily run (hub2.jobs run) reconciles against data/hub2/live.sqlite, and its one human-state rule, a Verified issue
 that fails again reopens as regressed, needs the statuses people set on the live hub. The live hub keeps notes, statuses and
@@ -31,6 +33,18 @@ def main(argv=None) -> int:
     changed, seen_notes = 0, 0
     issues = {Path(p).stem: json.load(open(p)) for p in glob.glob(str(d / "issues" / "*.json"))}
     events = [json.load(open(p)) for p in glob.glob(str(d / "events" / "*.json"))]
+    for name, sink in (("issues", issues), ("events", events)):
+        f = d / f"{name}.jsonl"
+        if f.exists():
+            for line in f.read_text().splitlines():
+                line = line.strip()
+                if not line.startswith("{"):
+                    continue
+                doc = json.loads(line)
+                if name == "issues":
+                    sink[doc.get("id") or doc.get("data", {}).get("issue_key")] = doc
+                else:
+                    sink.append(doc)
     for key, doc in issues.items():
         body = doc.get("data", doc)
         cur = st.issue(key)

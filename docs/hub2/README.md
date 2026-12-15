@@ -366,3 +366,24 @@ state as the first commit (done 2026-12-14); `restore` brings the cloud's state 
 Secrets are environment variables on the cloud environment (SNOWFLAKE_PRIVATE_KEY holds the PEM text; VIOLET_GATEWAY_KEY the
 prod key); hub/snowflake_client.py and hub/violet_client.py read them. The local scheduled task in the desktop app is the
 fallback while the cloud one is being proven; only one of the two should be enabled, or the two states drift.
+
+## Hosted on BPD's AWS (2026-12-15)
+
+Drew provisioned the `qa-hub` box (Ubuntu 24.04, 2 vCPU, 2 GB, 20 GB persistent disk; SSH as `ubuntu`, Yaniv's key only,
+from allowed IPs; the address is in Drew's Slack message, not here). Layout, as Drew asked:
+
+- `/opt/qa-hub/app`: this repo, cloned read-only with the deploy key `~/.ssh/github_deploy` (added to the GitHub repo as a
+  read-only deploy key). `/opt/qa-hub/.venv` is the venv; `app/.venv` is a symlink to it so the scripts work unchanged.
+- `/etc/qa-hub/env` (600): the same variables as `.env` plus `SNOWFLAKE_PRIVATE_KEY_PATH=/etc/qa-hub/snowflake_key.p8`,
+  `VIOLET_GATEWAY_KEY` (copied straight from SSM, never printed), `TZ=America/New_York`. No inline comments: systemd's
+  EnvironmentFile does not strip them (that broke `VIOLET_GATEWAY_ENV` on the first start).
+- `qa-hub.service`: `python -m hub2.jobs serve --port 8000`, bound to 127.0.0.1, restarts on failure. View it with
+  `ssh -L 8000:localhost:8000 ubuntu@<box>` then http://localhost:8000 until Drew puts an internal URL in front.
+- `qa-hub-refresh.timer`: daily 13:30 UTC (`Persistent=true`, so a missed run fires at next boot); the service does
+  `git pull --ff-only origin main` then `scripts/refresh_hub2.sh` (backup, pull, run with Violet, build). Logs in
+  `data/hub2/logs/`, plus `journalctl -u qa-hub-refresh`.
+- The store was seeded from the `hub-state` branch on 2026-12-15 (2,014 issues). From then on the server's SQLite is
+  its own truth: edits made in the app on the server stay there. The artifact + cloud task + laptop task pipeline keeps
+  running in parallel until the internal URL exists and the team moves over; then those three get switched off.
+
+Deploy a code change: push to main, then on the box `cd /opt/qa-hub/app && git pull --ff-only && sudo systemctl restart qa-hub`.

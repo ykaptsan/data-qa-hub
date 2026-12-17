@@ -3,7 +3,7 @@
   DL-ZERO          delivery rows exist but every row has zero impressions in the window
   DL-STOPPED       a live ad whose last delivery is older than the stopped window, refresh verified
   DL-AFTER-END     delivery after the sheet end date
-  DL-WHILE-PAUSED  impressions in the last 7 days while the sheet says paused or cancelled
+  DL-WHILE-PAUSED  impressions in the last 7 days while the sheet says paused or cancelled (also after the end date, until a quiet week)
   DL-DC-MISSING    live, launched past the lag, and the DS&A Data Confirmation cell is blank
   DL-BS-BLANK      delivering, launched past the lag, and the Media-owned Buyer Status cell is blank (the sheet was not updated)
 Missing delivery records are NK-NO-DELIVERY (naming_keys.py); this module never double-reports them.
@@ -19,7 +19,7 @@ from ..ingest import parse_date
 from .common import eligibility, in_scope, platform_scope, sheet_ref, source_refresh
 from .naming_keys import delivering_pool, lookalikes
 
-RULE_VERSION = "1.2"
+RULE_VERSION = "1.3"
 SRC = "TRACKER.V_TRACKER_TRAFFIC_ADS + REPORTING_LEVEL02.V_FACTS_AD"
 
 
@@ -58,6 +58,10 @@ def run(data, client: str, today: date) -> tuple[list[Finding], dict]:
         ends = [parse_date(x.get("end_date")) for x in rows_k if parse_date(x.get("end_date"))]
         latest_end = max(ends) if ends else None
         live_flight = any((x.get("expected_state") or "") == "SHOULD_BE_LIVE" for x in rows_k)
+        # The TRACKER view turns a paused row into ENDED the day after its end date; the sheet's own instruction says whether
+        # Media asked for a pause or cancel, and that is what the delivery is judged against.
+        asked_to_stop = (r.get("traffic_direction") or "").strip().upper() in ("PAUSE", "CANCEL", "STOP")
+        paused = state in ("PAUSED", "CANCELLED", "CANCELED", "STOPPED") or (state == "ENDED" and asked_to_stop)
         fk = [f for f in facts_by_key.get(k, []) if in_scope(f.get("namingconvention"), f.get("data_source"), scope) or not f.get("fact_rows")]
         delivered = [f for f in fk if (f.get("fact_rows") or 0) > 0]
         srcs = sorted({f.get("data_source") for f in delivered if f.get("data_source")}) or (scope.get("data_sources") or [])
@@ -100,13 +104,19 @@ def run(data, client: str, today: date) -> tuple[list[Finding], dict]:
                     out.append(Finding(check="DL-STOPPED", grain={"platform": platform, "naming_key": k}, window="flight", state="unchecked", severity="info",
                                        title="Stopped-delivery check not judged: refresh not verified", expected="A verified source refresh covering the stopped window.",
                                        observed=why, evidence={**ev, "eligibility": why}, explanation="Freshness is tracked separately; this is not a delivery finding.", **base))
-            elif state in ("PAUSED", "CANCELLED", "STOPPED") and imp7 > 0:
+            elif paused and imp7 > 0:
+                # A pause request stays a pause request after the end date: the flag keeps its key (notes, Violet's verdict)
+                # until 7 days go by with no impressions, instead of resetting to pass the day the row turns ENDED (Yaniv, 2026-12-17).
+                past_end = state == "ENDED" and latest_end is not None
                 out.append(Finding(check="DL-WHILE-PAUSED", grain={"platform": platform, "naming_key": k}, window="flight", state="fail", severity="client_visible",
                                    title="Paused or cancelled on the sheet, still delivering",
-                                   expected="No impressions in the last 7 days.", observed=f"{imp7:,} impressions in the last 7 days, latest {last.isoformat()}.",
-                                   evidence=ev, explanation="Either the platform was not paused, or the sheet status is out of date.", **base))
+                                   expected="No impressions in the last 7 days.",
+                                   observed=f"{imp7:,} impressions in the last 7 days, latest {last.isoformat()}."
+                                   + (f" The sheet end date {latest_end.isoformat()} has passed; this stays open until a week goes by with no impressions." if past_end else ""),
+                                   evidence={**ev, **({"latest_end_date": latest_end.isoformat()} if past_end else {})},
+                                   explanation="Either the platform was not paused, or the sheet status is out of date.", **base))
             after_end = latest_end and last > latest_end + timedelta(days=src_window) and not (live_flight and state != "SHOULD_BE_LIVE")
-            if after_end and state in ("ENDED", "SHOULD_BE_LIVE"):
+            if after_end and state in ("ENDED", "SHOULD_BE_LIVE") and not (paused and imp7 > 0):
                 out.append(Finding(check="DL-AFTER-END", grain={"platform": platform, "naming_key": k}, window="flight", state="fail",
                                    severity="client_visible" if imp7 >= 100 else "warning",
                                    title="Delivering after the sheet end date",

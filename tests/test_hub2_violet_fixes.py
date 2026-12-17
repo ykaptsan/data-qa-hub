@@ -52,3 +52,31 @@ def test_after_end_uses_latest_flight():
     out3, _ = delivery.run(d3, "Cottage Health", AS_OF)
     hit = [x for x in out3 if x.check == "DL-AFTER-END"]
     assert hit and "2026-06-30" in hit[0].expected and hit[0].evidence["flights"] == 2
+
+
+def test_paused_flag_survives_the_end_date():
+    """A pause request is not cleared by the end date (Yaniv, 2026-12-17): the same DL-WHILE-PAUSED key stays open while
+    impressions continue, and DL-AFTER-END does not double-report it. Once a week passes with no impressions it closes."""
+    k = "fbstatic_aho_rm_co_na_edprec2_x"
+    def paused_ad(state, end):
+        a = ad(k, state=state, launch="2026-11-17", end=end, client="AdventHealth")
+        a["traffic_direction"] = "PAUSE"; a["buyer_status_raw"] = "Live"
+        return a
+    still = fact(k, "AdventHealth", last="2026-11-22", imp7=6789, client="AdventHealth")
+    # before the end date: paused, delivering
+    out, _ = delivery.run(data([paused_ad("PAUSED", "2026-11-25")], [still], client="AdventHealth"), "AdventHealth", AS_OF)
+    before = [x for x in out if x.check == "DL-WHILE-PAUSED"]
+    assert before and before[0].severity == "client_visible"
+    # the day after the end date the view says ENDED: same flag, same key, says why it is still open; no after-end flag on top
+    out2, _ = delivery.run(data([paused_ad("ENDED", "2026-11-20")], [still], client="AdventHealth"), "AdventHealth", AS_OF)
+    after = [x for x in out2 if x.check == "DL-WHILE-PAUSED"]
+    assert after and after[0].issue_key == before[0].issue_key and "end date 2026-11-20 has passed" in after[0].observed
+    assert not [x for x in out2 if x.check == "DL-AFTER-END"]
+    # a quiet week: the paused flag is gone; delivery that ran past the end date is still the after-end record
+    quiet = fact(k, "AdventHealth", last="2026-11-23", imp7=0, client="AdventHealth")
+    out3, _ = delivery.run(data([paused_ad("ENDED", "2026-11-10")], [quiet], client="AdventHealth"), "AdventHealth", AS_OF)
+    assert not [x for x in out3 if x.check == "DL-WHILE-PAUSED"]
+    assert [x for x in out3 if x.check == "DL-AFTER-END"]
+    # an ended row that was never paused is unchanged: after-end only
+    out4, _ = delivery.run(data([ad(k, state="ENDED", launch="2026-11-01", end="2026-11-10", client="AdventHealth")], [still], client="AdventHealth"), "AdventHealth", AS_OF)
+    assert not [x for x in out4 if x.check == "DL-WHILE-PAUSED"] and [x for x in out4 if x.check == "DL-AFTER-END"]

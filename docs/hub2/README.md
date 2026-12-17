@@ -100,7 +100,7 @@ Limitations of the slice: the hub cannot see platform-side evidence (Meta Ads Ma
 Matching and unmatched names · cross-client duplicate · ambiguous map (two DIM keys) · duplicate sheet
 rows · reverse direction (delivering, no sheet row) · pending delivery at 47 hours · eligible missing
 delivery at 48+ hours after a verified refresh · stale refresh at 48+ hours (S3) → Unchecked, never a
-fail · explicit zero impressions · after end date · delivering while paused · Data Confirmation blank ·
+fail · explicit zero impressions · after end date · delivering while paused, also past the end date (same key, no after-end duplicate, closes after a quiet week) · Data Confirmation blank ·
 optional variant absent (skipped) and present variant mismatch · creative name three ways with a sheet
 typo · missing UTM mapping (Unchecked) vs mismatch despite feed agreement · full budget without a
 plan-to-date (Unchecked) with plan snapshot · performance break needing verification · reach
@@ -346,6 +346,24 @@ order in one batchUpdate so nothing shifts. Flags are written as one bullet each
 time the logic changed (the copies are trashed afterwards). Clients: Cottage and UChicago today; UCSF and AdventHealth
 have commented `sync_doc` stubs in config/sources.yaml waiting for their doc ids; Adventist Health gets none (not a
 client in 2027, `sync_doc_note` says so on the agenda page).
+
+### A pause request outlives the end date (2026-12-17)
+
+What happened: 53 AdventHealth RMR ED Precision 2.0 ads were marked PAUSE on the sheet on Dec 8 and kept delivering
+(DL-WHILE-PAUSED, client-visible, Violet agreed). Their sheet end date was Dec 15. On Dec 16 the TRACKER view
+relabelled the rows ENDED, DL-WHILE-PAUSED stopped looking at them and every flag closed as "no longer detected"
+while the ads were still serving. DL-AFTER-END would only have judged them two days later (source lag) and under
+new keys, dropping the notes and Violet's verdict. AdventHealth went from 56 client-visible flags to 2 overnight
+with nothing fixed.
+
+Rule 1.3 (`hub2/rules/delivery.py`): a row is "paused" if the view says PAUSED / CANCELED / STOPPED, or if it says
+ENDED and the sheet's traffic direction was PAUSE, CANCEL or STOP. Same check, same grain, so the issue key is
+unchanged and the history stays attached; the flag's observed text adds "The sheet end date … has passed; this stays
+open until a week goes by with no impressions", and the evidence carries `latest_end_date`. DL-AFTER-END skips a key
+that DL-WHILE-PAUSED is reporting. Rows that were never paused are judged as before. The view spells cancelled
+`CANCELED`; the rule now accepts both spellings (before, cancelled ads never reached this check).
+Test: `test_paused_flag_survives_the_end_date`. Effect on 2026-12-17: AdventHealth back to 54 client-visible
+(52 paused + 2), no other client changed. PIPE-06 and PIPE-07 in config/checks.yaml and docs/qa-checks.md say this.
 
 ## Daily refresh with the service user (2026-12-14)
 Snowflake user TRAFFIC_SHEETS_SVC (role dsa_analyst, warehouse MONITORING_WH) logs in with a key pair

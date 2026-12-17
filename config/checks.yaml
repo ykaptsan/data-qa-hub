@@ -399,7 +399,8 @@ checks:
     cadence: daily
     status: built
     hub2: [DL-WHILE-PAUSED]
-    pass_when: No paused or cancelled ad had impressions in the last 7 days.
+    hub2_note: The sheet's own instruction (PAUSE, CANCEL, STOP) decides, not the loader's status, which turns a paused row into "ended" the day after its end date. So the flag keeps its key, notes and Violet's verdict past the end date and says why it is still open; it closes after a week with no impressions. PIPE-07 does not report the same ad on top. Since 2026-12-17 (before that, the end date cleared the flag for two days and it came back as a new one).
+    pass_when: No paused or cancelled ad had impressions in the last 7 days, including after its end date.
     plain: "Paused or cancelled ads have really stopped."
     plain_group: running
   - id: PIPE-07
@@ -413,6 +414,7 @@ checks:
     cadence: daily
     status: built
     hub2: [DL-AFTER-END]
+    hub2_note: Judged against the latest end date across the ad's sheet rows, after the source lag. An ad Media had marked paused or cancelled that is still delivering stays under PIPE-06 instead, so it is not reported twice.
     pass_when: No ended ad has material impressions after its end date.
     plain: "Nothing keeps running after its end date."
     plain_group: running

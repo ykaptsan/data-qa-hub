@@ -1,0 +1,2862 @@
+[
+ {
+  "client": "Cottage Health",
+  "sheet": "2026 Campaign Tracker & Internal Traffic",
+  "tab": "Campaign Tracker",
+  "row_num": 21,
+  "severity": "info",
+  "code": "LIVE_AFTER_END",
+  "detail": "Live, ended 2026-10-24",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "Cottage Health",
+  "sheet": "2026 Campaign Tracker & Internal Traffic",
+  "tab": "Campaign Tracker",
+  "row_num": 112,
+  "severity": "info",
+  "code": "LIVE_AFTER_END",
+  "detail": "Live, ended 2026-12-16",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "Cottage Health",
+  "sheet": "2026 Campaign Tracker & Internal Traffic",
+  "tab": "Campaign Tracker",
+  "row_num": 121,
+  "severity": "info",
+  "code": "LIVE_AFTER_END",
+  "detail": "Live, ended 2026-11-30",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "Cottage Health",
+  "sheet": "2026 Campaign Tracker & Internal Traffic",
+  "tab": "Campaign Tracker",
+  "row_num": 123,
+  "severity": "info",
+  "code": "LIVE_AFTER_END",
+  "detail": "Live, ended 2026-11-30",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "Cottage Health",
+  "sheet": "2026 Campaign Tracker & Internal Traffic",
+  "tab": "Campaign Tracker",
+  "row_num": 124,
+  "severity": "info",
+  "code": "LIVE_AFTER_END",
+  "detail": "Live, ended 2026-11-30",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "Cottage Health",
+  "sheet": "2026 Campaign Tracker & Internal Traffic",
+  "tab": "Campaign Tracker",
+  "row_num": 129,
+  "severity": "warn",
+  "code": "BAD_DATE",
+  "detail": "launch_date: 'See traffic sheet'",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "Cottage Health",
+  "sheet": "2026 Campaign Tracker & Internal Traffic",
+  "tab": "Campaign Tracker",
+  "row_num": 129,
+  "severity": "warn",
+  "code": "BAD_DATE",
+  "detail": "end_date: 'See traffic sheet'",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "Cottage Health",
+  "sheet": "2026 Campaign Tracker & Internal Traffic",
+  "tab": "Campaign Tracker",
+  "row_num": 130,
+  "severity": "warn",
+  "code": "BAD_DATE",
+  "detail": "launch_date: 'See traffic sheet'",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "Cottage Health",
+  "sheet": "2026 Campaign Tracker & Internal Traffic",
+  "tab": "Campaign Tracker",
+  "row_num": 130,
+  "severity": "warn",
+  "code": "BAD_DATE",
+  "detail": "end_date: 'See traffic sheet'",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "Cottage Health",
+  "sheet": "2026 Campaign Tracker & Internal Traffic",
+  "tab": "Campaign Tracker",
+  "row_num": 131,
+  "severity": "warn",
+  "code": "BAD_DATE",
+  "detail": "launch_date: 'See traffic sheet'",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "Cottage Health",
+  "sheet": "2026 Campaign Tracker & Internal Traffic",
+  "tab": "Campaign Tracker",
+  "row_num": 131,
+  "severity": "warn",
+  "code": "BAD_DATE",
+  "detail": "end_date: 'See traffic sheet'",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "Cottage Health",
+  "sheet": "2026 Campaign Tracker & Internal Traffic",
+  "tab": "Campaign Tracker",
+  "row_num": 132,
+  "severity": "warn",
+  "code": "BAD_DATE",
+  "detail": "launch_date: 'See traffic sheet'",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "Cottage Health",
+  "sheet": "2026 Campaign Tracker & Internal Traffic",
+  "tab": "Campaign Tracker",
+  "row_num": 132,
+  "severity": "warn",
+  "code": "BAD_DATE",
+  "detail": "end_date: 'See traffic sheet'",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "Cottage Health",
+  "sheet": "2026 Campaign Tracker & Internal Traffic",
+  "tab": "Campaign Tracker",
+  "row_num": 133,
+  "severity": "warn",
+  "code": "BAD_DATE",
+  "detail": "launch_date: 'See traffic sheet'",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "Cottage Health",
+  "sheet": "2026 Campaign Tracker & Internal Traffic",
+  "tab": "Campaign Tracker",
+  "row_num": 133,
+  "severity": "warn",
+  "code": "BAD_DATE",
+  "detail": "end_date: 'See traffic sheet'",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "Cottage Health",
+  "sheet": "2026 Campaign Tracker & Internal Traffic",
+  "tab": "MTD",
+  "row_num": 9,
+  "severity": "info",
+  "code": "AD_NAME_SHAPE",
+  "detail": "NextDoor_COT_CA_SB_NA_Meet_the_Doctor_Dr_Hutchins_NA_NA_NA_ENG has 14 parts, expected [11]",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "Cottage Health",
+  "sheet": "2026 Campaign Tracker & Internal Traffic",
+  "tab": "MTD",
+  "row_num": 10,
+  "severity": "info",
+  "code": "AD_NAME_SHAPE",
+  "detail": "NextDoor_COT_CA_SB_NA_Meet_the_Doctor_Protect_Your_Heart_NA_NA_NA_ENG has 15 parts, expected [11]",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "Cottage Health",
+  "sheet": "2026 Campaign Tracker & Internal Traffic",
+  "tab": "MTD",
+  "row_num": 11,
+  "severity": "info",
+  "code": "AD_NAME_SHAPE",
+  "detail": "NextDoor_COT_CA_SB_NA_Meet_the_Doctor_Role_Of_Cardio_Oncologist_NA_NA_NA_ENG has 16 parts, expected [11]",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "Cottage Health",
+  "sheet": "2026 Campaign Tracker & Internal Traffic",
+  "tab": "MTD",
+  "row_num": 12,
+  "severity": "info",
+  "code": "AD_NAME_SHAPE",
+  "detail": "FBStatic_COT_CA_SB_NA_Meet_the_Doctor_Treating_Osteoporosis_1200x1200_Learn_More_NA_ENG has 15 parts, expected [11]",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "Cottage Health",
+  "sheet": "2026 Campaign Tracker & Internal Traffic",
+  "tab": "MTD",
+  "row_num": 13,
+  "severity": "info",
+  "code": "AD_NAME_SHAPE",
+  "detail": "FBStatic_COT_CA_SB_NA_Meet_the_Doctor_Joint_Preservation_1200x1200_Learn_More_NA_ENG has 15 parts, expected [11]",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "Cottage Health",
+  "sheet": "2026 Campaign Tracker & Internal Traffic",
+  "tab": "MTD",
+  "row_num": 14,
+  "severity": "info",
+  "code": "AD_NAME_SHAPE",
+  "detail": "FBStatic_COT_CA_SB_NA_Meet_the_Doctor_Dr_Stull_1200x1200_Learn_More_NA_ENG has 15 parts, expected [11]",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "Cottage Health",
+  "sheet": "2026 Campaign Tracker & Internal Traffic",
+  "tab": "MTD",
+  "row_num": 15,
+  "severity": "info",
+  "code": "AD_NAME_SHAPE",
+  "detail": "NextDoor_COT_CA_SB_NA_Meet_the_Doctor_Treating_Osteoporosis_NA_Learn_More_NA_ENG has 15 parts, expected [11]",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "Cottage Health",
+  "sheet": "2026 Campaign Tracker & Internal Traffic",
+  "tab": "MTD",
+  "row_num": 16,
+  "severity": "info",
+  "code": "AD_NAME_SHAPE",
+  "detail": "NextDoor_COT_CA_SB_NA_Meet_the_Doctor_Joint_Preservation_NA_Learn_More_NA_ENG has 15 parts, expected [11]",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "Cottage Health",
+  "sheet": "2026 Campaign Tracker & Internal Traffic",
+  "tab": "MTD",
+  "row_num": 17,
+  "severity": "info",
+  "code": "AD_NAME_SHAPE",
+  "detail": "NextDoor_COT_CA_SB_NA_Meet_the_Doctor_Dr_Stull_NA_Learn_More_NA_ENG has 15 parts, expected [11]",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "Cottage Health",
+  "sheet": "2026 Campaign Tracker & Internal Traffic",
+  "tab": "Breast Health - Dr. Choi",
+  "row_num": 8,
+  "severity": "info",
+  "code": "LIVE_AFTER_END",
+  "detail": "Buyer Status Live, ended 2026-12-16",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "Cottage Health",
+  "sheet": "2026 Campaign Tracker & Internal Traffic",
+  "tab": "Urgent Care",
+  "row_num": 9,
+  "severity": "info",
+  "code": "AD_NAME_SHAPE",
+  "detail": "FBStatic_Cot_CA_SB_NA_RoadTripFamily_1200x1200_LearnMore_NA_Eng has 10 parts, expected [11]",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "Cottage Health",
+  "sheet": "2026 Campaign Tracker & Internal Traffic",
+  "tab": "Urgent Care",
+  "row_num": 9,
+  "severity": "info",
+  "code": "AD_NAME_SHAPE",
+  "detail": "FBStatic_Cot_CA_SB_NA_RoadTripFamily_1920x1080_LearnMore_NA_Eng has 10 parts, expected [11]",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "Cottage Health",
+  "sheet": "2026 Campaign Tracker & Internal Traffic",
+  "tab": "Urgent Care",
+  "row_num": 12,
+  "severity": "info",
+  "code": "NO_AD_NAME",
+  "detail": "naming convention: \"FBStatic_COT_CA_SB_NA_UrgentCare_Life'sBigEvents_NA_NA_NA_ENG\"",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "Cottage Health",
+  "sheet": "2026 Campaign Tracker & Internal Traffic",
+  "tab": "Urgent Care",
+  "row_num": 14,
+  "severity": "info",
+  "code": "NO_AD_NAME",
+  "detail": "naming convention: \"NextDoor_COT_CA_SB_NA_UrgentCare_Life'sBigEvents_NA_NA_NA_ENG\"",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "Cottage Health",
+  "sheet": "2026 Campaign Tracker & Internal Traffic",
+  "tab": "Nursing",
+  "row_num": 24,
+  "severity": "warn",
+  "code": "BAD_DATE",
+  "detail": "end_date: '12/6\\n9pm PST'",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "Cottage Health",
+  "sheet": "2026 Campaign Tracker & Internal Traffic",
+  "tab": "Brand",
+  "row_num": 14,
+  "severity": "warn",
+  "code": "BAD_DATE",
+  "detail": "launch_date: '0226-09-03'",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "Cottage Health",
+  "sheet": "2026 Cottage - Cadent External Traffic Sheet",
+  "tab": "MTD",
+  "row_num": 8,
+  "severity": "info",
+  "code": "AD_NAME_SHAPE",
+  "detail": "Display_COT_CA_SB_NA_Meet_the_Doctor_Treating_Osteoporosis_300x250_Learn_More_NA_ENG has 15 parts, expected [11]",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "Cottage Health",
+  "sheet": "2026 Cottage - Cadent External Traffic Sheet",
+  "tab": "MTD",
+  "row_num": 8,
+  "severity": "info",
+  "code": "AD_NAME_SHAPE",
+  "detail": "Display_COT_CA_SB_NA_Meet_the_Doctor_Treating_Osteoporosis_728x90_Learn_More_NA_ENG has 15 parts, expected [11]",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "Cottage Health",
+  "sheet": "2026 Cottage - Cadent External Traffic Sheet",
+  "tab": "MTD",
+  "row_num": 8,
+  "severity": "info",
+  "code": "AD_NAME_SHAPE",
+  "detail": "Display_COT_CA_SB_NA_Meet_the_Doctor_Treating_Osteoporosis_160x600_Learn_More_NA_ENG has 15 parts, expected [11]",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "Cottage Health",
+  "sheet": "2026 Cottage - Cadent External Traffic Sheet",
+  "tab": "MTD",
+  "row_num": 8,
+  "severity": "info",
+  "code": "AD_NAME_SHAPE",
+  "detail": "Display_COT_CA_SB_NA_Meet_the_Doctor_Treating_Osteoporosis_320x50_Learn_More_NA_ENG has 15 parts, expected [11]",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "Cottage Health",
+  "sheet": "2026 Cottage - Cadent External Traffic Sheet",
+  "tab": "MTD",
+  "row_num": 8,
+  "severity": "info",
+  "code": "AD_NAME_SHAPE",
+  "detail": "Display_COT_CA_SB_NA_Meet_the_Doctor_Treating_Osteoporosis_300x600_Learn_More_NA_ENG has 15 parts, expected [11]",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "Cottage Health",
+  "sheet": "2026 Cottage - Cadent External Traffic Sheet",
+  "tab": "MTD",
+  "row_num": 9,
+  "severity": "info",
+  "code": "AD_NAME_SHAPE",
+  "detail": "Display_COT_CA_SB_NA_Meet_the_Doctor_Joint_Preservation_300x250_Learn_More_NA_ENG has 15 parts, expected [11]",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "Cottage Health",
+  "sheet": "2026 Cottage - Cadent External Traffic Sheet",
+  "tab": "MTD",
+  "row_num": 9,
+  "severity": "info",
+  "code": "AD_NAME_SHAPE",
+  "detail": "Display_COT_CA_SB_NA_Meet_the_Doctor_Joint_Preservation_728x90_Learn_More_NA_ENG has 15 parts, expected [11]",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "Cottage Health",
+  "sheet": "2026 Cottage - Cadent External Traffic Sheet",
+  "tab": "MTD",
+  "row_num": 9,
+  "severity": "info",
+  "code": "AD_NAME_SHAPE",
+  "detail": "Display_COT_CA_SB_NA_Meet_the_Doctor_Joint_Preservation_160x600_Learn_More_NA_ENG has 15 parts, expected [11]",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "Cottage Health",
+  "sheet": "2026 Cottage - Cadent External Traffic Sheet",
+  "tab": "MTD",
+  "row_num": 9,
+  "severity": "info",
+  "code": "AD_NAME_SHAPE",
+  "detail": "Display_COT_CA_SB_NA_Meet_the_Doctor_Joint_Preservation_300x600_Learn_More_NA_ENG has 15 parts, expected [11]",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "Cottage Health",
+  "sheet": "2026 Cottage - Cadent External Traffic Sheet",
+  "tab": "MTD",
+  "row_num": 9,
+  "severity": "info",
+  "code": "AD_NAME_SHAPE",
+  "detail": "Display_COT_CA_SB_NA_Meet_the_Doctor_Joint_Preservation_320x50_Learn_More_NA_ENG has 15 parts, expected [11]",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "Cottage Health",
+  "sheet": "2026 Cottage - Cadent External Traffic Sheet",
+  "tab": "MTD",
+  "row_num": 10,
+  "severity": "info",
+  "code": "AD_NAME_SHAPE",
+  "detail": "Display_COT_CA_SB_NA_Meet_the_Doctor_Dr_Stull_300x250_Learn_More_NA_ENG has 15 parts, expected [11]",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "Cottage Health",
+  "sheet": "2026 Cottage - Cadent External Traffic Sheet",
+  "tab": "MTD",
+  "row_num": 10,
+  "severity": "info",
+  "code": "AD_NAME_SHAPE",
+  "detail": "Display_COT_CA_SB_NA_Meet_the_Doctor_Dr_Stull_160x600_Learn_More_NA_ENG has 15 parts, expected [11]",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "Cottage Health",
+  "sheet": "2026 Cottage - Cadent External Traffic Sheet",
+  "tab": "MTD",
+  "row_num": 10,
+  "severity": "info",
+  "code": "AD_NAME_SHAPE",
+  "detail": "Display_COT_CA_SB_NA_Meet_the_Doctor_Dr_Stull_320x50_Learn_More_NA_ENG has 15 parts, expected [11]",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "Cottage Health",
+  "sheet": "2026 Cottage - Cadent External Traffic Sheet",
+  "tab": "MTD",
+  "row_num": 10,
+  "severity": "info",
+  "code": "AD_NAME_SHAPE",
+  "detail": "Display_COT_CA_SB_NA_Meet_the_Doctor_Dr_Stull_728x90_Learn_More_NA_ENG has 15 parts, expected [11]",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "Cottage Health",
+  "sheet": "2026 Cottage - Cadent External Traffic Sheet",
+  "tab": "MTD",
+  "row_num": 10,
+  "severity": "info",
+  "code": "AD_NAME_SHAPE",
+  "detail": "Display_COT_CA_SB_NA_Meet_the_Doctor_Dr_Stull_300x600_Learn_More_NA_ENG has 15 parts, expected [11]",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "Cottage Health",
+  "sheet": "2026 Cottage - Cadent External Traffic Sheet",
+  "tab": "MTD",
+  "row_num": 32,
+  "severity": "warn",
+  "code": "END_BEFORE_LAUNCH",
+  "detail": "2026-12-15 -> 2026-01-20",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "Cottage Health",
+  "sheet": "2026 Cottage - Cadent External Traffic Sheet",
+  "tab": "MTD",
+  "row_num": 32,
+  "severity": "info",
+  "code": "LIVE_AFTER_END",
+  "detail": "Buyer Status Live, ended 2026-01-20",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "Cottage Health",
+  "sheet": "2026 Cottage - Cadent External Traffic Sheet",
+  "tab": "MTD",
+  "row_num": 33,
+  "severity": "warn",
+  "code": "END_BEFORE_LAUNCH",
+  "detail": "2026-12-15 -> 2026-01-20",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "Cottage Health",
+  "sheet": "2026 Cottage - Cadent External Traffic Sheet",
+  "tab": "MTD",
+  "row_num": 33,
+  "severity": "info",
+  "code": "LIVE_AFTER_END",
+  "detail": "Buyer Status Live, ended 2026-01-20",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "Cottage Health",
+  "sheet": "2026 Cottage - Cadent External Traffic Sheet",
+  "tab": "MTD",
+  "row_num": 34,
+  "severity": "warn",
+  "code": "END_BEFORE_LAUNCH",
+  "detail": "2026-12-15 -> 2026-01-20",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "Cottage Health",
+  "sheet": "2026 Cottage - Cadent External Traffic Sheet",
+  "tab": "MTD",
+  "row_num": 34,
+  "severity": "info",
+  "code": "LIVE_AFTER_END",
+  "detail": "Buyer Status Live, ended 2026-01-20",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "Cottage Health",
+  "sheet": "2026 Cottage - Cadent External Traffic Sheet",
+  "tab": "Heart",
+  "row_num": 7,
+  "severity": "info",
+  "code": "LIVE_AFTER_END",
+  "detail": "Buyer Status Live, ended 2026-03-31",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "Cottage Health",
+  "sheet": "2026 Cottage - Cadent External Traffic Sheet",
+  "tab": "Heart",
+  "row_num": 8,
+  "severity": "info",
+  "code": "LIVE_AFTER_END",
+  "detail": "Buyer Status Live, ended 2026-03-31",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "Cottage Health",
+  "sheet": "2026 Cottage - Cadent External Traffic Sheet",
+  "tab": "Heart",
+  "row_num": 9,
+  "severity": "info",
+  "code": "LIVE_AFTER_END",
+  "detail": "Buyer Status Live, ended 2026-03-31",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "Cottage Health",
+  "sheet": "2026 Cottage - Cadent External Traffic Sheet",
+  "tab": "Heart",
+  "row_num": 10,
+  "severity": "info",
+  "code": "LIVE_AFTER_END",
+  "detail": "Buyer Status Live, ended 2026-03-31",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "Cottage Health",
+  "sheet": "2026 Cottage - Cadent External Traffic Sheet",
+  "tab": "Heart",
+  "row_num": 11,
+  "severity": "info",
+  "code": "LIVE_AFTER_END",
+  "detail": "Buyer Status Live, ended 2026-03-31",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "Cottage Health",
+  "sheet": "2026 Cottage - Cadent External Traffic Sheet",
+  "tab": "Heart",
+  "row_num": 12,
+  "severity": "info",
+  "code": "LIVE_AFTER_END",
+  "detail": "Buyer Status Live, ended 2026-03-31",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "Cottage Health",
+  "sheet": "2026 Cottage - Cadent External Traffic Sheet",
+  "tab": "Urgent Care",
+  "row_num": 6,
+  "severity": "info",
+  "code": "NO_AD_NAME",
+  "detail": "naming convention: \"Display_Cot_CA_SB_NA_UrgentCare_Life'sBigEvents_300x250_LearnMore_NA_Eng\\nDisplay\"",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "Cottage Health",
+  "sheet": "2026 Cottage - Cadent External Traffic Sheet",
+  "tab": "Urgent Care",
+  "row_num": 9,
+  "severity": "info",
+  "code": "NO_AD_NAME",
+  "detail": "naming convention: \"Display_Cot_CA_SB_NA_UrgentCare_Life'sBigEvents_320x50_LearnMore_NA_Eng\"",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "Cottage Health",
+  "sheet": "2026 Cottage - Cadent External Traffic Sheet",
+  "tab": "Brand",
+  "row_num": 7,
+  "severity": "info",
+  "code": "UNKNOWN_STATUS",
+  "detail": "buyer_status: 'No Reporting Needed'",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "Adventist Health",
+  "sheet": "2026 Adventist Health - Campaign Tracker & Internal Traffic",
+  "tab": "Campaign Tracker",
+  "row_num": 109,
+  "severity": "info",
+  "code": "LIVE_AFTER_END",
+  "detail": "Live, ended 2026-10-31",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "Adventist Health",
+  "sheet": "2026 Adventist Health - Campaign Tracker & Internal Traffic",
+  "tab": "Campaign Tracker",
+  "row_num": 251,
+  "severity": "warn",
+  "code": "BAD_DATE",
+  "detail": "launch_date: 'Never went live'",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "Adventist Health",
+  "sheet": "2026 Adventist Health - Campaign Tracker & Internal Traffic",
+  "tab": "Media Change Log",
+  "row_num": 41,
+  "severity": "warn",
+  "code": "BAD_DATE",
+  "detail": "entry_date: 'Weekly'",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "Adventist Health",
+  "sheet": "2026 Adventist Health - Campaign Tracker & Internal Traffic",
+  "tab": "Media Change Log",
+  "row_num": 44,
+  "severity": "warn",
+  "code": "BAD_DATE",
+  "detail": "entry_date: 'Weekly'",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "Adventist Health",
+  "sheet": "2026 Adventist Health - Campaign Tracker & Internal Traffic",
+  "tab": "Media Change Log",
+  "row_num": 66,
+  "severity": "warn",
+  "code": "BAD_DATE",
+  "detail": "entry_date: '1/1, 1/5, 1/19'",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "Adventist Health",
+  "sheet": "2026 Adventist Health - Campaign Tracker & Internal Traffic",
+  "tab": "Media Change Log",
+  "row_num": 78,
+  "severity": "warn",
+  "code": "BAD_DATE",
+  "detail": "entry_date: '1/1, 1/5'",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "Adventist Health",
+  "sheet": "2026 Adventist Health - Campaign Tracker & Internal Traffic",
+  "tab": "Media Change Log",
+  "row_num": 133,
+  "severity": "warn",
+  "code": "BAD_DATE",
+  "detail": "entry_date: '1/1, 1/5'",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "Adventist Health",
+  "sheet": "2026 Adventist Health - Campaign Tracker & Internal Traffic",
+  "tab": "Media Change Log",
+  "row_num": 134,
+  "severity": "warn",
+  "code": "BAD_DATE",
+  "detail": "entry_date: '1/1, 1/5, 1/19'",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "Adventist Health",
+  "sheet": "2026 Adventist Health - Campaign Tracker & Internal Traffic",
+  "tab": "Media Change Log",
+  "row_num": 151,
+  "severity": "warn",
+  "code": "BAD_DATE",
+  "detail": "entry_date: 'Weekly'",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "Adventist Health",
+  "sheet": "2026 Adventist Health - Campaign Tracker & Internal Traffic",
+  "tab": "Media Change Log",
+  "row_num": 165,
+  "severity": "warn",
+  "code": "BAD_DATE",
+  "detail": "entry_date: 'August'",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "Adventist Health",
+  "sheet": "2026 Adventist Health - Campaign Tracker & Internal Traffic",
+  "tab": "Media Change Log",
+  "row_num": 166,
+  "severity": "warn",
+  "code": "BAD_DATE",
+  "detail": "entry_date: 'August'",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "Adventist Health",
+  "sheet": "2026 Adventist Health - Campaign Tracker & Internal Traffic",
+  "tab": "Media Change Log",
+  "row_num": 167,
+  "severity": "warn",
+  "code": "BAD_DATE",
+  "detail": "entry_date: 'August'",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "Adventist Health",
+  "sheet": "2026 Adventist Health - Campaign Tracker & Internal Traffic",
+  "tab": "Media Change Log",
+  "row_num": 168,
+  "severity": "warn",
+  "code": "BAD_DATE",
+  "detail": "entry_date: 'September'",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "Adventist Health",
+  "sheet": "2026 Adventist Health - Campaign Tracker & Internal Traffic",
+  "tab": "Media Change Log",
+  "row_num": 169,
+  "severity": "warn",
+  "code": "BAD_DATE",
+  "detail": "entry_date: 'October'",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "Adventist Health",
+  "sheet": "2026 Adventist Health - Campaign Tracker & Internal Traffic",
+  "tab": "Media Change Log",
+  "row_num": 170,
+  "severity": "warn",
+  "code": "BAD_DATE",
+  "detail": "entry_date: 'October'",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "Adventist Health",
+  "sheet": "2026 Adventist Health - Campaign Tracker & Internal Traffic",
+  "tab": "Media Change Log",
+  "row_num": 171,
+  "severity": "warn",
+  "code": "BAD_DATE",
+  "detail": "entry_date: 'November'",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "Adventist Health",
+  "sheet": "2026 Adventist Health - Campaign Tracker & Internal Traffic",
+  "tab": "Media Change Log",
+  "row_num": 172,
+  "severity": "warn",
+  "code": "BAD_DATE",
+  "detail": "entry_date: 'October'",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "Adventist Health",
+  "sheet": "2026 Adventist Health - Campaign Tracker & Internal Traffic",
+  "tab": "Media Change Log",
+  "row_num": 173,
+  "severity": "warn",
+  "code": "BAD_DATE",
+  "detail": "entry_date: 'November'",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "Adventist Health",
+  "sheet": "2026 Adventist Health - Campaign Tracker & Internal Traffic",
+  "tab": "Media Change Log",
+  "row_num": 174,
+  "severity": "warn",
+  "code": "BAD_DATE",
+  "detail": "entry_date: 'October'",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "Adventist Health",
+  "sheet": "2026 Adventist Health - Campaign Tracker & Internal Traffic",
+  "tab": "Media Change Log",
+  "row_num": 175,
+  "severity": "warn",
+  "code": "BAD_DATE",
+  "detail": "entry_date: 'October'",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "Adventist Health",
+  "sheet": "2026 Adventist Health - Campaign Tracker & Internal Traffic",
+  "tab": "Media Change Log",
+  "row_num": 176,
+  "severity": "warn",
+  "code": "BAD_DATE",
+  "detail": "entry_date: 'October'",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "Adventist Health",
+  "sheet": "2026 Adventist Health - Campaign Tracker & Internal Traffic",
+  "tab": "Media Change Log",
+  "row_num": 177,
+  "severity": "warn",
+  "code": "BAD_DATE",
+  "detail": "entry_date: 'October'",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "Adventist Health",
+  "sheet": "2026 Adventist Health - Campaign Tracker & Internal Traffic",
+  "tab": "Media Change Log",
+  "row_num": 178,
+  "severity": "warn",
+  "code": "BAD_DATE",
+  "detail": "entry_date: 'October'",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "Adventist Health",
+  "sheet": "2026 Adventist Health - Campaign Tracker & Internal Traffic",
+  "tab": "Media Change Log",
+  "row_num": 179,
+  "severity": "warn",
+  "code": "BAD_DATE",
+  "detail": "entry_date: 'December'",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "Adventist Health",
+  "sheet": "2026 Adventist Health - Campaign Tracker & Internal Traffic",
+  "tab": "Media Change Log",
+  "row_num": 180,
+  "severity": "warn",
+  "code": "BAD_DATE",
+  "detail": "entry_date: 'December'",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "Adventist Health",
+  "sheet": "2026 Adventist Health - Campaign Tracker & Internal Traffic",
+  "tab": "Lodi",
+  "row_num": 6,
+  "severity": "info",
+  "code": "NO_AD_NAME",
+  "detail": "naming convention: 'FBVid_AHW_GSN_LoM_NA_Cardiology_UniqueHeartbeat:15_NA_LearnMore_NA_Eng'",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "Adventist Health",
+  "sheet": "2026 Adventist Health - Campaign Tracker & Internal Traffic",
+  "tab": "Castle",
+  "row_num": 15,
+  "severity": "info",
+  "code": "NO_AD_NAME",
+  "detail": "naming convention: 'FBVid_AHW_HSN_Csl_NA_Orthopedics_MadeToMove:15_15_LearnMore_NA_Eng'",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "Adventist Health",
+  "sheet": "2026 Adventist Health - Campaign Tracker & Internal Traffic",
+  "tab": "St. Helena",
+  "row_num": 16,
+  "severity": "warn",
+  "code": "BAD_DATE",
+  "detail": "created: '3036-03-06'",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "Adventist Health",
+  "sheet": "2026 Adventist Health - Campaign Tracker & Internal Traffic",
+  "tab": "Tillamook",
+  "row_num": 7,
+  "severity": "info",
+  "code": "NO_AD_NAME",
+  "detail": "naming convention: 'FBVid_AHW_OSN_AHTM_NA_Orthopedics_MadeToMove:15_15_LearnMore_NA_ENG'",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "Adventist Health",
+  "sheet": "2026 Adventist Health - Campaign Tracker & Internal Traffic",
+  "tab": "Simi Valley",
+  "row_num": 8,
+  "severity": "info",
+  "code": "AD_NAME_SHAPE",
+  "detail": "FBStatic_AHW_SCN_AHSV_NA_Neurology_Leading_Neurosurgery_Care_NA_Learn_More_NA_ENG has 14 parts, expected [11]",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "Adventist Health",
+  "sheet": "2026 Adventist Health - Campaign Tracker & Internal Traffic",
+  "tab": "Simi Valley",
+  "row_num": 9,
+  "severity": "info",
+  "code": "AD_NAME_SHAPE",
+  "detail": "FBCarousel_AHW_SCN_AHSV_NA_Neurology_Renowned_Neurosurgeons_NA_Learn_More_NA_ENG has 13 parts, expected [11]",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "Adventist Health",
+  "sheet": "2026 Adventist Health - Campaign Tracker & Internal Traffic",
+  "tab": "Simi Valley",
+  "row_num": 10,
+  "severity": "info",
+  "code": "AD_NAME_SHAPE",
+  "detail": "FBAnimated_AHW_SCN_AHSV_NA_Neurology_Highest_Level_Care_NA_Learn_More_NA_ENG has 14 parts, expected [11]",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "Adventist Health",
+  "sheet": "2026 Adventist Health - BrkThru External Traffic Sheet",
+  "tab": "St. Helena",
+  "row_num": 7,
+  "severity": "warn",
+  "code": "END_BEFORE_LAUNCH",
+  "detail": "2026-03-09 -> 2025-03-25",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "Adventist Health",
+  "sheet": "2026 Adventist Health - BrkThru External Traffic Sheet",
+  "tab": "St. Helena",
+  "row_num": 8,
+  "severity": "warn",
+  "code": "END_BEFORE_LAUNCH",
+  "detail": "2026-03-09 -> 2025-03-25",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "Adventist Health",
+  "sheet": "2026 Adventist Health - BrkThru External Traffic Sheet",
+  "tab": "St. Helena (Seminar)",
+  "row_num": 5,
+  "severity": "warn",
+  "code": "END_BEFORE_LAUNCH",
+  "detail": "2026-03-10 -> 2025-03-25",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "Adventist Health",
+  "sheet": "2026 Adventist Health - BrkThru External Traffic Sheet",
+  "tab": "St. Helena (Seminar)",
+  "row_num": 6,
+  "severity": "warn",
+  "code": "END_BEFORE_LAUNCH",
+  "detail": "2026-03-10 -> 2025-03-25",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "Adventist Health",
+  "sheet": "2026 Adventist Health - BrkThru External Traffic Sheet",
+  "tab": "St. Helena (Seminar)",
+  "row_num": 8,
+  "severity": "info",
+  "code": "AD_NAME_SHAPE",
+  "detail": "FBStatic_AHW_NCN_AHSH_NA_Cardiology_HeartHealth_NA_FormFill_300x250_NA_ENG_NA_NA_NA_NA_SocialDisplay has 17 parts, expected [11]",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "Adventist Health",
+  "sheet": "2026 Adventist Health - BrkThru External Traffic Sheet",
+  "tab": "St. Helena (Seminar)",
+  "row_num": 8,
+  "severity": "info",
+  "code": "AD_NAME_SHAPE",
+  "detail": "FBStatic_AHW_NCN_AHSH_NA_Cardiology_HeartHealth_NA_FormFill_300x600_NA_ENG_NA_NA_NA_NA_SocialDisplay has 17 parts, expected [11]",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "Adventist Health",
+  "sheet": "2026 Adventist Health - BrkThru External Traffic Sheet",
+  "tab": "St. Helena (Seminar)",
+  "row_num": 8,
+  "severity": "info",
+  "code": "AD_NAME_SHAPE",
+  "detail": "FBStatic_AHW_NCN_AHSH_NA_Cardiology_HeartHealth_NA_FormFill_320x480_NA_ENG_NA_NA_NA_NA_SocialDisplay has 17 parts, expected [11]",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "Adventist Health",
+  "sheet": "2026 Adventist Health - BrkThru External Traffic Sheet",
+  "tab": "St. Helena (Seminar)",
+  "row_num": 8,
+  "severity": "info",
+  "code": "AD_NAME_SHAPE",
+  "detail": "FBStatic_AHW_NCN_AHSH_NA_Cardiology_HeartHealth_NA_FormFill_970X250_NA_ENG_NA_NA_NA_NA_SocialDisplay has 17 parts, expected [11]",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "Adventist Health",
+  "sheet": "2026 Adventist Health - BrkThru External Traffic Sheet",
+  "tab": "St. Helena (Seminar)",
+  "row_num": 9,
+  "severity": "info",
+  "code": "AD_NAME_SHAPE",
+  "detail": "FBCarousel_AHW_NCN_AHSH_NA_Cardiology_Fingerprint_NA_FormFill_300x250_NA_ENG_NA_NA_NA_NA_SocialDisplay has 17 parts, expected [11]",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "Adventist Health",
+  "sheet": "2026 Adventist Health - BrkThru External Traffic Sheet",
+  "tab": "St. Helena (Seminar)",
+  "row_num": 9,
+  "severity": "info",
+  "code": "AD_NAME_SHAPE",
+  "detail": "FBCarousel_AHW_NCN_AHSH_NA_Cardiology_Fingerprint_NA_FormFill_300x600_NA_ENG_NA_NA_NA_NA_SocialDisplay has 17 parts, expected [11]",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "Adventist Health",
+  "sheet": "2026 Adventist Health - BrkThru External Traffic Sheet",
+  "tab": "St. Helena (Seminar)",
+  "row_num": 9,
+  "severity": "info",
+  "code": "AD_NAME_SHAPE",
+  "detail": "FBCarousel_AHW_NCN_AHSH_NA_Cardiology_Fingerprint_NA_FormFill_320x480_NA_ENG_NA_NA_NA_NA_SocialDisplay has 17 parts, expected [11]",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "Adventist Health",
+  "sheet": "2026 Adventist Health - BrkThru External Traffic Sheet",
+  "tab": "St. Helena (Seminar)",
+  "row_num": 9,
+  "severity": "info",
+  "code": "AD_NAME_SHAPE",
+  "detail": "FBCarousel_AHW_NCN_AHSH_NA_Cardiology_Fingerprint_NA_FormFill_970X250_NA_ENG_NA_NA_NA_NA_SocialDisplay has 17 parts, expected [11]",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "Adventist Health",
+  "sheet": "2026 Adventist Health - BrkThru External Traffic Sheet",
+  "tab": "St. Helena (Seminar)",
+  "row_num": 10,
+  "severity": "info",
+  "code": "AD_NAME_SHAPE",
+  "detail": "FBAnimated_AHW_NCN_AHSH_NA_Cardiology_HeartHealth_15_FormFill_V1_300x250_NA_ENG_NA_NA_NA_NA_SocialDisplay has 18 parts, expected [11]",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "Adventist Health",
+  "sheet": "2026 Adventist Health - BrkThru External Traffic Sheet",
+  "tab": "St. Helena (Seminar)",
+  "row_num": 10,
+  "severity": "info",
+  "code": "AD_NAME_SHAPE",
+  "detail": "FBAnimated_AHW_NCN_AHSH_NA_Cardiology_HeartHealth_15_FormFill_V1_300x600_NA_ENG_NA_NA_NA_NA_SocialDisplay has 18 parts, expected [11]",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "Adventist Health",
+  "sheet": "2026 Adventist Health - BrkThru External Traffic Sheet",
+  "tab": "St. Helena (Seminar)",
+  "row_num": 10,
+  "severity": "info",
+  "code": "AD_NAME_SHAPE",
+  "detail": "FBAnimated_AHW_NCN_AHSH_NA_Cardiology_HeartHealth_15_FormFill_V1_320x480_NA_ENG_NA_NA_NA_NA_SocialDisplay has 18 parts, expected [11]",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "Adventist Health",
+  "sheet": "2026 Adventist Health - BrkThru External Traffic Sheet",
+  "tab": "St. Helena (Seminar)",
+  "row_num": 10,
+  "severity": "info",
+  "code": "AD_NAME_SHAPE",
+  "detail": "FBAnimated_AHW_NCN_AHSH_NA_Cardiology_HeartHealth_15_FormFill_V1_970X250_NA_ENG_NA_NA_NA_NA_SocialDisplay has 18 parts, expected [11]",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "Adventist Health",
+  "sheet": "2026 Adventist Health - BrkThru External Traffic Sheet",
+  "tab": "Portland",
+  "row_num": 5,
+  "severity": "info",
+  "code": "NO_AD_NAME",
+  "detail": "naming convention: 'OTT_AHW_OSN_Port_NA_Cardiology_Cardiology 30_30_NA_NA_Eng'",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "Adventist Health",
+  "sheet": "2026 Adventist Health - Cadent External Traffic Sheet",
+  "tab": "CCN Network Wide",
+  "row_num": 14,
+  "severity": "info",
+  "code": "NO_AD_NAME",
+  "detail": "naming convention: 'BPD to provide'",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "Adventist Health",
+  "sheet": "2026 Adventist Health - Cadent External Traffic Sheet",
+  "tab": "CCN North",
+  "row_num": 14,
+  "severity": "info",
+  "code": "AD_NAME_SHAPE",
+  "detail": "RMID_AHW_CCN_CCNN_NA_Primary_Care_Complete_Primary_Care_NA_NA_NA_ENG has 14 parts, expected [11]",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "Adventist Health",
+  "sheet": "2026 Adventist Health - Cadent External Traffic Sheet",
+  "tab": "Rideout",
+  "row_num": 12,
+  "severity": "warn",
+  "code": "BAD_DATE",
+  "detail": "created: '12/5/2-25'",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "Adventist Health",
+  "sheet": "2026 Adventist Health - Cadent External Traffic Sheet",
+  "tab": "OSN",
+  "row_num": 231,
+  "severity": "info",
+  "code": "NO_AD_NAME",
+  "detail": "naming convention: 'AM'",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "Adventist Health",
+  "sheet": "2026 Adventist Health - Cadent External Traffic Sheet",
+  "tab": "OSN",
+  "row_num": 231,
+  "severity": "warn",
+  "code": "BAD_DATE",
+  "detail": "launch_date: 'AM/Media/DS&A'",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "Adventist Health",
+  "sheet": "2026 Adventist Health - Cadent External Traffic Sheet",
+  "tab": "OSN",
+  "row_num": 231,
+  "severity": "warn",
+  "code": "BAD_DATE",
+  "detail": "end_date: 'AM/Media/DS&A'",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "Adventist Health",
+  "sheet": "2026 Adventist Health - Cadent External Traffic Sheet",
+  "tab": "OSN",
+  "row_num": 231,
+  "severity": "info",
+  "code": "UNKNOWN_STATUS",
+  "detail": "traffic_direction: 'AM'",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "Adventist Health",
+  "sheet": "2026 Adventist Health - Cadent External Traffic Sheet",
+  "tab": "OSN",
+  "row_num": 231,
+  "severity": "info",
+  "code": "UNKNOWN_STATUS",
+  "detail": "buyer_status: 'Vendor'",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "Adventist Health",
+  "sheet": "2026 Adventist Health - Cadent External Traffic Sheet",
+  "tab": "OSN",
+  "row_num": 231,
+  "severity": "info",
+  "code": "UNKNOWN_STATUS",
+  "detail": "data_confirmation: 'DS&A'",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "Adventist Health",
+  "sheet": "2026 Adventist Health - Cadent External Traffic Sheet",
+  "tab": "OSN",
+  "row_num": 231,
+  "severity": "warn",
+  "code": "BAD_DATE",
+  "detail": "created: 'AM'",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "Adventist Health",
+  "sheet": "2026 Adventist Health - Cadent External Traffic Sheet",
+  "tab": "OSN",
+  "row_num": 232,
+  "severity": "info",
+  "code": "NO_AD_NAME",
+  "detail": "naming convention: 'Naming Convention'",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "Adventist Health",
+  "sheet": "2026 Adventist Health - Cadent External Traffic Sheet",
+  "tab": "OSN",
+  "row_num": 232,
+  "severity": "warn",
+  "code": "BAD_DATE",
+  "detail": "launch_date: 'Launch Date'",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "Adventist Health",
+  "sheet": "2026 Adventist Health - Cadent External Traffic Sheet",
+  "tab": "OSN",
+  "row_num": 232,
+  "severity": "warn",
+  "code": "BAD_DATE",
+  "detail": "end_date: 'End Date'",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "Adventist Health",
+  "sheet": "2026 Adventist Health - Cadent External Traffic Sheet",
+  "tab": "OSN",
+  "row_num": 232,
+  "severity": "info",
+  "code": "UNKNOWN_STATUS",
+  "detail": "traffic_direction: 'Traffic Direction'",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "Adventist Health",
+  "sheet": "2026 Adventist Health - Cadent External Traffic Sheet",
+  "tab": "OSN",
+  "row_num": 232,
+  "severity": "info",
+  "code": "UNKNOWN_STATUS",
+  "detail": "buyer_status: 'Buyer Status'",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "Adventist Health",
+  "sheet": "2026 Adventist Health - Cadent External Traffic Sheet",
+  "tab": "OSN",
+  "row_num": 232,
+  "severity": "info",
+  "code": "UNKNOWN_STATUS",
+  "detail": "data_confirmation: 'Data Confirmation'",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "Adventist Health",
+  "sheet": "2026 Adventist Health - Cadent External Traffic Sheet",
+  "tab": "OSN",
+  "row_num": 232,
+  "severity": "warn",
+  "code": "BAD_DATE",
+  "detail": "created: 'Date Created/Updated'",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "Adventist Health",
+  "sheet": "2026 Adventist Health - Cadent External Traffic Sheet",
+  "tab": "OSN",
+  "row_num": 461,
+  "severity": "info",
+  "code": "NO_AD_NAME",
+  "detail": "naming convention: 'AM'",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "Adventist Health",
+  "sheet": "2026 Adventist Health - Cadent External Traffic Sheet",
+  "tab": "OSN",
+  "row_num": 461,
+  "severity": "warn",
+  "code": "BAD_DATE",
+  "detail": "launch_date: 'AM/Media/DS&A'",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "Adventist Health",
+  "sheet": "2026 Adventist Health - Cadent External Traffic Sheet",
+  "tab": "OSN",
+  "row_num": 461,
+  "severity": "warn",
+  "code": "BAD_DATE",
+  "detail": "end_date: 'AM/Media/DS&A'",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "Adventist Health",
+  "sheet": "2026 Adventist Health - Cadent External Traffic Sheet",
+  "tab": "OSN",
+  "row_num": 461,
+  "severity": "info",
+  "code": "UNKNOWN_STATUS",
+  "detail": "traffic_direction: 'AM'",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "Adventist Health",
+  "sheet": "2026 Adventist Health - Cadent External Traffic Sheet",
+  "tab": "OSN",
+  "row_num": 461,
+  "severity": "info",
+  "code": "UNKNOWN_STATUS",
+  "detail": "buyer_status: 'Vendor'",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "Adventist Health",
+  "sheet": "2026 Adventist Health - Cadent External Traffic Sheet",
+  "tab": "OSN",
+  "row_num": 461,
+  "severity": "info",
+  "code": "UNKNOWN_STATUS",
+  "detail": "data_confirmation: 'DS&A'",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "Adventist Health",
+  "sheet": "2026 Adventist Health - Cadent External Traffic Sheet",
+  "tab": "OSN",
+  "row_num": 461,
+  "severity": "warn",
+  "code": "BAD_DATE",
+  "detail": "created: 'AM'",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "Adventist Health",
+  "sheet": "2026 Adventist Health - Cadent External Traffic Sheet",
+  "tab": "OSN",
+  "row_num": 462,
+  "severity": "info",
+  "code": "NO_AD_NAME",
+  "detail": "naming convention: 'Naming Convention'",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "Adventist Health",
+  "sheet": "2026 Adventist Health - Cadent External Traffic Sheet",
+  "tab": "OSN",
+  "row_num": 462,
+  "severity": "warn",
+  "code": "BAD_DATE",
+  "detail": "launch_date: 'Launch Date'",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "Adventist Health",
+  "sheet": "2026 Adventist Health - Cadent External Traffic Sheet",
+  "tab": "OSN",
+  "row_num": 462,
+  "severity": "warn",
+  "code": "BAD_DATE",
+  "detail": "end_date: 'End Date'",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "Adventist Health",
+  "sheet": "2026 Adventist Health - Cadent External Traffic Sheet",
+  "tab": "OSN",
+  "row_num": 462,
+  "severity": "info",
+  "code": "UNKNOWN_STATUS",
+  "detail": "traffic_direction: 'Traffic Direction'",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "Adventist Health",
+  "sheet": "2026 Adventist Health - Cadent External Traffic Sheet",
+  "tab": "OSN",
+  "row_num": 462,
+  "severity": "info",
+  "code": "UNKNOWN_STATUS",
+  "detail": "buyer_status: 'Buyer Status'",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "Adventist Health",
+  "sheet": "2026 Adventist Health - Cadent External Traffic Sheet",
+  "tab": "OSN",
+  "row_num": 462,
+  "severity": "info",
+  "code": "UNKNOWN_STATUS",
+  "detail": "data_confirmation: 'Data Confirmation'",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "Adventist Health",
+  "sheet": "2026 Adventist Health - Cadent External Traffic Sheet",
+  "tab": "OSN",
+  "row_num": 462,
+  "severity": "warn",
+  "code": "BAD_DATE",
+  "detail": "created: 'Date Created/Updated'",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "Adventist Health",
+  "sheet": "2026 Adventist Health - Cadent External Traffic Sheet",
+  "tab": "OSN",
+  "row_num": 691,
+  "severity": "info",
+  "code": "NO_AD_NAME",
+  "detail": "naming convention: 'AM'",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "Adventist Health",
+  "sheet": "2026 Adventist Health - Cadent External Traffic Sheet",
+  "tab": "OSN",
+  "row_num": 691,
+  "severity": "warn",
+  "code": "BAD_DATE",
+  "detail": "launch_date: 'AM/Media/DS&A'",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "Adventist Health",
+  "sheet": "2026 Adventist Health - Cadent External Traffic Sheet",
+  "tab": "OSN",
+  "row_num": 691,
+  "severity": "warn",
+  "code": "BAD_DATE",
+  "detail": "end_date: 'AM/Media/DS&A'",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "Adventist Health",
+  "sheet": "2026 Adventist Health - Cadent External Traffic Sheet",
+  "tab": "OSN",
+  "row_num": 691,
+  "severity": "info",
+  "code": "UNKNOWN_STATUS",
+  "detail": "traffic_direction: 'AM'",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "Adventist Health",
+  "sheet": "2026 Adventist Health - Cadent External Traffic Sheet",
+  "tab": "OSN",
+  "row_num": 691,
+  "severity": "info",
+  "code": "UNKNOWN_STATUS",
+  "detail": "buyer_status: 'Vendor'",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "Adventist Health",
+  "sheet": "2026 Adventist Health - Cadent External Traffic Sheet",
+  "tab": "OSN",
+  "row_num": 691,
+  "severity": "info",
+  "code": "UNKNOWN_STATUS",
+  "detail": "data_confirmation: 'DS&A'",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "Adventist Health",
+  "sheet": "2026 Adventist Health - Cadent External Traffic Sheet",
+  "tab": "OSN",
+  "row_num": 691,
+  "severity": "warn",
+  "code": "BAD_DATE",
+  "detail": "created: 'AM'",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "Adventist Health",
+  "sheet": "2026 Adventist Health - Cadent External Traffic Sheet",
+  "tab": "OSN",
+  "row_num": 692,
+  "severity": "info",
+  "code": "NO_AD_NAME",
+  "detail": "naming convention: 'Naming Convention'",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "Adventist Health",
+  "sheet": "2026 Adventist Health - Cadent External Traffic Sheet",
+  "tab": "OSN",
+  "row_num": 692,
+  "severity": "warn",
+  "code": "BAD_DATE",
+  "detail": "launch_date: 'Launch Date'",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "Adventist Health",
+  "sheet": "2026 Adventist Health - Cadent External Traffic Sheet",
+  "tab": "OSN",
+  "row_num": 692,
+  "severity": "warn",
+  "code": "BAD_DATE",
+  "detail": "end_date: 'End Date'",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "Adventist Health",
+  "sheet": "2026 Adventist Health - Cadent External Traffic Sheet",
+  "tab": "OSN",
+  "row_num": 692,
+  "severity": "info",
+  "code": "UNKNOWN_STATUS",
+  "detail": "traffic_direction: 'Traffic Direction'",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "Adventist Health",
+  "sheet": "2026 Adventist Health - Cadent External Traffic Sheet",
+  "tab": "OSN",
+  "row_num": 692,
+  "severity": "info",
+  "code": "UNKNOWN_STATUS",
+  "detail": "buyer_status: 'Buyer Status'",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "Adventist Health",
+  "sheet": "2026 Adventist Health - Cadent External Traffic Sheet",
+  "tab": "OSN",
+  "row_num": 692,
+  "severity": "info",
+  "code": "UNKNOWN_STATUS",
+  "detail": "data_confirmation: 'Data Confirmation'",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "Adventist Health",
+  "sheet": "2026 Adventist Health - Cadent External Traffic Sheet",
+  "tab": "OSN",
+  "row_num": 692,
+  "severity": "warn",
+  "code": "BAD_DATE",
+  "detail": "created: 'Date Created/Updated'",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "UCSF Health",
+  "sheet": "FY27 UCSF Campaign Tracker",
+  "tab": "Campaign Tracker",
+  "row_num": 5,
+  "severity": "info",
+  "code": "DATE_FROM_TEXT",
+  "detail": "launch_date: 'Launched 7/1/26 then Cancelled' read as 2026-07-01",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "UCSF Health",
+  "sheet": "FY27 UCSF Campaign Tracker",
+  "tab": "Campaign Tracker",
+  "row_num": 6,
+  "severity": "warn",
+  "code": "BAD_DATE",
+  "detail": "launch_date: 'Did not launch'",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "UCSF Health",
+  "sheet": "FY27 UCSF Campaign Tracker",
+  "tab": "Campaign Tracker",
+  "row_num": 40,
+  "severity": "warn",
+  "code": "BAD_MONEY",
+  "detail": "gross_budget: 'NET'",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "UCSF Health",
+  "sheet": "FY27 UCSF Campaign Tracker",
+  "tab": "Campaign Tracker",
+  "row_num": 45,
+  "severity": "warn",
+  "code": "BAD_MONEY",
+  "detail": "gross_budget: 'NET'",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "UCSF Health",
+  "sheet": "FY27 UCSF Campaign Tracker",
+  "tab": "Campaign Tracker",
+  "row_num": 47,
+  "severity": "warn",
+  "code": "BAD_MONEY",
+  "detail": "gross_budget: 'NET'",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "UCSF Health",
+  "sheet": "FY27 UCSF Campaign Tracker",
+  "tab": "Campaign Tracker",
+  "row_num": 49,
+  "severity": "warn",
+  "code": "BAD_MONEY",
+  "detail": "gross_budget: 'NET'",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "UCSF Health",
+  "sheet": "FY27 UCSF Campaign Tracker",
+  "tab": "Campaign Tracker",
+  "row_num": 51,
+  "severity": "warn",
+  "code": "BAD_MONEY",
+  "detail": "gross_budget: 'NET'",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "UCSF Health",
+  "sheet": "FY27 UCSF Campaign Tracker",
+  "tab": "Campaign Tracker",
+  "row_num": 53,
+  "severity": "warn",
+  "code": "BAD_MONEY",
+  "detail": "gross_budget: 'NET'",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "UCSF Health",
+  "sheet": "FY27 UCSF Campaign Tracker",
+  "tab": "Campaign Tracker",
+  "row_num": 55,
+  "severity": "warn",
+  "code": "BAD_MONEY",
+  "detail": "gross_budget: 'NET'",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "UCSF Health",
+  "sheet": "FY27 UCSF Campaign Tracker",
+  "tab": "Campaign Tracker",
+  "row_num": 68,
+  "severity": "warn",
+  "code": "BAD_MONEY",
+  "detail": "gross_budget: 'NET'",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "UCSF Health",
+  "sheet": "FY27 UCSF Campaign Tracker",
+  "tab": "Campaign Tracker",
+  "row_num": 79,
+  "severity": "warn",
+  "code": "BAD_MONEY",
+  "detail": "gross_budget: 'NET'",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "UCSF Health",
+  "sheet": "FY27 UCSF Campaign Tracker",
+  "tab": "Campaign Tracker",
+  "row_num": 80,
+  "severity": "warn",
+  "code": "BAD_MONEY",
+  "detail": "gross_budget: 'NET'",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "UCSF Health",
+  "sheet": "FY27 UCSF Campaign Tracker",
+  "tab": "Media Change Log",
+  "row_num": 6,
+  "severity": "warn",
+  "code": "BAD_DATE",
+  "detail": "entry_date: 'July'",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "UCSF Health",
+  "sheet": "FY27 UCSF Campaign Tracker",
+  "tab": "Media Change Log",
+  "row_num": 74,
+  "severity": "warn",
+  "code": "BAD_DATE",
+  "detail": "entry_date: 'October'",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "UCSF Health",
+  "sheet": "FY27 UCSF Campaign Tracker",
+  "tab": "Media Change Log",
+  "row_num": 75,
+  "severity": "warn",
+  "code": "BAD_DATE",
+  "detail": "entry_date: 'November'",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "UCSF Health",
+  "sheet": "FY27 UCSF Campaign Tracker",
+  "tab": "Media Change Log",
+  "row_num": 76,
+  "severity": "warn",
+  "code": "BAD_DATE",
+  "detail": "entry_date: 'November'",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "UCSF Health",
+  "sheet": "FY27 UCSF Campaign Tracker",
+  "tab": "Media Change Log",
+  "row_num": 77,
+  "severity": "warn",
+  "code": "BAD_DATE",
+  "detail": "entry_date: 'November'",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "UCSF Health",
+  "sheet": "FY27 UCSF Campaign Tracker",
+  "tab": "Media Change Log",
+  "row_num": 78,
+  "severity": "warn",
+  "code": "BAD_DATE",
+  "detail": "entry_date: 'November'",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "UCSF Health",
+  "sheet": "FY27 UCSF Campaign Tracker",
+  "tab": "Media Change Log",
+  "row_num": 79,
+  "severity": "warn",
+  "code": "BAD_DATE",
+  "detail": "entry_date: 'November'",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "UCSF Health",
+  "sheet": "FY27 UCSF Campaign Tracker",
+  "tab": "Media Change Log",
+  "row_num": 80,
+  "severity": "warn",
+  "code": "BAD_DATE",
+  "detail": "entry_date: 'November'",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "UCSF Health",
+  "sheet": "FY27 UCSF Campaign Tracker",
+  "tab": "Billing Tracker (Billed/Actualized)",
+  "row_num": 13,
+  "severity": "warn",
+  "code": "BAD_DATE",
+  "detail": "launch_date: 'Cancelled'",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "UCSF Health",
+  "sheet": "FY27 UCSF Campaign Tracker",
+  "tab": "Billing Tracker (Billed/Actualized)",
+  "row_num": 13,
+  "severity": "warn",
+  "code": "BAD_DATE",
+  "detail": "end_date: 'Cancelled'",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "UCSF Health",
+  "sheet": "FY27 UCSF Campaign Tracker",
+  "tab": "Billing Tracker (Billed/Actualized)",
+  "row_num": 23,
+  "severity": "info",
+  "code": "LIVE_AFTER_END",
+  "detail": "Live, ended 2026-08-31",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "UCSF Health",
+  "sheet": "FY27 UCSF Campaign Tracker",
+  "tab": "Billing Tracker (Billed/Actualized)",
+  "row_num": 25,
+  "severity": "info",
+  "code": "LIVE_AFTER_END",
+  "detail": "Live, ended 2026-08-31",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "UCSF Health",
+  "sheet": "FY27 UCSF Campaign Tracker",
+  "tab": "Billing Tracker (Billed/Actualized)",
+  "row_num": 27,
+  "severity": "info",
+  "code": "LIVE_AFTER_END",
+  "detail": "Live, ended 2026-08-31",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "UCSF Health",
+  "sheet": "FY27 UCSF Campaign Tracker",
+  "tab": "Billing Tracker (Billed/Actualized)",
+  "row_num": 29,
+  "severity": "info",
+  "code": "LIVE_AFTER_END",
+  "detail": "Live, ended 2026-08-31",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "UCSF Health",
+  "sheet": "FY27 UCSF Campaign Tracker",
+  "tab": "Billing Tracker (Billed/Actualized)",
+  "row_num": 31,
+  "severity": "info",
+  "code": "LIVE_AFTER_END",
+  "detail": "Live, ended 2026-08-31",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "UCSF Health",
+  "sheet": "FY27 UCSF Campaign Tracker",
+  "tab": "Billing Tracker (Billed/Actualized)",
+  "row_num": 33,
+  "severity": "info",
+  "code": "LIVE_AFTER_END",
+  "detail": "Live, ended 2026-08-31",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "UCSF Health",
+  "sheet": "FY27 UCSF Campaign Tracker",
+  "tab": "Billing Tracker (Billed/Actualized)",
+  "row_num": 61,
+  "severity": "info",
+  "code": "DATE_FROM_TEXT",
+  "detail": "launch_date: '9/8/26 first launched 7/2/2026' read as 2026-09-08",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "UCSF Health",
+  "sheet": "FY27 UCSF Campaign Tracker",
+  "tab": "Billing Tracker (Billed/Actualized)",
+  "row_num": 63,
+  "severity": "info",
+  "code": "DATE_FROM_TEXT",
+  "detail": "launch_date: '9/14/26 (first launched 7/2/2026)' read as 2026-09-14",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "UCSF Health",
+  "sheet": "FY27 UCSF Campaign Tracker",
+  "tab": "Billing Tracker (Billed/Actualized)",
+  "row_num": 67,
+  "severity": "warn",
+  "code": "END_BEFORE_LAUNCH",
+  "detail": "2026-11-02 -> 2026-09-13",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "UCSF Health",
+  "sheet": "FY27 UCSF Campaign Tracker",
+  "tab": "Billing Tracker (Billed/Actualized)",
+  "row_num": 67,
+  "severity": "info",
+  "code": "LIVE_AFTER_END",
+  "detail": "Live, ended 2026-09-13",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "UCSF Health",
+  "sheet": "FY27 UCSF Campaign Tracker",
+  "tab": "Billing Tracker (Billed/Actualized)",
+  "row_num": 69,
+  "severity": "info",
+  "code": "LIVE_AFTER_END",
+  "detail": "Live, ended 2026-10-31",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "UCSF Health",
+  "sheet": "FY27 UCSF Campaign Tracker",
+  "tab": "Billing Tracker (Billed/Actualized)",
+  "row_num": 73,
+  "severity": "info",
+  "code": "LIVE_AFTER_END",
+  "detail": "Live, ended 2026-10-31",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "UCSF Health",
+  "sheet": "FY27 UCSF Campaign Tracker",
+  "tab": "Billing Tracker (Billed/Actualized)",
+  "row_num": 87,
+  "severity": "info",
+  "code": "LIVE_AFTER_END",
+  "detail": "Live, ended 2026-11-30",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "UCSF Health",
+  "sheet": "FY27 UCSF Campaign Tracker",
+  "tab": "Billing Tracker (Billed/Actualized)",
+  "row_num": 97,
+  "severity": "info",
+  "code": "LIVE_AFTER_END",
+  "detail": "Live, ended 2026-11-30",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "UCSF Health",
+  "sheet": "FY27 UCSF Campaign Tracker",
+  "tab": "Billing Tracker (Billed/Actualized)",
+  "row_num": 105,
+  "severity": "info",
+  "code": "LIVE_AFTER_END",
+  "detail": "Live, ended 2026-12-11",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "UCSF Health",
+  "sheet": "FY27 UCSF Campaign Tracker",
+  "tab": "Billing Tracker (Billed/Actualized)",
+  "row_num": 107,
+  "severity": "info",
+  "code": "LIVE_AFTER_END",
+  "detail": "Live, ended 2026-12-11",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "UCSF Health",
+  "sheet": "FY27 UCSF Campaign Tracker",
+  "tab": "Billing Tracker (Billed/Actualized)",
+  "row_num": 109,
+  "severity": "info",
+  "code": "LIVE_AFTER_END",
+  "detail": "Live, ended 2026-12-11",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "UCSF Health",
+  "sheet": "FY27 UCSF Campaign Tracker",
+  "tab": "Billing Tracker (Billed/Actualized)",
+  "row_num": 111,
+  "severity": "info",
+  "code": "LIVE_AFTER_END",
+  "detail": "Live, ended 2026-12-11",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "UCSF Health",
+  "sheet": "FY27 UCSF Campaign Tracker",
+  "tab": "Billing Tracker (Billed/Actualized)",
+  "row_num": 113,
+  "severity": "info",
+  "code": "LIVE_AFTER_END",
+  "detail": "Live, ended 2026-12-11",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "UCSF Health",
+  "sheet": "FY27 UCSF Campaign Tracker",
+  "tab": "Billing Tracker (Billed/Actualized)",
+  "row_num": 115,
+  "severity": "info",
+  "code": "LIVE_AFTER_END",
+  "detail": "Live, ended 2026-12-11",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "UCSF Health",
+  "sheet": "FY27 UCSF Campaign Tracker",
+  "tab": "Billing Tracker (Billed/Actualized)",
+  "row_num": 117,
+  "severity": "info",
+  "code": "LIVE_AFTER_END",
+  "detail": "Live, ended 2026-12-13",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "UCSF Health",
+  "sheet": "FY27 UCSF Campaign Tracker",
+  "tab": "Billing Tracker (Billed/Actualized)",
+  "row_num": 119,
+  "severity": "info",
+  "code": "LIVE_AFTER_END",
+  "detail": "Live, ended 2026-11-09",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "UCSF Health",
+  "sheet": "FY27 UCSF Campaign Tracker",
+  "tab": "Billing Tracker (Billed/Actualized)",
+  "row_num": 121,
+  "severity": "info",
+  "code": "LIVE_AFTER_END",
+  "detail": "Live, ended 2026-11-09",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "UCSF Health",
+  "sheet": "FY27 UCSF Campaign Tracker",
+  "tab": "Orthopedic Menopause Webinar",
+  "row_num": 6,
+  "severity": "info",
+  "code": "DATE_FROM_TEXT",
+  "detail": "launch_date: 'OG Launch Date: 10/27/2026\\n\\nRelaunch Date: 11/2' read as 2026-10-27",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "UCSF Health",
+  "sheet": "FY27 UCSF Campaign Tracker",
+  "tab": "Orthopedic Menopause Webinar",
+  "row_num": 6,
+  "severity": "warn",
+  "code": "BAD_DATE",
+  "detail": "end_date: 'Pause Date: 11/29\\n\\nEnd Date: 11/10/2026'",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "UCSF Health",
+  "sheet": "FY27 UCSF Campaign Tracker",
+  "tab": "Orthopedic Menopause Webinar",
+  "row_num": 7,
+  "severity": "info",
+  "code": "DATE_FROM_TEXT",
+  "detail": "launch_date: 'OG Launch Date: 10/27/2026\\n\\nRelaunch Date: 11/2' read as 2026-10-27",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "UCSF Health",
+  "sheet": "FY27 UCSF Campaign Tracker",
+  "tab": "Orthopedic Menopause Webinar",
+  "row_num": 7,
+  "severity": "warn",
+  "code": "BAD_DATE",
+  "detail": "end_date: 'Pause Date: 11/29\\n\\nEnd Date: 11/10/2026'",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "UCSF Health",
+  "sheet": "FY27 UCSF Campaign Tracker",
+  "tab": "Orthopedic Menopause Webinar",
+  "row_num": 8,
+  "severity": "info",
+  "code": "DATE_FROM_TEXT",
+  "detail": "launch_date: 'OG Launch Date: 10/27/2026\\n\\nRelaunch Date: 11/2' read as 2026-10-27",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "UCSF Health",
+  "sheet": "FY27 UCSF Campaign Tracker",
+  "tab": "Orthopedic Menopause Webinar",
+  "row_num": 8,
+  "severity": "warn",
+  "code": "BAD_DATE",
+  "detail": "end_date: 'Pause Date: 11/29\\n\\nEnd Date: 11/10/2026'",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "UCSF Health",
+  "sheet": "FY27 UCSF Campaign Tracker",
+  "tab": "Orthopedic Menopause Webinar",
+  "row_num": 9,
+  "severity": "info",
+  "code": "DATE_FROM_TEXT",
+  "detail": "launch_date: 'OG Launch Date: 10/27/2026\\n\\nRelaunch Date: 11/2' read as 2026-10-27",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "UCSF Health",
+  "sheet": "FY27 UCSF Campaign Tracker",
+  "tab": "Orthopedic Menopause Webinar",
+  "row_num": 9,
+  "severity": "warn",
+  "code": "BAD_DATE",
+  "detail": "end_date: 'Pause Date: 11/29\\n\\nEnd Date: 11/10/2026'",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "UCSF Health",
+  "sheet": "FY27 UCSF Campaign Tracker",
+  "tab": "Orthopedic Menopause Webinar",
+  "row_num": 10,
+  "severity": "info",
+  "code": "DATE_FROM_TEXT",
+  "detail": "launch_date: 'OG Launch Date: 10/27/2026\\n\\nRelaunch Date: 11/2' read as 2026-10-27",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "UCSF Health",
+  "sheet": "FY27 UCSF Campaign Tracker",
+  "tab": "Orthopedic Menopause Webinar",
+  "row_num": 10,
+  "severity": "warn",
+  "code": "BAD_DATE",
+  "detail": "end_date: 'Pause Date: 11/29\\n\\nEnd Date: 11/10/2026'",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "UCSF Health",
+  "sheet": "FY27 UCSF - BrkThru External Traffic Sheet",
+  "tab": "POPC_Consumer",
+  "row_num": 12,
+  "severity": "warn",
+  "code": "BAD_DATE",
+  "detail": "end_date: '4/227/27'",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "UCSF Health",
+  "sheet": "FY27 UCSF - BrkThru External Traffic Sheet",
+  "tab": "Cancer Preference local",
+  "row_num": 26,
+  "severity": "warn",
+  "code": "BAD_DATE",
+  "detail": "created: '1021'",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "UCSF Health",
+  "sheet": "FY27 UCSF - BrkThru External Traffic Sheet",
+  "tab": "Cancer Preference local",
+  "row_num": 27,
+  "severity": "warn",
+  "code": "BAD_DATE",
+  "detail": "created: '1021'",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "UCSF Health",
+  "sheet": "FY27 UCSF - BrkThru External Traffic Sheet",
+  "tab": "Cancer Preference local",
+  "row_num": 28,
+  "severity": "warn",
+  "code": "BAD_DATE",
+  "detail": "created: '1021'",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "UCSF Health",
+  "sheet": "FY27 UCSF - BrkThru External Traffic Sheet",
+  "tab": "Cancer Preference local",
+  "row_num": 29,
+  "severity": "warn",
+  "code": "BAD_DATE",
+  "detail": "created: '1021'",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "UCSF Health",
+  "sheet": "FY27 UCSF - BrkThru External Traffic Sheet",
+  "tab": "Cancer Preference local",
+  "row_num": 30,
+  "severity": "warn",
+  "code": "BAD_DATE",
+  "detail": "created: '1021'",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "UChicago Medicine",
+  "sheet": "2026 UCM - Campaign Tracker & Internal Traffic",
+  "tab": "Campaign Tracker",
+  "row_num": 30,
+  "severity": "info",
+  "code": "LIVE_AFTER_END",
+  "detail": "Live, ended 2026-12-18",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "UChicago Medicine",
+  "sheet": "2026 UCM - Campaign Tracker & Internal Traffic",
+  "tab": "Campaign Tracker",
+  "row_num": 31,
+  "severity": "info",
+  "code": "LIVE_AFTER_END",
+  "detail": "Live, ended 2026-12-18",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "UChicago Medicine",
+  "sheet": "2026 UCM - Campaign Tracker & Internal Traffic",
+  "tab": "Campaign Tracker",
+  "row_num": 32,
+  "severity": "info",
+  "code": "LIVE_AFTER_END",
+  "detail": "Live, ended 2026-12-18",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "UChicago Medicine",
+  "sheet": "2026 UCM - Campaign Tracker & Internal Traffic",
+  "tab": "Campaign Tracker",
+  "row_num": 33,
+  "severity": "info",
+  "code": "LIVE_AFTER_END",
+  "detail": "Live, ended 2026-12-18",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "UChicago Medicine",
+  "sheet": "2026 UCM - Campaign Tracker & Internal Traffic",
+  "tab": "Campaign Tracker",
+  "row_num": 34,
+  "severity": "info",
+  "code": "LIVE_AFTER_END",
+  "detail": "Live, ended 2026-12-18",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "UChicago Medicine",
+  "sheet": "2026 UCM - Campaign Tracker & Internal Traffic",
+  "tab": "Campaign Tracker",
+  "row_num": 35,
+  "severity": "info",
+  "code": "LIVE_AFTER_END",
+  "detail": "Live, ended 2026-12-18",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "UChicago Medicine",
+  "sheet": "2026 UCM - Campaign Tracker & Internal Traffic",
+  "tab": "Campaign Tracker",
+  "row_num": 36,
+  "severity": "info",
+  "code": "LIVE_AFTER_END",
+  "detail": "Live, ended 2026-12-18",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "UChicago Medicine",
+  "sheet": "2026 UCM - Campaign Tracker & Internal Traffic",
+  "tab": "Campaign Tracker",
+  "row_num": 37,
+  "severity": "info",
+  "code": "LIVE_AFTER_END",
+  "detail": "Live, ended 2026-12-18",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "UChicago Medicine",
+  "sheet": "2026 UCM - Campaign Tracker & Internal Traffic",
+  "tab": "Campaign Tracker",
+  "row_num": 38,
+  "severity": "info",
+  "code": "LIVE_AFTER_END",
+  "detail": "Live, ended 2026-12-18",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "UChicago Medicine",
+  "sheet": "2026 UCM - Campaign Tracker & Internal Traffic",
+  "tab": "Campaign Tracker",
+  "row_num": 39,
+  "severity": "info",
+  "code": "LIVE_AFTER_END",
+  "detail": "Live, ended 2026-12-18",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "UChicago Medicine",
+  "sheet": "2026 UCM - Campaign Tracker & Internal Traffic",
+  "tab": "Campaign Tracker",
+  "row_num": 40,
+  "severity": "info",
+  "code": "LIVE_AFTER_END",
+  "detail": "Live, ended 2026-12-18",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "UChicago Medicine",
+  "sheet": "2026 UCM - Campaign Tracker & Internal Traffic",
+  "tab": "Campaign Tracker",
+  "row_num": 41,
+  "severity": "info",
+  "code": "LIVE_AFTER_END",
+  "detail": "Live, ended 2026-12-18",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "UChicago Medicine",
+  "sheet": "2026 UCM - Campaign Tracker & Internal Traffic",
+  "tab": "Campaign Tracker",
+  "row_num": 42,
+  "severity": "info",
+  "code": "LIVE_AFTER_END",
+  "detail": "Live, ended 2026-12-18",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "UChicago Medicine",
+  "sheet": "2026 UCM - Campaign Tracker & Internal Traffic",
+  "tab": "Campaign Tracker",
+  "row_num": 43,
+  "severity": "info",
+  "code": "LIVE_AFTER_END",
+  "detail": "Live, ended 2026-12-18",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "UChicago Medicine",
+  "sheet": "2026 UCM - Campaign Tracker & Internal Traffic",
+  "tab": "Campaign Tracker",
+  "row_num": 44,
+  "severity": "info",
+  "code": "LIVE_AFTER_END",
+  "detail": "Live, ended 2026-12-18",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "AdventHealth",
+  "sheet": "2026 Advent Health RMR ER - Campaign Tracker",
+  "tab": "Campaign Tracker",
+  "row_num": 9,
+  "severity": "info",
+  "code": "LIVE_AFTER_END",
+  "detail": "Live, ended 2026-06-14",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "AdventHealth",
+  "sheet": "2026 Advent Health RMR ER - Campaign Tracker",
+  "tab": "Campaign Tracker",
+  "row_num": 10,
+  "severity": "info",
+  "code": "LIVE_AFTER_END",
+  "detail": "Live, ended 2026-06-14",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "AdventHealth",
+  "sheet": "2026 Advent Health RMR ER - Campaign Tracker",
+  "tab": "Campaign Tracker",
+  "row_num": 11,
+  "severity": "info",
+  "code": "LIVE_AFTER_END",
+  "detail": "Live, ended 2026-06-14",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "AdventHealth",
+  "sheet": "2026 Advent Health RMR ER - Campaign Tracker",
+  "tab": "Campaign Tracker",
+  "row_num": 12,
+  "severity": "info",
+  "code": "LIVE_AFTER_END",
+  "detail": "Live, ended 2026-06-14",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "AdventHealth",
+  "sheet": "2026 Advent Health RMR ER - Campaign Tracker",
+  "tab": "Campaign Tracker",
+  "row_num": 13,
+  "severity": "info",
+  "code": "LIVE_AFTER_END",
+  "detail": "Live, ended 2026-06-14",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "AdventHealth",
+  "sheet": "2026 Advent Health RMR ER - Campaign Tracker",
+  "tab": "Campaign Tracker",
+  "row_num": 14,
+  "severity": "info",
+  "code": "LIVE_AFTER_END",
+  "detail": "Live, ended 2026-06-14",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "AdventHealth",
+  "sheet": "2026 Advent Health RMR ER - Campaign Tracker",
+  "tab": "Campaign Tracker",
+  "row_num": 15,
+  "severity": "info",
+  "code": "LIVE_AFTER_END",
+  "detail": "Live, ended 2026-06-14",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "AdventHealth",
+  "sheet": "2026 Advent Health RMR ER - Campaign Tracker",
+  "tab": "Campaign Tracker",
+  "row_num": 16,
+  "severity": "info",
+  "code": "LIVE_AFTER_END",
+  "detail": "Live, ended 2026-06-14",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "AdventHealth",
+  "sheet": "2026 Advent Health RMR ER - Campaign Tracker",
+  "tab": "Campaign Tracker",
+  "row_num": 17,
+  "severity": "info",
+  "code": "DATE_CLAMPED",
+  "detail": "end_date: '4/31/27' read as 2027-04-30",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "AdventHealth",
+  "sheet": "2026 Advent Health RMR ER - Campaign Tracker",
+  "tab": "Campaign Tracker",
+  "row_num": 18,
+  "severity": "info",
+  "code": "DATE_CLAMPED",
+  "detail": "end_date: '4/31/27' read as 2027-04-30",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "AdventHealth",
+  "sheet": "2026 Advent Health RMR ER - Campaign Tracker",
+  "tab": "Campaign Tracker",
+  "row_num": 19,
+  "severity": "info",
+  "code": "DATE_CLAMPED",
+  "detail": "end_date: '4/31/27' read as 2027-04-30",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "AdventHealth",
+  "sheet": "2026 Advent Health RMR ER - Campaign Tracker",
+  "tab": "Campaign Tracker",
+  "row_num": 20,
+  "severity": "info",
+  "code": "DATE_CLAMPED",
+  "detail": "end_date: '4/31/27' read as 2027-04-30",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "AdventHealth",
+  "sheet": "2026 Advent Health RMR ER - Campaign Tracker",
+  "tab": "Campaign Tracker",
+  "row_num": 22,
+  "severity": "info",
+  "code": "DATE_CLAMPED",
+  "detail": "end_date: '4/31/27' read as 2027-04-30",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "AdventHealth",
+  "sheet": "2026 Advent Health RMR ER - Campaign Tracker",
+  "tab": "Campaign Tracker",
+  "row_num": 23,
+  "severity": "info",
+  "code": "DATE_CLAMPED",
+  "detail": "end_date: '4/31/27' read as 2027-04-30",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "AdventHealth",
+  "sheet": "2026 Advent Health RMR ER - Campaign Tracker",
+  "tab": "Campaign Tracker",
+  "row_num": 24,
+  "severity": "info",
+  "code": "DATE_CLAMPED",
+  "detail": "end_date: '4/31/27' read as 2027-04-30",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "AdventHealth",
+  "sheet": "2026 Advent Health RMR ER - Campaign Tracker",
+  "tab": "Campaign Tracker",
+  "row_num": 25,
+  "severity": "info",
+  "code": "DATE_CLAMPED",
+  "detail": "end_date: '4/31/27' read as 2027-04-30",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "AdventHealth",
+  "sheet": "2026 Advent Health RMR ER - Campaign Tracker",
+  "tab": "Campaign Tracker",
+  "row_num": 26,
+  "severity": "info",
+  "code": "DATE_CLAMPED",
+  "detail": "end_date: '4/31/27' read as 2027-04-30",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "AdventHealth",
+  "sheet": "2026 Advent Health RMR ER - Campaign Tracker",
+  "tab": "Campaign Tracker",
+  "row_num": 27,
+  "severity": "info",
+  "code": "DATE_CLAMPED",
+  "detail": "end_date: '4/31/27' read as 2027-04-30",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "AdventHealth",
+  "sheet": "2026 Advent Health RMR ER - Campaign Tracker",
+  "tab": "Campaign Tracker",
+  "row_num": 28,
+  "severity": "info",
+  "code": "DATE_CLAMPED",
+  "detail": "end_date: '4/31/27' read as 2027-04-30",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "AdventHealth",
+  "sheet": "2026 Advent Health RMR ER - Campaign Tracker",
+  "tab": "Campaign Tracker",
+  "row_num": 29,
+  "severity": "info",
+  "code": "DATE_CLAMPED",
+  "detail": "end_date: '4/31/27' read as 2027-04-30",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "AdventHealth",
+  "sheet": "2026 Advent Health RMR ER - Campaign Tracker",
+  "tab": "Campaign Tracker",
+  "row_num": 30,
+  "severity": "info",
+  "code": "DATE_CLAMPED",
+  "detail": "end_date: '4/31/27' read as 2027-04-30",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "AdventHealth",
+  "sheet": "2026 Advent Health RMR ER - Campaign Tracker",
+  "tab": "Campaign Tracker",
+  "row_num": 31,
+  "severity": "info",
+  "code": "DATE_CLAMPED",
+  "detail": "end_date: '4/31/27' read as 2027-04-30",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "AdventHealth",
+  "sheet": "2026 Advent Health RMR ER - Campaign Tracker",
+  "tab": "Campaign Tracker",
+  "row_num": 32,
+  "severity": "info",
+  "code": "DATE_CLAMPED",
+  "detail": "end_date: '4/31/27' read as 2027-04-30",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "AdventHealth",
+  "sheet": "2026 Advent Health RMR ER - Campaign Tracker",
+  "tab": "Campaign Tracker",
+  "row_num": 33,
+  "severity": "info",
+  "code": "DATE_CLAMPED",
+  "detail": "end_date: '4/31/27' read as 2027-04-30",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "AdventHealth",
+  "sheet": "2026 Advent Health RMR ER - Campaign Tracker",
+  "tab": "Campaign Tracker",
+  "row_num": 34,
+  "severity": "info",
+  "code": "DATE_CLAMPED",
+  "detail": "end_date: '4/31/27' read as 2027-04-30",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "AdventHealth",
+  "sheet": "2026 Advent Health RMR ER - Campaign Tracker",
+  "tab": "Campaign Tracker",
+  "row_num": 35,
+  "severity": "info",
+  "code": "DATE_CLAMPED",
+  "detail": "end_date: '4/31/27' read as 2027-04-30",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "AdventHealth",
+  "sheet": "2026 Advent Health RMR ER - Campaign Tracker",
+  "tab": "Campaign Tracker",
+  "row_num": 36,
+  "severity": "info",
+  "code": "DATE_CLAMPED",
+  "detail": "end_date: '4/31/27' read as 2027-04-30",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "AdventHealth",
+  "sheet": "2026 Advent Health RMR ER - Campaign Tracker",
+  "tab": "Campaign Tracker",
+  "row_num": 37,
+  "severity": "info",
+  "code": "DATE_CLAMPED",
+  "detail": "end_date: '4/31/27' read as 2027-04-30",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "AdventHealth",
+  "sheet": "2026 Advent Health RMR ER - Campaign Tracker",
+  "tab": "Campaign Tracker",
+  "row_num": 38,
+  "severity": "info",
+  "code": "DATE_CLAMPED",
+  "detail": "end_date: '4/31/27' read as 2027-04-30",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "AdventHealth",
+  "sheet": "2026 Advent Health RMR ER - Campaign Tracker",
+  "tab": "Campaign Tracker",
+  "row_num": 39,
+  "severity": "info",
+  "code": "DATE_CLAMPED",
+  "detail": "end_date: '4/31/27' read as 2027-04-30",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "AdventHealth",
+  "sheet": "2026 Advent Health RMR ER - Campaign Tracker",
+  "tab": "Campaign Tracker",
+  "row_num": 40,
+  "severity": "info",
+  "code": "DATE_CLAMPED",
+  "detail": "end_date: '4/31/27' read as 2027-04-30",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "AdventHealth",
+  "sheet": "2026 Advent Health RMR ER - Campaign Tracker",
+  "tab": "Campaign Tracker",
+  "row_num": 41,
+  "severity": "info",
+  "code": "DATE_CLAMPED",
+  "detail": "end_date: '4/31/27' read as 2027-04-30",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "AdventHealth",
+  "sheet": "2026 Advent Health RMR ER - Campaign Tracker",
+  "tab": "Campaign Tracker",
+  "row_num": 42,
+  "severity": "info",
+  "code": "DATE_CLAMPED",
+  "detail": "end_date: '4/31/27' read as 2027-04-30",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "AdventHealth",
+  "sheet": "2026 Advent Health RMR ER - Campaign Tracker",
+  "tab": "Campaign Tracker",
+  "row_num": 43,
+  "severity": "info",
+  "code": "DATE_CLAMPED",
+  "detail": "end_date: '4/31/27' read as 2027-04-30",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "AdventHealth",
+  "sheet": "2026 Advent Health RMR ER - Campaign Tracker",
+  "tab": "Campaign Tracker",
+  "row_num": 44,
+  "severity": "info",
+  "code": "DATE_CLAMPED",
+  "detail": "end_date: '4/31/27' read as 2027-04-30",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "AdventHealth",
+  "sheet": "2026 Advent Health RMR ER - Campaign Tracker",
+  "tab": "Campaign Tracker",
+  "row_num": 45,
+  "severity": "info",
+  "code": "DATE_CLAMPED",
+  "detail": "end_date: '4/31/27' read as 2027-04-30",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "AdventHealth",
+  "sheet": "2026 Advent Health RMR - BrkThru External Traffic Sheet",
+  "tab": "Trafficking (Rich Media)",
+  "row_num": 5,
+  "severity": "info",
+  "code": "DATE_CLAMPED",
+  "detail": "end_date: '4/31/27' read as 2027-04-30",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "AdventHealth",
+  "sheet": "2026 Advent Health RMR - BrkThru External Traffic Sheet",
+  "tab": "Trafficking (Rich Media)",
+  "row_num": 6,
+  "severity": "info",
+  "code": "DATE_CLAMPED",
+  "detail": "end_date: '4/31/27' read as 2027-04-30",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "AdventHealth",
+  "sheet": "2026 Advent Health RMR - BrkThru External Traffic Sheet",
+  "tab": "Trafficking (Rich Media)",
+  "row_num": 7,
+  "severity": "info",
+  "code": "DATE_CLAMPED",
+  "detail": "end_date: '4/31/27' read as 2027-04-30",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "AdventHealth",
+  "sheet": "2026 Advent Health RMR - BrkThru External Traffic Sheet",
+  "tab": "Trafficking (Rich Media)",
+  "row_num": 8,
+  "severity": "info",
+  "code": "DATE_CLAMPED",
+  "detail": "end_date: '4/31/27' read as 2027-04-30",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "AdventHealth",
+  "sheet": "2026 Advent Health RMR - BrkThru External Traffic Sheet",
+  "tab": "Trafficking (Rich Media)",
+  "row_num": 9,
+  "severity": "info",
+  "code": "DATE_CLAMPED",
+  "detail": "end_date: '4/31/27' read as 2027-04-30",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "AdventHealth",
+  "sheet": "2026 Advent Health RMR - BrkThru External Traffic Sheet",
+  "tab": "Trafficking (Rich Media)",
+  "row_num": 10,
+  "severity": "info",
+  "code": "DATE_CLAMPED",
+  "detail": "end_date: '4/31/27' read as 2027-04-30",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "AdventHealth",
+  "sheet": "2026 Advent Health RMR - BrkThru External Traffic Sheet",
+  "tab": "Trafficking (Rich Media)",
+  "row_num": 11,
+  "severity": "info",
+  "code": "DATE_CLAMPED",
+  "detail": "end_date: '4/31/27' read as 2027-04-30",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "AdventHealth",
+  "sheet": "2026 Advent Health RMR - BrkThru External Traffic Sheet",
+  "tab": "Trafficking (Rich Media)",
+  "row_num": 12,
+  "severity": "info",
+  "code": "DATE_CLAMPED",
+  "detail": "end_date: '4/31/27' read as 2027-04-30",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "AdventHealth",
+  "sheet": "2026 Advent Health RMR - BrkThru External Traffic Sheet",
+  "tab": "Trafficking (Rich Media)",
+  "row_num": 15,
+  "severity": "warn",
+  "code": "BAD_DATE",
+  "detail": "created: 'CTA Button Color\\n#DA291C'",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "AdventHealth",
+  "sheet": "2026 Advent Health RMR - BrkThru External Traffic Sheet",
+  "tab": "Trafficking (Rich Media)",
+  "row_num": 17,
+  "severity": "warn",
+  "code": "BAD_DATE",
+  "detail": "created: 'Address'",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "AdventHealth",
+  "sheet": "2026 Advent Health RMR - BrkThru External Traffic Sheet",
+  "tab": "Trafficking (Rich Media)",
+  "row_num": 18,
+  "severity": "warn",
+  "code": "BAD_DATE",
+  "detail": "created: '100 Health Park Drive, Louisville, CO 80027'",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "AdventHealth",
+  "sheet": "2026 Advent Health RMR - BrkThru External Traffic Sheet",
+  "tab": "Trafficking (Rich Media)",
+  "row_num": 19,
+  "severity": "warn",
+  "code": "BAD_DATE",
+  "detail": "created: '2350 Meadows Blvd\\nCastle Rock CO 80109-8405'",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "AdventHealth",
+  "sheet": "2026 Advent Health RMR - BrkThru External Traffic Sheet",
+  "tab": "Trafficking (Rich Media)",
+  "row_num": 20,
+  "severity": "warn",
+  "code": "BAD_DATE",
+  "detail": "created: '7700 S Broadway\\nLittleton CO 80122-2602'",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "AdventHealth",
+  "sheet": "2026 Advent Health RMR - BrkThru External Traffic Sheet",
+  "tab": "Trafficking (Rich Media)",
+  "row_num": 21,
+  "severity": "warn",
+  "code": "BAD_DATE",
+  "detail": "created: '9395 Crown Crest Blvd\\nParker CO 80138-8573'",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "AdventHealth",
+  "sheet": "2026 Advent Health RMR - BrkThru External Traffic Sheet",
+  "tab": "Trafficking (Rich Media)",
+  "row_num": 22,
+  "severity": "warn",
+  "code": "BAD_DATE",
+  "detail": "created: '2525 S Downing St\\nDenver CO 80210-5817'",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "AdventHealth",
+  "sheet": "2026 Advent Health RMR - BrkThru External Traffic Sheet",
+  "tab": "Trafficking (Rich Media)",
+  "row_num": 23,
+  "severity": "warn",
+  "code": "BAD_DATE",
+  "detail": "created: '6159 S Southlands Pkwy, Aurora, CO 80016'",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "AdventHealth",
+  "sheet": "2026 Advent Health RMR - BrkThru External Traffic Sheet",
+  "tab": "Trafficking (Rich Media)",
+  "row_num": 24,
+  "severity": "warn",
+  "code": "BAD_DATE",
+  "detail": "created: '9670 W Coal Mine Ave, Littleton, CO 80123'",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "AdventHealth",
+  "sheet": "2026 Advent Health RMR - BrkThru External Traffic Sheet",
+  "tab": "Trafficking (Rich Media)",
+  "row_num": 25,
+  "severity": "warn",
+  "code": "BAD_DATE",
+  "detail": "created: '9949 S Oswego St, Parker, CO 80134'",
+  "load_id": "20261219T120109Z-5f7631"
+ },
+ {
+  "client": "AdventHealth",
+  "sheet": "2026 Advent Health RMR - BrkThru External Traffic Sheet",
+  "tab": "Trafficking (Rich Media)",
+  "row_num": 26,
+  "severity": "warn",
+  "code": "BAD_DATE",
+  "detail": "created: '7000 E Hampden Ave, Denver, CO 80224'",
+  "load_id": "20261219T120109Z-5f7631"
+ }
+]

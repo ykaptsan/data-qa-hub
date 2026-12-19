@@ -1,0 +1,48 @@
+{
+ "as_of": "2026-12-19",
+ "source": "sql/facts_refresh.sql: V_FACTS_AD max(load_date), max(date) per data_source, 60-day window",
+ "rows": [
+  {
+   "data_source": "1P",
+   "last_load": "2026-12-18",
+   "last_date": "2026-12-17",
+   "load_days_60d": 60,
+   "rows_loaded_today": 0
+  },
+  {
+   "data_source": "1P_Video",
+   "last_load": "2026-12-18",
+   "last_date": "2026-12-17",
+   "load_days_60d": 60,
+   "rows_loaded_today": 0
+  },
+  {
+   "data_source": "BRKTHRU",
+   "last_load": "2026-12-18",
+   "last_date": "2026-12-16",
+   "load_days_60d": 60,
+   "rows_loaded_today": 0
+  },
+  {
+   "data_source": "Misc",
+   "last_load": "2026-12-13",
+   "last_date": "2026-12-06",
+   "load_days_60d": 17,
+   "rows_loaded_today": 0
+  },
+  {
+   "data_source": "S3",
+   "last_load": "2026-12-17",
+   "last_date": "2026-12-16",
+   "load_days_60d": 59,
+   "rows_loaded_today": 0
+  },
+  {
+   "data_source": "SM",
+   "last_load": "2026-12-18",
+   "last_date": "2026-12-18",
+   "load_days_60d": 60,
+   "rows_loaded_today": 0
+  }
+ ]
+}

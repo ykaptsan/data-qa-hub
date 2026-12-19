@@ -1,0 +1,29 @@
+{
+ "as_of": "2026-11-23",
+ "client": "UChicago Medicine",
+ "dim_client": "University Of Chicago Medicine",
+ "widget_check": "UChicago Campaign Trend DB (6a68db0de57060681f276f30): the 'UCM Investment' measure is formula [CC3EF-4A4] whose context is sum(FACTS_AD.Ad_Cost); Ad Cost as reported, no gross-up. Display/Geofencing/Meta Investment measures on the same dashboard divide by 0.85 (grossed up) and are not compared here.",
+ "sisense_query": "POST /api/datasources/BPD_MARKETING_MONITORING/jaql, DIM_ALL.CLIENT contains 'Chicago', DIM_Calendar.DATE 2026-09-01..2026-10-31, sum(FACTS_AD.Ad_Cost), sum(FACTS_AD.Ad_Impressions) by month",
+ "snowflake_query": "sql/ucm_cost_by_month.sql: V_FACTS_AD joined to DIM_ALL on DIM_BPD_KEY, client 'University Of Chicago Medicine', calendar key month, sum(ad_cost), sum(ad_impressions)",
+ "comparison": [
+  {
+   "month": "2026-09",
+   "sisense_ad_cost": 234830.88140008636,
+   "snowflake_ad_cost": 234830.8814,
+   "sisense_impressions": 14672961,
+   "snowflake_impressions": 14672961
+  },
+  {
+   "month": "2026-10",
+   "sisense_ad_cost": 23613.53625000001,
+   "snowflake_ad_cost": 23613.53625,
+   "sisense_impressions": 118054,
+   "snowflake_impressions": 118054
+  }
+ ],
+ "other_dim_clients_in_sisense_filter": [
+  "University Of Chicago Ascension St Joseph",
+  "University Of Chicago Ingalls"
+ ],
+ "note": "Both months tie to the cent and to the impression. Ingalls and Ascension St Joseph are separate DIM_ALL clients and were excluded from the Snowflake side on purpose."
+}

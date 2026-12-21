@@ -98,9 +98,13 @@ main { min-width: 0; padding-bottom: 60px; }
 .stat.flat { box-shadow: var(--shadow); border-top-width: 4px; }
 .stat.flat b { font-size: 26px; }
 .content { padding: 22px var(--pad) 0; display: grid; gap: 18px; }
-.cols { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 18px; align-items: start; }
+/* Columns always end on the same line (Yaniv, 2026-12-21: no staggered boxes): each column stretches to the row and
+   its last panel grows to fill whatever is left. */
+.cols { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 18px; align-items: stretch; }
 .cols > * { min-width: 0; }
-.stack { display: grid; gap: 18px; }
+.cols > .panel { display: flex; flex-direction: column; }
+.stack { display: flex; flex-direction: column; gap: 18px; }
+.stack > :last-child { flex: 1 0 auto; }
 
 /* ---------- panels and cards ---------- */
 .panel { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); padding: 20px 22px; min-width: 0; box-shadow: var(--shadow); }

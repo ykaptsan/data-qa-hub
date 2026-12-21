@@ -87,8 +87,9 @@ def _hub_close_note(c, key: str, cur, ts: str) -> str:
     then that the hub looked again and no longer finds it."""
     last_status = c.execute("SELECT actor, ts, to_value FROM issue_events WHERE issue_key=? AND kind='status' AND actor<>'hub' ORDER BY id DESC LIMIT 1", (key,)).fetchone()
     last_note = c.execute("SELECT actor, ts, note FROM issue_events WHERE issue_key=? AND note IS NOT NULL AND note<>'' AND kind IN ('note','status') AND actor<>'hub' ORDER BY id DESC LIMIT 1", (key,)).fetchone()
+    name = lambda a: "Someone on the hub" if a in ("live hub", "someone", "") else a   # edits copied from the shared page carry no name
     if last_status:
-        who = f"{last_status['actor']} marked this {last_status['to_value']} on {_when(last_status['ts'])}"
+        who = f"{name(last_status['actor'])} marked this {last_status['to_value']} on {_when(last_status['ts'])}"
     elif cur["status"] != "Open":
         who = f"This was {cur['status']}"
     else:

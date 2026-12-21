@@ -461,15 +461,15 @@ async function client() {
       <div class="events" style="margin-top:6px">${(touched.length ? touched : hubRows).slice(0, s.attention.length ? 5 : 10).map((i) => `<div class="ev"><a href="#/issue/${i.issue_key}">${wtitle(i)}</a><br><span style="color:var(--muted)">${esc((i.verified_note || '').replace(/^Closed by the hub\. /, ''))}</span><small>${esc(dtime(i.verified_at))}</small></div>`).join('')}</div></section>` : ''}
       </div>
       <div class="stack">
+        <section class="panel navy"><h2>${esc(nice(a.meeting_date).split(',')[0])}'s call</h2><p class="def">Pre-filled from the Traffic Sheet; edit it before the call.</p>
+        <ul class="bullets">${call.map((x) => `<li${x.warn ? ' class="warn"' : ''}>${esc(x.text)}</li>`).join('')}</ul>
+        <div style="margin-top:16px"><a class="cta" href="#/client/${cs}/agenda/${esc(a.week)}">Open and edit</a></div></section>
         <section class="panel"><h2>By check</h2><p class="def">Open issues per check. Grey bars are unchecked: a mapping or an approval is still missing.</p>
           <div class="bars">${s.by_check.map((r) => `<a class="bar-row" href="${link('check=' + r.prefix)}" style="--w:${Math.round(100 * (r.failing || r.unchecked) / maxFail)}%;--c:var(--${r.failing ? barColor(r.prefix) : 'na-dot'})"><span>${esc(r.name)} <small>${r.prefix}</small></span><b>${r.failing ? r.failing : r.unchecked ? `${r.unchecked} unchecked` : r.pending ? `${r.pending} pending` : `<small>${r.verified} verified</small>`}</b><span class="track" aria-hidden="true"><span class="fill" style="display:block"></span></span></a>`).join('') || '<p class="empty">No issues recorded.</p>'}</div></section>
         <section class="panel"><h2>Freshness</h2><p class="def">When each source last loaded. Delivery checks only judge dates the source covers.</p>
           <div class="chips">${fresh.map((r) => `<span class="fchip${r.status === 'ok' ? '' : ' warn'}"><i aria-hidden="true"></i>${esc(r.source)} · ${r.kind === 'sheet' ? 'edited ' : ''}${esc(ago(r.last_load))}${r.status === 'ok' ? '' : ` (${esc(r.status)})`}</span>`).join('') || '<span class="empty">No run recorded yet.</span>'}</div>
           <details style="margin-top:12px"><summary>Details</summary><div style="margin-top:8px">${tbl('Freshness by source', [{label:'Source'},{label:'Kind'},{label:'Last load'},{label:'Data through / last edit'},{label:'Status'}],
             fresh.map((r) => ({ cells: [esc(r.source), esc(r.kind), dshort(r.last_load), dshort(r.last_date), `<span class="pill ${r.status === 'ok' ? 'pass' : 'warn'}">${esc(r.status)}</span>`] })), { hideCaption: true, empty: 'No run recorded yet.' })}</div></details></section>
-        <section class="panel navy"><h2>${esc(nice(a.meeting_date).split(',')[0])}'s call</h2><p class="def">Pre-filled from the Traffic Sheet; edit it before the call.</p>
-        <ul class="bullets">${call.map((x) => `<li${x.warn ? ' class="warn"' : ''}>${esc(x.text)}</li>`).join('')}</ul>
-        <div style="margin-top:16px"><a class="cta" href="#/client/${cs}/agenda/${esc(a.week)}">Open and edit</a></div></section>
         ${lpPanel(s.landing_pages, link)}
       </div>
     </div>

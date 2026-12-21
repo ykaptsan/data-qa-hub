@@ -112,13 +112,13 @@ def make_app(mode: str = "live", data_path: str | None = None, store: Store | No
     def issues(sc: dict = Depends(scope), client: str | None = None, platform: str | None = None, campaign: str | None = None,
                check: str | None = None, status: str | None = None, state: str | None = None, severity: str | None = None,
                owner: str | None = None, age: str | None = None, needs_team_input: bool = False, regressed: bool = False,
-               overdue: bool = False, open_only: bool = False, q: str | None = None, violet: str | None = None):
+               overdue: bool = False, open_only: bool = False, q: str | None = None, violet: str | None = None, verified_by: str | None = None):
         clients = [client] if client else sc["clients"]
         if client and client not in sc["clients"]:
             raise HTTPException(404, "Unknown client or no access")
         rows = store.issues(clients, {"platform": platform, "campaign": campaign, "check": check, "status": status, "state": state,
                                       "severity": severity, "owner": owner, "needs_team_input": needs_team_input, "regressed": regressed,
-                                      "open_only": open_only, "q": None, "violet": violet})
+                                      "open_only": open_only, "q": None, "violet": violet, "verified_by": verified_by})
         for r in rows:
             r["plain"] = plain.describe(r)
         where.annotate(rows, {r["issue_key"]: (r["plain"].get("title") or r["title"]) for r in rows})
@@ -290,7 +290,7 @@ def _slug(s: str) -> str:
 
 
 def _counts(issues: list[dict]) -> dict:
-    c = {"open": 0, "failing": 0, "pending": 0, "unchecked": 0, "needs_team_input": 0, "regressed": 0, "client_visible": 0, "by_status": {s: 0 for s in WORKFLOW}}
+    c = {"open": 0, "failing": 0, "pending": 0, "unchecked": 0, "needs_team_input": 0, "regressed": 0, "client_visible": 0, "hub_closed": 0, "by_status": {s: 0 for s in WORKFLOW}}
     for i in issues:
         c["by_status"][i["status"]] = c["by_status"].get(i["status"], 0) + 1
         if i["status"] != "Verified":
@@ -303,6 +303,8 @@ def _counts(issues: list[dict]) -> dict:
             c["pending"] += 1
         if i["machine_state"] == "unchecked":
             c["unchecked"] += 1
+        if (i.get("verified_by") or "") == "hub":
+            c["hub_closed"] += 1
         if i["needs_team_input"] and i["status"] != "Verified":
             c["needs_team_input"] += 1
         if i["regressed"]:

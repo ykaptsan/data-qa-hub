@@ -68,7 +68,36 @@ MIGRATIONS = [
     ("issues", "violet_run_id", "TEXT"),
     ("issue_events", "edited_at", "TEXT"),      # a note changed after it was written (Yaniv, 2026-12-07: notes are editable)
     ("issue_events", "edited_by", "TEXT"),
+    ("issues", "verified_by", "TEXT"),       # 'hub' when the hub closed it itself (Yaniv, 2026-12-21), else the person's name
+    ("issues", "verified_note", "TEXT"),     # the hub's plain-English closing line, shown in lists without reading the history
+    ("issues", "hub_status_at", "TEXT"),     # when the hub last changed the status itself (close or reopen); the live page and
+                                             # pull_hub_edits let a hub change win over any page edit made before it
 ]
+
+
+def _when(ts: str | None) -> str:
+    try:
+        return datetime.fromisoformat(ts).strftime("%b %-d")
+    except (TypeError, ValueError):
+        return "earlier"
+
+
+def _hub_close_note(c, key: str, cur, ts: str) -> str:
+    """Why the hub closed an issue, in the words Yaniv asked for (2026-12-21): what the person had marked and written,
+    then that the hub looked again and no longer finds it."""
+    last_status = c.execute("SELECT actor, ts, to_value FROM issue_events WHERE issue_key=? AND kind='status' AND actor<>'hub' ORDER BY id DESC LIMIT 1", (key,)).fetchone()
+    last_note = c.execute("SELECT actor, ts, note FROM issue_events WHERE issue_key=? AND note IS NOT NULL AND note<>'' AND kind IN ('note','status') AND actor<>'hub' ORDER BY id DESC LIMIT 1", (key,)).fetchone()
+    if last_status:
+        who = f"{last_status['actor']} marked this {last_status['to_value']} on {_when(last_status['ts'])}"
+    elif cur["status"] != "Open":
+        who = f"This was {cur['status']}"
+    else:
+        who = "Nobody had looked at this yet"
+    if last_note:
+        note = str(last_note["note"]).strip()
+        who += f' and wrote: "{note[:160]}{"…" if len(note) > 160 else ""}"'
+    return (f"Closed by the hub. {who}. The hub checked again on {_when(ts)} with complete data and no longer finds it, "
+            "so it marked it Verified. Nothing more to do; if it comes back, it reopens on its own.")
 
 
 def now_iso() -> str:
@@ -158,9 +187,12 @@ class Store:
     def reconcile(self, run_id: str, client: str, findings: list, coverage: dict, actor: str = "rule") -> dict:
         """Idempotent upsert of a run's findings. Human fields (status, owner, notes) are never touched
         including Verified: since 2026-12-08 (Yaniv) a Verified issue that the rule still detects stays Verified and only gets a
-        'still_detected' line in its history; nothing reopens on its own."""
+        'still_detected' line in its history; a person's Verified never reopens on its own.
+        Since 2026-12-21 (Yaniv) the hub closes issues itself: one the rules no longer detect in a complete run is set to
+        Verified by 'hub' with a plain-English line saying what the person had marked and written. A hub-closed issue that the
+        rule detects again reopens as Open and regressed (a person-closed one still stays Verified)."""
         ts = now_iso()
-        counts = {"new": 0, "repeat": 0, "regressed": 0, "passing": 0, "unknown": 0, "pending": 0, "unchecked": 0}
+        counts = {"new": 0, "repeat": 0, "regressed": 0, "passing": 0, "unknown": 0, "pending": 0, "unchecked": 0, "hub_verified": 0, "hub_reopened": 0}
         seen: set[str] = set()
         with self.tx() as c:
             for f in findings:
@@ -197,7 +229,17 @@ class Store:
                     regressed = 0
                     status = cur["status"]
                     counts["repeat"] += 1
-                    if row["state"] == "fail" and cur["status"] == "Verified":
+                    if row["state"] == "fail" and cur["status"] == "Verified" and (cur["verified_by"] or "") == "hub":
+                        # The hub closed it and the rule found it again: back to Open, flagged regressed, so a person sees it.
+                        regressed = 1
+                        status = "Open"
+                        c.execute("INSERT INTO issue_events(issue_key, ts, actor, kind, from_value, to_value, note, run_id) VALUES (?,?,?,?,?,?,?,?)",
+                                  (key, ts, "hub", "regressed", "Verified", "Open",
+                                   f"The hub had closed this on {_when(cur['verified_at'])} because it was no longer detected. The rule detects it again, so it is back to Open.", run_id))
+                        c.execute("UPDATE issues SET verified_by=NULL, verified_note=NULL, verified_at=NULL, hub_status_at=? WHERE issue_key=?", (ts, key))
+                        counts["hub_reopened"] += 1
+                        counts["regressed"] += 1
+                    elif row["state"] == "fail" and cur["status"] == "Verified":
                         # Yaniv, 2026-12-08: a Verified issue stays Verified even when the rule still detects it; only a person
                         # reopens it. The history gets one line per Verified stretch so the fact is not lost.
                         last = c.execute("SELECT kind FROM issue_events WHERE issue_key=? ORDER BY id DESC LIMIT 1", (key,)).fetchone()
@@ -214,7 +256,7 @@ class Store:
                                ts, run_id, status, regressed, regressed, int(row["needs_team_input"]), ts, key))
             # Issues of this client not reported this run: passing only when the check ran with full coverage.
             complete = {k for k, v in coverage.items() if v.get("complete")}
-            for cur in c.execute("SELECT issue_key, \"check\", machine_state FROM issues WHERE client=?", (client,)).fetchall():
+            for cur in c.execute("SELECT issue_key, \"check\", machine_state, status, verified_by FROM issues WHERE client=?", (client,)).fetchall():
                 if cur["issue_key"] in seen:
                     continue
                 new_state = "pass" if cur["check"].split("-")[0] in complete or cur["check"] in complete else "unknown"
@@ -223,6 +265,16 @@ class Store:
                     c.execute("INSERT INTO issue_events(issue_key, ts, actor, kind, from_value, to_value, run_id) VALUES (?,?,?,?,?,?,?)",
                               (cur["issue_key"], ts, actor, "evaluation", cur["machine_state"], new_state, run_id))
                 counts["passing" if new_state == "pass" else "unknown"] += 1
+                if new_state == "pass" and cur["status"] != "Verified":
+                    # No longer detected with full coverage: the hub closes it and says why (Yaniv, 2026-12-21).
+                    if c.execute("SELECT 1 FROM issue_events WHERE issue_key=? AND run_id=? AND actor='hub'", (cur["issue_key"], run_id)).fetchone():
+                        continue   # replaying a run never closes an issue a second time
+                    note = _hub_close_note(c, cur["issue_key"], cur, ts)
+                    c.execute("INSERT INTO issue_events(issue_key, ts, actor, kind, from_value, to_value, note, run_id) VALUES (?,?,?,?,?,?,?,?)",
+                              (cur["issue_key"], ts, "hub", "status", cur["status"], "Verified", note, run_id))
+                    c.execute("""UPDATE issues SET status='Verified', verified_by='hub', verified_note=?, verified_at=?, hub_status_at=?, regressed=0, updated_at=?,
+                                 version=version+1 WHERE issue_key=?""", (note, ts, ts, ts, cur["issue_key"]))
+                    counts["hub_verified"] += 1
         return counts
 
     # --------------------------------------------------------------- issues
@@ -252,6 +304,10 @@ class Store:
             q += " AND regressed=1"
         if f.get("open_only"):
             q += " AND status<>'Verified'"
+        if f.get("verified_by") == "hub":
+            q += " AND verified_by='hub'"
+        elif f.get("verified_by") == "person":
+            q += " AND status='Verified' AND (verified_by IS NULL OR verified_by<>'hub')"
         if f.get("q"):
             q += " AND (title LIKE ? OR observed LIKE ? OR campaign LIKE ? OR grain LIKE ?)"; args += [f"%{f['q']}%"] * 4
         # Grouped by severity so the list reads in blocks (Yaniv, 2026-12-08: all the internal together); inside a block
@@ -320,13 +376,16 @@ class Store:
                 raise KeyError(key)
             if expected_version is not None and cur["version"] != expected_version:
                 raise ValueError("stale")
-            if status is not None and status != cur["status"]:
+            if status is not None and (status != cur["status"] or (status == "Verified" and (cur["verified_by"] or "") == "hub")):
                 if status not in WORKFLOW:
                     raise ValueError("bad status")
+                if status == cur["status"] and not note:
+                    note = "Confirmed by a person; it no longer reopens on its own."   # a hub close taken over
                 c.execute("INSERT INTO issue_events(issue_key, ts, actor, kind, from_value, to_value, note) VALUES (?,?,?,?,?,?,?)",
                           (key, ts, actor, "status", cur["status"], status, note))
-                c.execute("UPDATE issues SET status=?, verified_at=CASE WHEN ?='Verified' THEN ? ELSE verified_at END, regressed=CASE WHEN ?='Verified' THEN 0 ELSE regressed END, updated_at=?, version=version+1 WHERE issue_key=?",
-                          (status, status, ts, status, ts, key))
+                c.execute("""UPDATE issues SET status=?, verified_at=CASE WHEN ?='Verified' THEN ? ELSE NULL END, verified_by=CASE WHEN ?='Verified' THEN ? ELSE NULL END,
+                             verified_note=NULL, regressed=CASE WHEN ?='Verified' THEN 0 ELSE regressed END, updated_at=?, version=version+1 WHERE issue_key=?""",
+                          (status, status, ts, status, actor, status, ts, key))
                 note = None
             if owner is not None and owner != (cur["owner"] or ""):
                 c.execute("INSERT INTO issue_events(issue_key, ts, actor, kind, from_value, to_value) VALUES (?,?,?,?,?,?)",

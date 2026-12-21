@@ -31,7 +31,7 @@ def test_rerun_dedupes_and_keeps_human_edits(tmp_path):
     assert i["status"] == "Investigating" and i["owner"] == "Media" and i["last_run_id"] == "r2" and i["first_seen"] != ""
     assert any(e["note"] == "looking" for e in i["events"])   # a note sent with a status change rides on the status event
     b = st.issue(fnd(key="b").issue_key)
-    assert b["machine_state"] == "pass" and b["status"] == "Open"          # no longer detected, workflow untouched
+    assert b["machine_state"] == "pass" and b["status"] == "Verified" and b["verified_by"] == "hub"   # no longer detected: the hub closed it (2026-12-21)
     # a run with incomplete coverage must not claim a pass
     st.start_run("r3", "Cottage Health", "fixture", AS_OF.isoformat())
     st.reconcile("r3", "Cottage Health", [], {"NK": {"complete": False}})
@@ -127,5 +127,104 @@ def test_issue_list_puts_failing_first_and_no_longer_detected_last(tmp_path):
     st.start_run("r2", "Cottage Health", "fixture", AS_OF.isoformat())
     st.reconcile("r2", "Cottage Health", [fnd(key="still-failing"), fnd(key="verified"), fnd(key="new-warning", sev="warning")], {"NK": {"complete": True}})
     keys = [i["grain"]["naming_key"] for i in st.issues(["Cottage Health"])]
-    # severity blocks first (all client-visible, then warning); inside a block: still failing, then no longer detected, Verified last
-    assert keys == ["still-failing", "old-fixed", "verified", "new-warning"]
+    # severity blocks first (all client-visible, then warning); inside a block: still failing first, Verified last (old-fixed was
+    # closed by the hub in r2, so it sits with the Verified ones, after Yaniv's older one)
+    assert keys == ["still-failing", "verified", "old-fixed", "new-warning"]
+
+
+def test_hub_closes_what_it_no_longer_detects_and_reopens_if_it_comes_back(tmp_path):
+    """Yaniv, 2026-12-21: an issue the rules no longer detect in a complete run is closed by the hub itself, with a line that
+    quotes what the person had marked and written; if the rule finds it again the hub reopens it as regressed. A person's
+    Verified still stays Verified."""
+    st = Store(tmp_path / "h.sqlite")
+    st.start_run("r1", "Cottage Health", "fixture", AS_OF.isoformat())
+    st.reconcile("r1", "Cottage Health", [fnd(key="a"), fnd(key="b"), fnd(key="c")], {"NK": {"complete": True}})
+    ka, kb, kc = (fnd(key=k).issue_key for k in "abc")
+    st.update_issue(ka, actor="Sarah", status="Waiting on confirmation", note="asked media to pause it")
+    st.update_issue(kc, actor="Yaniv", status="Verified")
+    # a, b, c all gone in a complete run: a and b are closed by the hub, c keeps Yaniv's Verified
+    st.start_run("r2", "Cottage Health", "fixture", AS_OF.isoformat())
+    c2 = st.reconcile("r2", "Cottage Health", [], {"NK": {"complete": True}})
+    assert c2["hub_verified"] == 2
+    a = st.issue(ka)
+    assert a["status"] == "Verified" and a["verified_by"] == "hub" and a["machine_state"] == "pass"
+    assert "Sarah marked this Waiting on confirmation" in a["verified_note"] and "asked media to pause it" in a["verified_note"]
+    ev = [e for e in a["events"] if e["kind"] == "status" and e["actor"] == "hub"]
+    assert ev and ev[-1]["to_value"] == "Verified" and ev[-1]["note"] == a["verified_note"] and ev[-1]["run_id"] == "r2"
+    b = st.issue(kb)
+    assert b["verified_by"] == "hub" and "Nobody had looked at this yet" in b["verified_note"]
+    assert st.issue(kc)["verified_by"] == "Yaniv"
+    # incomplete coverage never closes anything
+    st.start_run("r2b", "Cottage Health", "fixture", AS_OF.isoformat())
+    st.reconcile("r2b", "Cottage Health", [fnd(key="d")], {"NK": {"complete": False}})
+    assert st.issue(fnd(key="d").issue_key)["status"] == "Open"
+    st.start_run("r2c", "Cottage Health", "fixture", AS_OF.isoformat())
+    assert st.reconcile("r2c", "Cottage Health", [], {"NK": {"complete": False}})["hub_verified"] == 0
+    assert st.issue(fnd(key="d").issue_key)["status"] == "Open"
+    # the rule finds a and c again: a (hub-closed) reopens regressed, c (person-closed) stays Verified
+    st.start_run("r3", "Cottage Health", "fixture", AS_OF.isoformat())
+    c3 = st.reconcile("r3", "Cottage Health", [fnd(key="a"), fnd(key="c")], {"NK": {"complete": True}})
+    assert c3["hub_reopened"] == 1
+    a = st.issue(ka)
+    assert a["status"] == "Open" and a["regressed"] and a["verified_by"] is None and a["verified_note"] is None
+    assert any(e["kind"] == "regressed" and "hub had closed this" in (e["note"] or "") for e in a["events"])
+    assert st.issue(kc)["status"] == "Verified"
+    # list filters: hub-closed vs person-closed
+    assert {i["issue_key"] for i in st.issues(["Cottage Health"], {"verified_by": "hub"})} == {kb, fnd(key="d").issue_key}   # d went quiet in r3
+    assert {i["issue_key"] for i in st.issues(["Cottage Health"], {"verified_by": "person"})} == {kc}
+    # a person's later status change clears the hub's line
+    st.update_issue(kb, actor="Yaniv", status="Open")
+    assert st.issue(kb)["verified_by"] is None and st.issue(kb)["verified_note"] is None
+
+
+def test_pull_hub_edits_keeps_the_hubs_close_over_an_older_live_edit(tmp_path, monkeypatch):
+    import json
+    import scripts.pull_hub_edits as pull
+    st = Store(tmp_path / "p.sqlite")
+    monkeypatch.setattr(pull, "Store", lambda mode="live": st)
+    st.start_run("r1", "Cottage Health", "fixture", AS_OF.isoformat())
+    st.reconcile("r1", "Cottage Health", [fnd(key="a")], {"NK": {"complete": True}})
+    key = fnd(key="a").issue_key
+    st.update_issue(key, actor="Sarah", status="Waiting on confirmation")
+    st.start_run("r2", "Cottage Health", "fixture", AS_OF.isoformat())
+    st.reconcile("r2", "Cottage Health", [], {"NK": {"complete": True}})
+    assert st.issue(key)["verified_by"] == "hub"
+    d = tmp_path / "edits"; d.mkdir()
+    (d / "issues.jsonl").write_text(json.dumps({"id": key, "data": {"status": "Waiting on confirmation", "owner": None, "updated_at": "2026-01-01T00:00:00+00:00"}}) + "\n")
+    (d / "events.jsonl").write_text("")
+    assert pull.main([str(d)]) == 0
+    assert st.issue(key)["status"] == "Verified"            # the live doc is older than the hub's close: not rolled back
+    (d / "issues.jsonl").write_text(json.dumps({"id": key, "data": {"status": "Open", "owner": None, "updated_at": "2099-01-01T00:00:00+00:00"}}) + "\n")
+    assert pull.main([str(d)]) == 0
+    assert st.issue(key)["status"] == "Open"                 # a newer live edit wins
+    # a person confirmed the hub's close on the page: it becomes theirs
+    st.start_run("r3", "Cottage Health", "fixture", AS_OF.isoformat())
+    st.reconcile("r3", "Cottage Health", [], {"NK": {"complete": True}})
+    assert st.issue(key)["verified_by"] == "hub"
+    (d / "issues.jsonl").write_text(json.dumps({"id": key, "data": {"status": "Verified", "verified_by": "person", "owner": None, "updated_at": "2099-01-02T00:00:00+00:00"}}) + "\n")
+    assert pull.main([str(d)]) == 0
+    assert st.issue(key)["status"] == "Verified" and st.issue(key)["verified_by"] == "live hub"
+
+
+def test_replaying_a_closing_run_does_not_close_again_and_a_person_can_take_over_a_hub_close(tmp_path):
+    st = Store(tmp_path / "r.sqlite")
+    st.start_run("r1", "Cottage Health", "fixture", AS_OF.isoformat())
+    st.reconcile("r1", "Cottage Health", [fnd(key="a")], {"NK": {"complete": True}})
+    key = fnd(key="a").issue_key
+    st.start_run("r2", "Cottage Health", "fixture", AS_OF.isoformat())
+    assert st.reconcile("r2", "Cottage Health", [], {"NK": {"complete": True}})["hub_verified"] == 1
+    st.update_issue(key, actor="Yaniv", status="Open", note="not fixed, reopening")
+    assert st.reconcile("r2", "Cottage Health", [], {"NK": {"complete": True}})["hub_verified"] == 0   # replay of r2
+    assert st.issue(key)["status"] == "Open"
+    # the hub closes it again in r3; Yaniv confirms it: it becomes his and no longer reopens on its own
+    st.start_run("r3", "Cottage Health", "fixture", AS_OF.isoformat())
+    st.reconcile("r3", "Cottage Health", [], {"NK": {"complete": True}})
+    i = st.issue(key)
+    assert i["verified_by"] == "hub" and i["hub_status_at"] == i["verified_at"]
+    st.update_issue(key, actor="Yaniv", status="Verified")
+    i = st.issue(key)
+    assert i["status"] == "Verified" and i["verified_by"] == "Yaniv" and i["verified_note"] is None
+    assert i["events"][-1]["kind"] == "status" and "Confirmed by a person" in i["events"][-1]["note"]
+    st.start_run("r4", "Cottage Health", "fixture", AS_OF.isoformat())
+    c4 = st.reconcile("r4", "Cottage Health", [fnd(key="a")], {"NK": {"complete": True}})
+    assert c4["hub_reopened"] == 0 and st.issue(key)["status"] == "Verified"   # a person's Verified stays

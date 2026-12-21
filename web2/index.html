@@ -385,7 +385,7 @@ async function overview() {
   <div class="content">
     <div class="ccards">${all.map((c) => `<a class="ccard" href="#/client/${slug(c.client)}"><h2>${esc(c.client)}</h2>
       <div class="nums"><div style="--c:var(--fail)"><b>${c.client_visible}</b><span>client-visible</span></div><div><b>${c.open}</b><span>open</span></div><div style="--c:var(--pend)"><b>${c.pending}</b><span>pending</span></div><div style="--c:var(--na)"><b>${c.unchecked}</b><span>unchecked</span></div></div>
-      <div class="meta">${c.needs_team_input} need the team · ${c.regressed} regressed · last run ${c.runs.last_success ? ago(c.runs.last_success.finished_at) : 'never'}${c.runs.last_attempt && c.runs.last_attempt.status !== 'success' ? ` · <span class="pill fail">last attempt ${esc(c.runs.last_attempt.status)}</span>` : ''}</div></a>`).join('')}</div>
+      <div class="meta">${c.needs_team_input} need the team · ${c.regressed} regressed · ${c.hub_closed || 0} closed by the hub · last run ${c.runs.last_success ? ago(c.runs.last_success.finished_at) : 'never'}${c.runs.last_attempt && c.runs.last_attempt.status !== 'success' ? ` · <span class="pill fail">last attempt ${esc(c.runs.last_attempt.status)}</span>` : ''}</div></a>`).join('')}</div>
     <div class="panel"><div class="ph"><h2>Start here</h2><a href="${link('severity=client_visible&state=fail&open_only=true')}">See all ${n} →</a></div><p class="def">Client-visible and failing now, two per client. Open one for the evidence and the next step.</p>${issueCards(attention, true)}</div>
   </div>`;
 }
@@ -423,7 +423,9 @@ function lkPanel(i) {
 }
 async function client() {
   const c = S.client; const cs = slug(c);
-  const [s, weeks] = await Promise.all([api(`/clients/${encodeURIComponent(c)}/summary`), api(`/clients/${encodeURIComponent(c)}/agenda`)]);
+  const [s, weeks, hub] = await Promise.all([api(`/clients/${encodeURIComponent(c)}/summary`), api(`/clients/${encodeURIComponent(c)}/agenda`), api(`/issues?client=${encodeURIComponent(c)}&verified_by=hub`)]);
+  const hubRows = hub.issues.slice().sort((a, b) => String(b.verified_at || '').localeCompare(String(a.verified_at || '')));
+  const touched = hubRows.filter((i) => /marked this|wrote:/.test(i.verified_note || ''));
   const a = await api(`/clients/${encodeURIComponent(c)}/agenda/${weeks.current}`);
   const cnt = s.counts;
   const link = (q) => `#/client/${cs}/issues?${q}`;
@@ -444,9 +446,12 @@ async function client() {
       actions: `<a class="cta" href="#/client/${cs}/agenda">Build this week's agenda</a><a class="cta ghost" href="${link('open_only=true')}">All open issues</a>` })
   + `<div class="stats">${stat(link('severity=client_visible&state=fail&open_only=true'), cnt.client_visible, 'Client-visible', 'failing now', 'fail-dot')}${stat(link('open_only=true'), cnt.open, 'Open', 'any status but Verified', 'accent')}${stat(link('state=fail&open_only=true'), cnt.failing, 'Failing', 'rule still detects it', 'warn-dot')}${stat(link('state=pending'), cnt.pending, 'Pending', 'inside the 48-hour lag', 'pend-dot')}${stat(link('state=unchecked'), cnt.unchecked, 'Unchecked', 'never counted as a pass', 'na-dot')}${stat(link('needs_team_input=true'), cnt.needs_team_input, 'Needs the team', 'a decision or a mapping', 'brand')}</div>
   <div class="content">
-    <p class="def" style="margin:-6px 0 -8px;font-size:13px;color:var(--muted)"><a href="${link('regressed=true')}">${cnt.regressed} regressed</a> · <a href="${link('status=Verified')}">${cnt.by_status.Verified || 0} verified</a> · Open = any status but Verified. Failing = the rule still detects it. Pending = inside the lag or waiting for the refresh. Unchecked = could not verify; never a pass.</p>
+    <p class="def" style="margin:-6px 0 -8px;font-size:13px;color:var(--muted)"><a href="${link('regressed=true')}">${cnt.regressed} regressed</a> · <a href="${link('status=Verified')}">${cnt.by_status.Verified || 0} verified</a> (<a href="${link('verified_by=hub')}">${cnt.hub_closed || 0} by the hub</a>) · Open = any status but Verified. Failing = the rule still detects it. Pending = inside the lag or waiting for the refresh. Unchecked = could not verify; never a pass.</p>
     <section class="panel"><div class="ph"><h2>Where the data is right now</h2><span class="def" style="margin:0">${pipe[0] ? `${plural(pipe[0].reached, 'live name')} on the sheets · open a stage to see who stops there` : ''}</span></div>
       ${pipe.length ? `<ol class="flow" style="margin-top:14px">${pipe.map((p) => `<li${p.stops ? ' class="stop"' : ''}><a href="${p.check ? link('check=' + encodeURIComponent(p.check)) : link('check=NK')}"><span class="lab">${esc(p.label)}</span><b>${fmt(p.reached)}</b><small>${p.key === 'sheet' ? 'marked live' : p.stops ? `${p.stops} stop${p.stops === 1 ? 's' : ''} here` : 'all through'}</small></a></li>`).join('')}</ol>` : '<p class="empty">No stage rows in the last run.</p>'}</section>
+    ${hubRows.length ? `<section class="panel"><div class="ph"><h2>Closed by the hub</h2><a href="${link('verified_by=hub')}">See all ${hubRows.length} →</a></div>
+      <p class="def">${plural(hubRows.length, 'issue')} the rules no longer detect, so the hub marked ${hubRows.length === 1 ? 'it' : 'them'} Verified for you${touched.length ? `, ${touched.length} of which someone had marked or commented on` : ''}. Nothing to do; each one reopens on its own if it comes back.</p>
+      <div class="events" style="margin-top:6px">${(touched.length ? touched : hubRows).slice(0, 5).map((i) => `<div class="ev"><a href="#/issue/${i.issue_key}">${wtitle(i)}</a><br><span style="color:var(--muted)">${esc((i.verified_note || '').replace(/^Closed by the hub\. /, ''))}</span><small>${esc(dtime(i.verified_at))}</small></div>`).join('')}</div></section>` : ''}
     <div class="cols">
       <section class="panel"><div class="ph"><h2>Start here</h2><a href="${link('severity=client_visible&state=fail&open_only=true')}">See all ${cnt.client_visible} →</a></div><p class="def">Client-visible and failing now${cnt.client_visible > 6 ? ', the first six' : ''}. Open one for the evidence and the next step.</p>${issueCards(s.attention.slice(0, 6), false)}</section>
       <div class="stack">
@@ -504,7 +509,7 @@ function issueTable(rows, showClient, caption, selectable = false) {
       ...(showClient ? [esc(i.client)] : []),
       `<span class="pill ${SEV[i.severity]?.[1] || ''}">${SEV[i.severity]?.[0] || esc(i.severity)}</span> ${i.regressed ? '<span class="pill reg">regressed</span>' : ''}`,
       `<a href="${href}">${wtitle(i)}</a><br><small style="color:var(--muted)">${esc([i.platform, i.campaign].filter(Boolean).join(' · '))}${i.needs_team_input ? ' · needs team input' : ''}${lkpill(i)} · <span class="pill ${STATE[i.machine_state]?.[1] || ''}">${STATE[i.machine_state]?.[0] || i.machine_state}</span></small>`,
-      `<span title="${esc(i.check)}">${esc(family(i.check))}</span><br><small style="color:var(--muted)">${esc(checkLabel(i.check))}</small>`, `<span class="pill st">${esc(i.status)}</span>${vpill(i)}`, esc(i.owner || '—'), dshort(i.first_seen), dshort(i.last_seen),
+      `<span title="${esc(i.check)}">${esc(family(i.check))}</span><br><small style="color:var(--muted)">${esc(checkLabel(i.check))}</small>`, `<span class="pill st">${esc(i.status)}</span>${i.verified_by === 'hub' ? '<br><small style="color:var(--muted)">by the hub</small>' : ''}${vpill(i)}`, esc(i.owner || '—'), dshort(i.first_seen), dshort(i.last_seen),
       ...(selectable ? [i.on_agenda ? `<span class="pill pass" title="Already on this week's agenda for ${esc(i.client)}">On this week's agenda</span>` : `<button type="button" class="btn small" data-agenda="${esc(i.issue_key)}" data-client="${esc(i.client)}">Add to agenda</button>`] : [])];
     return { cls: `link ${stCls(i.status)}`, attrs: ` onclick="if(!['A','INPUT','BUTTON','LABEL'].includes(event.target.tagName))location.hash='${href}'"`, cells };
   }), { hideCaption: true });
@@ -524,7 +529,7 @@ async function issues() {
   const q = S.qs; const c = S.client;
   const p = new URLSearchParams();
   if (c) p.set('client', c);
-  for (const k of ['platform','campaign','check','status','state','severity','owner','age','q','violet']) if (q.get(k)) p.set(k, q.get(k));
+  for (const k of ['platform','campaign','check','status','state','severity','owner','age','q','violet','verified_by']) if (q.get(k)) p.set(k, q.get(k));
   for (const k of ['needs_team_input','regressed','overdue','open_only']) if (q.get(k) === 'true') p.set(k, 'true');
   const [r, all] = await Promise.all([api('/issues?' + p.toString()), api('/issues' + (c ? `?client=${encodeURIComponent(c)}` : ''))]);
   const withSel = (vals, name) => (q.get(name) && !vals.includes(q.get(name)) ? [q.get(name), ...vals] : vals);
@@ -533,6 +538,7 @@ async function issues() {
   const campaigns = [...new Set(all.issues.map((i) => i.campaign).filter(Boolean))].sort();
   const checks = ['NK','DL','FR','NM','CR','PL','SP','PF'];
   const toggle = (name, label) => `<button type="button" class="chip" data-t="${name}" aria-pressed="${q.get(name) === 'true'}">${label}</button>`;
+  const vchip = (name, value, label) => `<button type="button" class="chip" data-v="${name}" data-val="${value}" aria-pressed="${q.get(name) === value}">${label}</button>`;
   const base = c ? `#/client/${slug(c)}/issues` : '#/issues';
   const active = [...p.keys()].filter((k) => k !== 'client').length;
   const checkOpt = (name, vals, label) => `<label for="f-${name}">${label}</label><select id="f-${name}" name="${name}" data-f="${name}"><option value="">any</option>${vals.map((v) => `<option value="${esc(v)}" ${q.get(name) === v ? 'selected' : ''}>${esc(family(v))} (${esc(v)})</option>`).join('')}</select>`;
@@ -544,17 +550,17 @@ async function issues() {
     <label for="q">Search</label><input id="q" name="q" type="search" placeholder="title, campaign, key" autocorrect="off" autocapitalize="none" spellcheck="false" value="${esc(q.get('q') || '')}">
     <button type="submit" class="btn primary">Apply</button><a class="btn" href="${base}">Clear</a><a class="btn" href="#/key">What the codes mean</a>
     <span style="flex-basis:100%"></span>
-    ${toggle('open_only', 'Still open')} ${toggle('needs_team_input', 'Needs team input')} ${toggle('overdue', 'Overdue (7+ days)')} ${toggle('regressed', 'Regressed')}
+    ${toggle('open_only', 'Still open')} ${vchip('state', 'fail', 'Still detected')} ${vchip('state', 'pass', 'No longer detected')} ${vchip('verified_by', 'hub', 'Closed by the hub')} ${toggle('needs_team_input', 'Needs team input')} ${toggle('overdue', 'Overdue (7+ days)')} ${toggle('regressed', 'Regressed')}
   </form></search></section>
   <section class="panel">
-    <div class="row bulk" style="align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:8px"><label class="row" style="gap:6px;align-items:center"><input type="checkbox" id="pick-all" aria-label="Select every issue in this list"> Select all</label><span id="pick-n" class="def" style="margin:0">0 selected</span><button type="button" class="btn lime" id="agenda-bulk" disabled>Add selected to this week's agenda</button><span class="def" style="margin:0">Each issue goes onto its own client's agenda for the current week.</span></div>
+    <div class="row bulk" style="align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:8px"><label class="row" style="gap:6px;align-items:center"><input type="checkbox" id="pick-all" aria-label="Select every issue in this list"> Select all</label><span id="pick-n" class="def" style="margin:0">0 selected</span><button type="button" class="btn lime" id="agenda-bulk" disabled>Add selected to this week's agenda</button><button type="button" class="btn" id="verify-bulk" disabled>Mark selected Verified</button><span class="def" style="margin:0">Agenda: each issue goes onto its own client's week. Verified: closes them under your name; a Verified issue stays closed even if the rule still sees it.</span></div>
     ${issueTable(r.issues, !c, 'Matching issues', true)}</section></div>`;
 }
 function bindIssues() {
   const base = S.client ? `#/client/${slug(S.client)}/issues` : '#/issues';
   const picks = () => [...document.querySelectorAll('input.pick')];
   const chosen = () => picks().filter((p) => p.checked).map((p) => ({ key: p.dataset.key, client: p.dataset.client }));
-  const sync = () => { const n = chosen().length; const all = picks().length; $('#pick-n').textContent = `${n} selected`; $('#agenda-bulk').disabled = n === 0; $('#pick-all').checked = all > 0 && n === all; $('#pick-all').indeterminate = n > 0 && n < all; };
+  const sync = () => { const n = chosen().length; const all = picks().length; $('#pick-n').textContent = `${n} selected`; $('#agenda-bulk').disabled = n === 0; $('#verify-bulk').disabled = n === 0; $('#pick-all').checked = all > 0 && n === all; $('#pick-all').indeterminate = n > 0 && n < all; };
   picks().forEach((p) => p.onchange = sync);
   $('#pick-all').onchange = () => { picks().forEach((p) => p.checked = $('#pick-all').checked); sync(); };
   $('#agenda-bulk').onclick = async () => {
@@ -563,6 +569,18 @@ function bindIssues() {
     try { const n = await addToAgenda(items); toast(`Added ${plural(n, 'issue')} to this week's agenda`); render(false); }
     catch (err) { toast('Not added to the agenda: ' + err.message, true); sync(); }
   };
+  $('#verify-bulk').onclick = async () => {
+    const items = chosen(); if (!items.length) return;
+    if (!confirm(`Mark ${plural(items.length, 'issue')} Verified? They stay closed until someone reopens them or, for ones the hub closed, until the rule finds them again.`)) return;
+    $('#verify-bulk').disabled = true; $('#agenda-bulk').disabled = true;
+    let n = 0, failed = 0;
+    for (const it of items) {
+      try { await api(`/issues/${it.key}`, { method: 'POST', body: JSON.stringify({ status: 'Verified', note: 'Marked Verified in bulk from the issue queue.' }) }); n++; }
+      catch (err) { failed++; }
+      $('#pick-n').textContent = `${n} of ${items.length} marked`;
+    }
+    toast(failed ? `Marked ${n} Verified; ${failed} could not be saved (reload and try those again).` : `Marked ${plural(n, 'issue')} Verified`, !!failed); render(false);
+  };
   document.querySelectorAll('button[data-agenda]').forEach((b) => b.onclick = async () => {
     b.disabled = true;
     try { await addToAgenda([{ key: b.dataset.agenda, client: b.dataset.client }]); toast("Added to this week's agenda"); render(false); }
@@ -570,6 +588,7 @@ function bindIssues() {
   });
   $('#filters').onsubmit = (e) => { e.preventDefault(); const p = new URLSearchParams(S.qs); document.querySelectorAll('#filters [data-f]').forEach((s) => { if (s.value) p.set(s.dataset.f, s.value); else p.delete(s.dataset.f); }); const qv = $('#q').value.trim(); if (qv) p.set('q', qv); else p.delete('q'); location.hash = base + (p.toString() ? '?' + p.toString() : ''); };
   document.querySelectorAll('#filters [data-t]').forEach((b) => b.onclick = () => { const p = new URLSearchParams(S.qs); if (p.get(b.dataset.t) === 'true') p.delete(b.dataset.t); else p.set(b.dataset.t, 'true'); S.refocus = `[data-t="${b.dataset.t}"]`; location.hash = base + '?' + p.toString(); });
+  document.querySelectorAll('#filters [data-v]').forEach((b) => b.onclick = () => { const p = new URLSearchParams(S.qs); if (p.get(b.dataset.v) === b.dataset.val) p.delete(b.dataset.v); else p.set(b.dataset.v, b.dataset.val); S.refocus = `[data-v="${b.dataset.v}"][data-val="${b.dataset.val}"]`; location.hash = base + '?' + p.toString(); });
 }
 
 /* ---------------- issue ---------------- */
@@ -589,7 +608,8 @@ async function issue() {
   + `<div class="content">
   ${S.me && S.me.hub && S.me.hub.saves === false ? `<div class="banner warn">Changes cannot be saved from this view: ${esc(S.me.hub.error || 'no connection to the hub database')}. Sign in to claude.ai with an account that has access to this hub.</div>` : ''}
   ${i.regressed ? '<div class="banner fail"><b>Regression.</b> This issue was Verified and the rule detected it again. Ownership and history were kept.</div>' : ''}
-  ${i.status === 'Verified' && i.machine_state === 'fail' ? '<div class="banner info"><b>Verified by a person.</b> The latest run still detects this, but a Verified issue stays Verified; set the status back to Open if that is wrong.</div>' : ''}
+  ${i.verified_by === 'hub' && i.status === 'Verified' ? `<div class="banner pass"><b>Closed by the hub.</b> ${esc((i.verified_note || '').replace(/^Closed by the hub\. /, ''))}</div>` : ''}
+  ${i.status === 'Verified' && i.machine_state === 'fail' && i.verified_by !== 'hub' ? '<div class="banner info"><b>Verified by a person.</b> The latest run still detects this, but a Verified issue stays Verified; set the status back to Open if that is wrong.</div>' : ''}
   ${i.machine_state === 'pass' && i.status !== 'Verified' ? '<div class="banner pass">The rule no longer detects this issue in the latest complete run. Confirm the fix, then mark it Verified.</div>' : ''}
   ${i.machine_state === 'unknown' ? '<div class="banner warn">The last run could not re-evaluate this issue (a source was missing or stale). Its status is unchanged.</div>' : ''}
   ${i.machine_state === 'pending' ? '<div class="banner info">Pending: inside the 48-hour lag or waiting for the source refresh. No action yet.</div>' : ''}
@@ -620,7 +640,7 @@ async function issue() {
       ${S.me && S.me.hub ? `<p class="def" id="hub-state" style="margin-top:8px">${S.me.hub.saves ? `Saved to the hub database${S.me.name ? ' as ' + esc(S.me.name) : ''}${S.me.hub.can_write === false ? ' (view-only: saving will be refused)' : ''}.` : `Not connected to the hub database: ${esc(S.me.hub.error || 'unknown')}.`}</p>` : ''}
       <h3 style="margin-top:16px">Notes</h3><p class="def">What people wrote on this issue, newest first. Edit one if something was left out.</p>
       <div class="notes" style="margin-top:6px">${(() => { const ns = (i.events || []).filter((e) => e.note && (e.kind === 'note' || e.kind === 'status')).sort((a, b) => String(b.ts).localeCompare(String(a.ts))); return ns.length ? ns.map((e) => { const id = e._id ?? e.id; return `<div class="note" data-note="${esc(String(id))}"><p class="note-text" style="margin:0;white-space:pre-wrap">${esc(e.note)}</p><small>${esc(e.actor)} · ${esc(dtime(e.ts))}${e.kind === 'status' ? ` · with the status change to ${esc(e.to_value)}` : ''}${e.edited_at ? ` · edited ${esc(dtime(e.edited_at))}` : ''} <button type="button" class="btn small" data-edit="${esc(String(id))}" aria-label="Edit this note">Edit</button></small><form class="note-edit" hidden><textarea aria-label="Edit note">${esc(e.note)}</textarea><div class="row" style="margin-top:6px"><button class="btn lime small" type="submit">Save note</button><button class="btn small" type="button" data-cancel>Cancel</button></div><p class="banner inline fail" hidden></p></form></div>`; }).join('') : '<p class="empty">No notes yet. Write one in the box above and save.</p>'; })()}</div>
-      <h3 style="margin-top:16px">History</h3><p class="def">Status and owner changes and what the rules and Violet did. Notes are in their own section above.</p><div class="events" style="margin-top:6px">${(i.events || []).filter((e) => e.kind !== 'note').map((e) => `<div class="ev">${esc(e.kind === 'status' ? `${e.from_value} → ${e.to_value}` : e.kind === 'owner' ? `Owner: ${e.from_value || '—'} → ${e.to_value || '—'}` : e.kind === 'regressed' ? 'Regressed: Verified → Open' : e.kind === 'still_detected' ? 'Still detected by the rule; kept Verified' : e.kind === 'detected' ? 'Detected by the rule' : e.kind === 'evaluation' ? `Rule evaluation: ${e.from_value} → ${e.to_value}` : e.kind === 'violet' ? `Violet ${e.to_value === 'unanswered' ? 'could not answer' : e.to_value}` : e.kind)}${e.kind === 'status' && e.note ? ' <small style="display:inline;color:var(--muted)">(with a note)</small>' : ''}<small>${esc(e.actor)} · ${esc(dtime(e.ts))}</small></div>`).join('')}</div>
+      <h3 style="margin-top:16px">History</h3><p class="def">Status and owner changes and what the rules and Violet did. Notes are in their own section above.</p><div class="events" style="margin-top:6px">${(i.events || []).filter((e) => e.kind !== 'note').map((e) => `<div class="ev">${esc(e.kind === 'status' ? `${e.from_value} → ${e.to_value}${e.actor === 'hub' ? ' (closed by the hub)' : ''}` : e.kind === 'owner' ? `Owner: ${e.from_value || '—'} → ${e.to_value || '—'}` : e.kind === 'regressed' ? (e.actor === 'hub' ? 'Reopened by the hub: the rule found it again' : 'Regressed: Verified → Open') : e.kind === 'still_detected' ? 'Still detected by the rule; kept Verified' : e.kind === 'detected' ? 'Detected by the rule' : e.kind === 'evaluation' ? `Rule evaluation: ${e.from_value} → ${e.to_value}` : e.kind === 'violet' ? `Violet ${e.to_value === 'unanswered' ? 'could not answer' : e.to_value}` : e.kind)}${e.kind === 'status' && e.note ? ' <small style="display:inline;color:var(--muted)">(with a note)</small>' : ''}<small>${esc(e.actor)} · ${esc(dtime(e.ts))}</small></div>`).join('')}</div>
     </div></div></div>`;
 }
 function bindIssue() {
@@ -798,7 +818,7 @@ function keyPage() {
   + `<div class="content"><div class="keycols">
     <section class="panel"><h2>Severity</h2><p class="def">Who could notice.</p>${pills([['<span class="pill cv">Client-visible</span>', 'a client could see it on a dashboard or in a report'], ['<span class="pill in">Internal</span>', 'wrong on our side, not visible to the client yet'], ['<span class="pill warn">Warning</span>', 'worth a look, no action required'], ['<span class="pill">Info</span>', 'a fact the hub records, not a problem']])}</section>
     <section class="panel"><h2>Detection</h2><p class="def">What the rule found on its last complete run.</p>${pills([['<span class="pill fail">Failing</span>', 'the rule still detects it'], ['<span class="pill pend">Pending</span>', 'inside the 48-hour lag or waiting for the source refresh'], ['<span class="pill na">Unchecked</span>', 'the hub could not verify it (a mapping or approval is missing); never a pass'], ['<span class="pill pass">No longer detected</span>', 'the rule ran with full coverage and did not find it'], ['<span class="pill na">Not re-evaluated</span>', 'the last run could not run this rule']])}</section>
-    <section class="panel"><h2>Workflow</h2><p class="def">Set by people, kept across runs.</p>${pills([...WF.map((w, n) => [`<span class="pill st">${w}</span>`, ['new, nobody has looked yet', 'someone is on it', 'waiting on a client or partner answer', 'fixed, needs a second pair of eyes', 'confirmed fixed'][n]]), ['<span class="pill reg">regressed</span>', 'was Verified, then detected again']])}</section>
+    <section class="panel"><h2>Workflow</h2><p class="def">Set by people, kept across runs.</p>${pills([...WF.map((w, n) => [`<span class="pill st">${w}</span>`, ['new, nobody has looked yet', 'someone is on it', 'waiting on a client or partner answer', 'fixed, needs a second pair of eyes', 'confirmed fixed'][n]]), ['<span class="pill reg">regressed</span>', 'was Verified, then detected again'], ['<span class="pill st">Verified</span> <small>by the hub</small>', 'the rules no longer detected it in a complete run, so the hub closed it and wrote why; it reopens on its own if the rule finds it again. A person\'s Verified never reopens on its own.']])}</section>
     <section class="panel"><h2>Violet's second opinion</h2><p class="def">Asked once about each ${esc((S.me?.violet?.severities || []).join(', ').replace(/_/g, '-') || 'client-visible')} issue that is failing, and again if it regresses. Shown, never used to hide a flag.</p>${pills([['<span class="pill pass">Violet agrees</span>', 'she found the same thing in V_THIRDBASE_DAILY'], ['<span class="pill warn">Violet disagrees</span>', 'she reads it differently; bring it to the call'], ['<span class="pill na">Violet: no answer</span>', 'she could not say; asked again after a day']])}</section>
     ${Object.entries(fams).map(([p, n]) => `<section class="panel"><h2><span class="mono" style="font-size:13px;color:var(--accent)">${p}</span> ${esc(n)}</h2><p class="def">${esc(famNote[p] || '')}</p><dl class="codes">${fam(p) || '<dd>No rules yet.</dd>'}</dl></section>`).join('')}
   </div></div>`;

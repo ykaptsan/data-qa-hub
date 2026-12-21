@@ -51,9 +51,13 @@ def main(argv=None) -> int:
         if not cur:
             print("skip (not in store):", key); continue
         status = body.get("status") or cur["status"]
+        if (body.get("updated_at") or "") < (cur.get("hub_status_at") or ""):
+            status = cur["status"]   # the hub closed or reopened it after this edit was made on the live page; the hub's change wins
         owner = body.get("owner") or ""
-        if status != cur["status"] or owner != (cur["owner"] or ""):
-            st.update_issue(key, actor="live hub", status=status if status != cur["status"] else None, owner=owner if owner != (cur["owner"] or "") else None)
+        # a person confirmed a hub close on the page (bulk Mark Verified): the close becomes theirs and stops reopening on its own
+        claim = status == "Verified" == cur["status"] and (cur.get("verified_by") or "") == "hub" and body.get("verified_by") == "person"
+        if status != cur["status"] or owner != (cur["owner"] or "") or claim:
+            st.update_issue(key, actor="live hub", status=status if status != cur["status"] or claim else None, owner=owner if owner != (cur["owner"] or "") else None)
             changed += 1
     have = {(e.get("data", e).get("issue_key"), e.get("data", e).get("ts"), e.get("data", e).get("note")) for e in events if e.get("data", e).get("kind") == "note"}
     for key, ts, note in sorted(x for x in have if x[0] and x[2]):

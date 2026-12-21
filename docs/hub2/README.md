@@ -51,6 +51,24 @@ update the same row (last seen, evidence, rule version) and never touch owner, n
 Verified issue the rule still detects stays Verified (Yaniv, 2026-12-08: nothing comes back up unless a person
 reopens it); its history gets one `still_detected` line per Verified stretch, and Violet is not asked again.
 Human statuses: Open, Investigating, Waiting on confirmation, Ready for verification, Verified.
+
+### The hub closes what it no longer detects (2026-12-21)
+Yaniv's ask: the team should not have to clear flags the hub itself can see are gone. So when a run with complete
+coverage no longer reports an issue (machine state "no longer detected"), the hub sets its status to Verified itself,
+`verified_by = 'hub'`, and writes one plain-English line (`verified_note`, also a `status` event by actor `hub` with
+the run id) that quotes what the person had marked and written: "Closed by the hub. Sarah marked this Waiting on
+confirmation on Dec 8 and wrote: 'asked media to pause it'. The hub checked again on Dec 21 with complete data and
+no longer finds it, so it marked it Verified. Nothing more to do; if it comes back, it reopens on its own."
+Rules around it: incomplete coverage or a stale source never closes anything (the state is "not re-evaluated");
+a hub-closed issue that the rule detects again reopens as Open and regressed, with a `regressed` event by `hub`
+(a person's Verified still stays Verified, as before); a person who marks a hub-closed issue Verified takes it over
+(`verified_by` becomes their name and it stops reopening on its own); replaying a run never closes twice.
+`hub_status_at` records when the hub last changed a status itself: the live page's overlay and
+`scripts/pull_hub_edits.py` let a hub change win over any page edit made before it, and a later page edit wins.
+On the page: the client page gets a "Closed by the hub" panel (the ones someone had marked or commented on first),
+the issue queue gets "Still detected", "No longer detected" and "Closed by the hub" chips plus "Mark selected
+Verified" for closing a selection by hand, and the issue page shows the hub's line as a green banner.
+Tests: tests/test_hub2_store.py (close, reopen, replay, takeover, pull_hub_edits guard).
 Machine state beside it: failing / pending / unchecked / no longer detected / not re-evaluated.
 
 ## Website

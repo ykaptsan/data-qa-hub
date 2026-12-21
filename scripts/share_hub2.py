@@ -60,7 +60,11 @@ const WRITE_HELP = () => HUB.db ? (HUB.canWrite === false ? 'you have view-only 
   : 'this view has no connection to the hub database (sign in to claude.ai with an account that has access).';
 function ov(i) {
   const d = HUB.issues[i.issue_key];
-  return d ? { ...i, status: d.status ?? i.status, owner: d.owner ?? i.owner, version: d.version ?? i.version, updated_at: d.updated_at ?? i.updated_at, verified_at: d.verified_at ?? i.verified_at, regressed: d.status === 'Verified' ? false : i.regressed } : i;
+  if (!d) return i;
+  // The hub closed or reopened it after this live edit was made: the hub's change wins; the edit's owner is kept (Yaniv, 2026-12-21).
+  if (i.hub_status_at && String(d.updated_at || '') < String(i.hub_status_at)) return { ...i, owner: d.owner ?? i.owner };
+  return { ...i, status: d.status ?? i.status, owner: d.owner ?? i.owner, version: d.version ?? i.version, updated_at: d.updated_at ?? i.updated_at, verified_at: d.verified_at ?? i.verified_at,
+    verified_by: d.status === 'Verified' ? (d.verified_by ?? i.verified_by ?? null) : null, verified_note: d.status === 'Verified' && d.verified_by === 'hub' ? i.verified_note : null, regressed: d.status === 'Verified' ? false : i.regressed };
 }
 /* Is this issue on its client's agenda for the current week? Database edits win over the snapshot. */
 function onAgenda(client, key) {
@@ -82,6 +86,8 @@ function snapIssues(qs) {
   if (g('needs_team_input') === 'true') rows = rows.filter((i) => i.needs_team_input);
   if (g('regressed') === 'true') rows = rows.filter((i) => i.regressed);
   if (g('open_only') === 'true') rows = rows.filter((i) => i.status !== 'Verified');
+  if (g('verified_by') === 'hub') rows = rows.filter((i) => i.verified_by === 'hub');
+  else if (g('verified_by') === 'person') rows = rows.filter((i) => i.status === 'Verified' && i.verified_by !== 'hub');
   if (g('q')) { const q = g('q').toLowerCase(); rows = rows.filter((i) => [i.title, i.observed, i.campaign, JSON.stringify(i.grain || {}), i.plain && i.plain.title, i.where && i.where.text].some((v) => String(v ?? '').toLowerCase().includes(q))); }
   if (g('age')) { const [lo, hi] = ({ today: [0, 1], week: [0, 7], older: [7, 1e4], month: [30, 1e4] })[g('age')] || [0, 1e4]; rows = rows.filter((i) => { const d = days(i.first_seen); return lo <= d && d < hi; }); }
   if (g('overdue') === 'true') rows = rows.filter((i) => i.status !== 'Verified' && days(i.first_seen) >= 7 && ['fail', 'unknown'].includes(i.machine_state));
@@ -92,7 +98,7 @@ function snapIssues(qs) {
   return { issues: rows, total: rows.length };
 }
 function counts(rows) {
-  const c = { open: 0, failing: 0, pending: 0, unchecked: 0, needs_team_input: 0, regressed: 0, client_visible: 0, by_status: {} };
+  const c = { open: 0, failing: 0, pending: 0, unchecked: 0, needs_team_input: 0, regressed: 0, client_visible: 0, hub_closed: 0, by_status: {} };
   for (const w of SNAP.me.workflow) c.by_status[w] = 0;
   for (const i of rows) {
     c.by_status[i.status] = (c.by_status[i.status] || 0) + 1;
@@ -101,6 +107,7 @@ function counts(rows) {
     if (i.machine_state === 'unchecked') c.unchecked++;
     if (i.needs_team_input && i.status !== 'Verified') c.needs_team_input++;
     if (i.regressed) c.regressed++;
+    if (i.verified_by === 'hub') c.hub_closed++;
   }
   return c;
 }
@@ -122,7 +129,7 @@ async function issueDetail(key) {
   events = events.filter((e) => !!e._id).concat(events.filter((e) => !e._id)).filter((e) => { const k = sig(e); if (seen.has(k)) return false; seen.add(k); return true; });
   const ps = await names(events.map((e) => e.actor_id));
   events = events.map((e) => e.actor_id ? { ...e, actor: (ps[e.actor_id] && ps[e.actor_id].name) || 'Someone' } : e).sort((a, b) => String(a.ts).localeCompare(String(b.ts)));
-  return { ...i, events, status: d ? d.status ?? i.status : i.status };
+  return { ...i, events };
 }
 async function saveIssue(key, body) {
   if (!HUB.db) throw new Error(WRITE_HELP());
@@ -131,15 +138,18 @@ async function saveIssue(key, body) {
   if (body.version != null && Number(body.version) !== Number(cur.version)) throw new Error('stale: someone else changed this issue; reload and try again');
   const ts = nowIso(); const actor = (HUB.me && HUB.me.id) || null; const ev = [];
   const status = body.status, owner = (body.owner ?? '').trim(), note = (body.note ?? '').trim();
-  if (status && status !== cur.status) {
+  const claim = status === 'Verified' && cur.status === 'Verified' && cur.verified_by === 'hub';   // a person confirms a hub close: it becomes theirs
+  if (status && (status !== cur.status || claim)) {
     if (!SNAP.me.workflow.includes(status)) throw new Error('bad status');
-    ev.push({ issue_key: key, ts, actor_id: actor, kind: 'status', from_value: cur.status, to_value: status, note: note || null });
+    ev.push({ issue_key: key, ts, actor_id: actor, kind: 'status', from_value: cur.status, to_value: status, note: note || (claim ? 'Confirmed by a person; it no longer reopens on its own.' : null) });
   }
   if (owner !== (cur.owner || '')) ev.push({ issue_key: key, ts, actor_id: actor, kind: 'owner', from_value: cur.owner || null, to_value: owner || null, note: null });
-  if (note && !(status && status !== cur.status)) ev.push({ issue_key: key, ts, actor_id: actor, kind: 'note', from_value: null, to_value: null, note });
+  if (note && !(status && (status !== cur.status || claim))) ev.push({ issue_key: key, ts, actor_id: actor, kind: 'note', from_value: null, to_value: null, note });
   if (!ev.length) return issueDetail(key);
+  const changed = status && (status !== cur.status || claim);
   const doc = { status: status || cur.status, owner: owner || null, version: Number(cur.version || 0) + 1, updated_at: ts, updated_by: actor,
-    verified_at: status === 'Verified' ? ts : (status && status !== cur.status ? null : (cur.verified_at || null)) };
+    verified_at: changed ? (status === 'Verified' ? ts : null) : (cur.verified_at || null),
+    verified_by: changed ? (status === 'Verified' ? 'person' : null) : (cur.verified_by || null) };
   try {
     await HUB.db.doc('issues/' + docId(key)).set(doc);
     for (const e of ev) await HUB.db.collection('events').doc(docId(key) + '__' + ts.replace(/[^0-9]/g, '') + '__' + Math.random().toString(36).slice(2, 8)).set(e);

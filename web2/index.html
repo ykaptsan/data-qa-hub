@@ -108,7 +108,7 @@ main { min-width: 0; padding-bottom: 60px; }
 .ph { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .ph a { font-size: 13px; font-weight: 700; }
 .panel .def { font-size: 13px; color: var(--muted); margin: 0 0 14px; }
-.panel.navy { background: var(--band); color: #fff; border: 0; position: sticky; top: 18px; }
+.panel.navy { background: var(--band); color: #fff; border: 0; }
 .panel.navy .def { color: var(--band-muted); }
 .panel.navy a { color: #fff; }
 .bullets { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; font-size: 13.5px; }
@@ -454,7 +454,7 @@ async function client() {
       <section class="panel"><div class="ph"><h2>Start here</h2><a href="${link('severity=client_visible&state=fail&open_only=true')}">See all ${cnt.client_visible} →</a></div><p class="def">Client-visible and failing now${cnt.client_visible > 6 ? ', the first six' : ''}. Open one for the evidence and the next step.</p>${issueCards(s.attention.slice(0, 6), false)}</section>
     ${hubRows.length ? `<section class="panel"><div class="ph"><h2>Closed by the hub</h2><a href="${link('verified_by=hub')}">See all ${hubRows.length} →</a></div>
       <p class="def">${plural(hubRows.length, 'issue')} the rules no longer detect, so the hub marked ${hubRows.length === 1 ? 'it' : 'them'} Verified for you${touched.length ? `, ${touched.length} of which someone had marked or commented on` : ''}. Nothing to do; each one reopens on its own if it comes back.</p>
-      <div class="events" style="margin-top:6px">${(touched.length ? touched : hubRows).slice(0, s.attention.length ? 5 : 8).map((i) => `<div class="ev"><a href="#/issue/${i.issue_key}">${wtitle(i)}</a><br><span style="color:var(--muted)">${esc((i.verified_note || '').replace(/^Closed by the hub\. /, ''))}</span><small>${esc(dtime(i.verified_at))}</small></div>`).join('')}</div></section>` : ''}
+      <div class="events" style="margin-top:6px">${(touched.length ? touched : hubRows).slice(0, s.attention.length ? 5 : 10).map((i) => `<div class="ev"><a href="#/issue/${i.issue_key}">${wtitle(i)}</a><br><span style="color:var(--muted)">${esc((i.verified_note || '').replace(/^Closed by the hub\. /, ''))}</span><small>${esc(dtime(i.verified_at))}</small></div>`).join('')}</div></section>` : ''}
       </div>
       <div class="stack">
         <section class="panel"><h2>By check</h2><p class="def">Open issues per check. Grey bars are unchecked: a mapping or an approval is still missing.</p>
@@ -463,18 +463,16 @@ async function client() {
           <div class="chips">${fresh.map((r) => `<span class="fchip${r.status === 'ok' ? '' : ' warn'}"><i aria-hidden="true"></i>${esc(r.source)} · ${r.kind === 'sheet' ? 'edited ' : ''}${esc(ago(r.last_load))}${r.status === 'ok' ? '' : ` (${esc(r.status)})`}</span>`).join('') || '<span class="empty">No run recorded yet.</span>'}</div>
           <details style="margin-top:12px"><summary>Details</summary><div style="margin-top:8px">${tbl('Freshness by source', [{label:'Source'},{label:'Kind'},{label:'Last load'},{label:'Data through / last edit'},{label:'Status'}],
             fresh.map((r) => ({ cells: [esc(r.source), esc(r.kind), dshort(r.last_load), dshort(r.last_date), `<span class="pill ${r.status === 'ok' ? 'pass' : 'warn'}">${esc(r.status)}</span>`] })), { hideCaption: true, empty: 'No run recorded yet.' })}</div></details></section>
+        <section class="panel navy"><h2>${esc(nice(a.meeting_date).split(',')[0])}'s call</h2><p class="def">Pre-filled from the Traffic Sheet; edit it before the call.</p>
+        <ul class="bullets">${call.map((x) => `<li${x.warn ? ' class="warn"' : ''}>${esc(x.text)}</li>`).join('')}</ul>
+        <div style="margin-top:16px"><a class="cta" href="#/client/${cs}/agenda/${esc(a.week)}">Open and edit</a></div></section>
         ${lpPanel(s.landing_pages, link)}
       </div>
     </div>
-    <div class="cols" style="grid-template-columns:minmax(0,8fr) minmax(0,4fr)">
       <section class="panel"><h2>Naming keys by platform</h2><p class="def">Sheet keys for this client, how many have a Snowflake mapping, and how many have delivery behind them. ${c === s.verified_slice.client ? `<b>${esc(s.verified_slice.platform)} is the verified live slice (${esc(s.verified_slice.verified_on)}).</b>` : ''}</p>
         ${tbl('Naming keys by platform', [{label:'Platform'},{label:'Sheet keys',cls:'num'},{label:'Mapped',cls:'num'},{label:'With delivery',cls:'num'},{label:'Sources'}],
           Object.entries(s.naming_keys).map(([p, v]) => v.matched === null ? { cells: [esc(p || '(blank)'), `<span style="color:var(--muted)">${esc(v.note)}</span>`, '', '', ''] }
             : rowLink(link('platform=' + encodeURIComponent(p)), esc(p || '(blank)'), [v.sheet_keys, v.mapped, v.with_delivery, `<span class="mono">${esc((v.sources || []).join(', '))}</span>`])), { hideCaption: true })}</section>
-      <section class="panel navy"><h2>${esc(nice(a.meeting_date).split(',')[0])}'s call</h2><p class="def">Pre-filled from the Traffic Sheet; edit it before the call.</p>
-        <ul class="bullets">${call.map((x) => `<li${x.warn ? ' class="warn"' : ''}>${esc(x.text)}</li>`).join('')}</ul>
-        <div style="margin-top:16px"><a class="cta" href="#/client/${cs}/agenda/${esc(a.week)}">Open and edit</a></div></section>
-    </div>
     <details class="panel"><summary>By platform and coverage of the last run</summary>
       <div class="cols" style="margin-top:12px"><div>${tbl('Issues by platform', [{label:'Platform'},{label:'Failing',cls:'num'},{label:'Open',cls:'num'}],
         s.by_platform.map((r) => rowLink(link('platform=' + encodeURIComponent(r.platform)), esc(r.platform), [r.failing, r.open])), { hideCaption: true })}</div>
